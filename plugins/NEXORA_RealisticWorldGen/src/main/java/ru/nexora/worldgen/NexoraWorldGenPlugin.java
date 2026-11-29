@@ -1,7 +1,9 @@
 package ru.nexora.worldgen;
 
+import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
+import cn.nukkit.level.Level;
 import cn.nukkit.level.generator.Generator;
 import cn.nukkit.plugin.PluginBase;
 
@@ -14,7 +16,7 @@ public final class NexoraWorldGenPlugin extends PluginBase {
         if (!Generator.addGenerator(NexoraGenerator.class, "nexora", Generator.TYPE_INFINITE)) {
             getLogger().warning("Generator name 'nexora' is already registered; keeping the existing registration.");
         }
-        getServer().getCommandMap().register("nexora", new Command("worldgen", "Create a NEXORA world", "/worldgen create <name> [seed]") {
+        getServer().getCommandMap().register("nexora", new Command("worldgen", "Manage NEXORA worlds", "/worldgen create <name> [seed] | /worldgen tp <name>") {
             {
                 setPermission("nexora.worldgen.create");
             }
@@ -25,8 +27,41 @@ public final class NexoraWorldGenPlugin extends PluginBase {
                     sender.sendMessage("§cYou do not have permission.");
                     return true;
                 }
+
+                if (args.length >= 2 && args[0].equalsIgnoreCase("tp")) {
+                    if (!(sender instanceof Player player)) {
+                        sender.sendMessage("§cThis command can only be used in-game.");
+                        return true;
+                    }
+
+                    String worldName = args[1].trim();
+                    if (!worldName.matches("[A-Za-z0-9_\\-]{1,32}")) {
+                        sender.sendMessage("§cInvalid world name.");
+                        return true;
+                    }
+                    if (!getServer().isLevelGenerated(worldName)) {
+                        sender.sendMessage("§cWorld '" + worldName + "' does not exist.");
+                        return true;
+                    }
+                    if (!getServer().isLevelLoaded(worldName) && !getServer().loadLevel(worldName)) {
+                        sender.sendMessage("§cCould not load world '" + worldName + "'. Check the console.");
+                        return true;
+                    }
+
+                    Level target = getServer().getLevelByName(worldName);
+                    if (target == null) {
+                        sender.sendMessage("§cWorld '" + worldName + "' is unavailable.");
+                        return true;
+                    }
+
+                    player.teleport(target.getSafeSpawn());
+                    sender.sendMessage("§aTeleported to NEXORA world: §f" + worldName);
+                    return true;
+                }
+
                 if (args.length < 2 || !args[0].equalsIgnoreCase("create")) {
                     sender.sendMessage("§eUsage: /worldgen create <name> [seed]");
+                    sender.sendMessage("§eUsage: /worldgen tp <name>");
                     return true;
                 }
 
