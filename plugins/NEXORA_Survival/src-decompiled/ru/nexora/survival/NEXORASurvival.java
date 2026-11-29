@@ -52,6 +52,7 @@ extends PluginBase {
     private ReportModule reports;
     private ModerationModule moderation;
     private RankBridge rankBridge;
+    private KitModule kits;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -62,6 +63,7 @@ extends PluginBase {
         this.saveDefaultConfig();
         this.ensureDonateKit();
         this.rankBridge = new RankBridge(this);
+        this.kits = new KitModule(this);
         this.economy = new EconomyModule(this);
         this.teleports = new TeleportModule(this);
         this.social = new SocialModule(this);
@@ -120,7 +122,7 @@ extends PluginBase {
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
-        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args) || this.kits.handle(sender, name, args);
     }
 
     public long getBalance(UUID id) {
