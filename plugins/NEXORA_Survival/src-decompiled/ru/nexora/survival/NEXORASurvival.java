@@ -79,7 +79,7 @@ extends PluginBase {
         this.reports = new ReportModule(this);
         this.moderation = new ModerationModule(this);
         this.rankBridge.migrateLegacy();
-        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.combat, this.pearls}) {
+        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.combat, this.pearls, this.hud}) {
             this.getServer().getPluginManager().registerEvents(listener, (Plugin)this);
         }
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this::flushAll, 1200);
@@ -96,6 +96,9 @@ extends PluginBase {
 
     public void onDisable() {
         this.flushAll();
+        if (this.hud != null) {
+            this.hud.close();
+        }
     }
 
     private void flushAll() {
