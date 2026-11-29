@@ -1,0 +1,66 @@
+name: Publish NEXORA plugins and resource packs
+on:
+  push:
+    branches:
+      - feature/pvp-combat-system
+    paths:
+      - "plugins/NEXORA_PvP/**"
+      - "plugins/NEXORA_Scoreboard/**"
+      - "plugins/NEXORA_Survival/**"
+      - "resource-packs/**"
+      - ".github/workflows/publish-nexora-packages.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build all NEXORA plugins
+        run: |
+          mvn -B -f plugins/NEXORA_PvP/pom.xml clean package
+          mvn -B -f plugins/NEXORA_Scoreboard/pom.xml clean package
+          mvn -B -f plugins/NEXORA_Survival/pom.xml clean package
+      - name: Generate colored NEXORA HUD resource pack
+        run: java resource-packs/build/GenerateHudPack.java
+      - name: Stage plugin JARs and resource packs
+        run: |
+          mkdir -p dist/resource-packs
+          cp plugins/NEXORA_PvP/target/NEXORA_PvP.jar dist/NEXORA_PvP.jar
+          cp plugins/NEXORA_Scoreboard/target/NEXORA_Scoreboard.jar dist/NEXORA_Scoreboard.jar
+          cp plugins/NEXORA_Survival/target/NEXORA_Survival.jar dist/NEXORA_Survival.jar
+          cp resource-packs/*.mcpack dist/resource-packs/
+          cat > dist/README.md <<'EOF'
+          # NEXORA distribution
+
+          ## Plugins
+          - NEXORA_PvP.jar
+          - NEXORA_Scoreboard.jar
+          - NEXORA_Survival.jar
+
+          ## Resource packs
+          See the `resource-packs/` directory for the NEXORA rank badges and HUD icons packs.
+
+          These files are built/copied from the matching source and resource-pack directories on the
+          `feature/pvp-combat-system` branch.
+          EOF
+      - name: Commit published binaries
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resource-packs/NEXORA_HUD_Icons.mcpack
+          git add dist/NEXORA_PvP.jar dist/NEXORA_Scoreboard.jar dist/NEXORA_Survival.jar dist/README.md dist/resource-packs
+          if git diff --cached --quiet; then
+            echo "Distribution is already up to date."
+          else
+            git commit -m "Publish NEXORA plugin and resource pack binaries"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

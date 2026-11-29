@@ -1,0 +1,5 @@
+# NEXORA_PvP settings
+combat:
+  duration-seconds: 30
+ender-pearl:
+  cooldown-seconds: 15
