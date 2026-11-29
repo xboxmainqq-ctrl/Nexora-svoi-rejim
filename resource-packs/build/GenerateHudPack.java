@@ -36,17 +36,33 @@ public class GenerateHudPack {
     g.dispose();
 
     String manifest="""
-    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки, эмблема и градиентное название NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,2,0],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,2,0]}]}
+    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки, эмблема и градиентное название NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,2,1],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,2,1]}]}
     """;
-    String readme="NEXORA HUD Icons v1.2.0\nU+E200 player, E201 rank, E202 coins, E203 NexCoins, E204 kills, E205 deaths, E206 combat, E207 online, E208 NEXORA emblem.\nU+E300..E305 gradient wordmark N E X O R A, E306 left sparkle, E307 right sparkle.\nActivate this resource pack in Minecraft Bedrock.\n";
+    String readme="NEXORA HUD Icons v1.2.1\nGlyph pages are the standard Bedrock size: 256x256, 16x16 cells of 16x16 pixels.\nU+E200 player, E201 rank, E202 coins, E203 NexCoins, E204 kills, E205 deaths, E206 combat, E207 online, E208 NEXORA emblem.\nU+E300..E305 gradient wordmark N E X O R A, E306 left sparkle, E307 right sparkle.\nActivate this resource pack in Minecraft Bedrock.\n";
     Path out=Path.of("resource-packs/NEXORA_HUD_Icons.mcpack");
     Files.createDirectories(out.getParent());
     try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(out))){
       put(z,"manifest.json",manifest.getBytes(StandardCharsets.UTF_8));
       put(z,"README.txt",readme.getBytes(StandardCharsets.UTF_8));
-      putPng(z,"pack_icon.png",icon); putPng(z,"font/glyph_E2.png",atlas); putPng(z,"font/glyph_E3.png",word);
+      // Bedrock glyph pages are 256x256 (16x16 cells of 16px). The art is drawn at 2x and averaged down, which keeps edges smooth.
+      putPng(z,"pack_icon.png",icon); putPng(z,"font/glyph_E2.png",half(atlas)); putPng(z,"font/glyph_E3.png",half(word));
     }
     System.out.println("Generated "+out+" ("+Files.size(out)+" bytes)");
+  }
+  // Halves an image with a 2x2 box filter that weights colours by alpha, so transparent edges do not turn dark.
+  static BufferedImage half(BufferedImage s){
+    int w=s.getWidth()/2,h=s.getHeight()/2;
+    BufferedImage o=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
+    for(int y=0;y<h;y++) for(int x=0;x<w;x++){
+      long a=0,r=0,g=0,b=0;
+      for(int dy=0;dy<2;dy++) for(int dx=0;dx<2;dx++){
+        int p=s.getRGB(2*x+dx,2*y+dy),pa=p>>>24;
+        a+=pa; r+=(long)((p>>16)&255)*pa; g+=(long)((p>>8)&255)*pa; b+=(long)(p&255)*pa;
+      }
+      if(a==0){o.setRGB(x,y,0);continue;}
+      o.setRGB(x,y,((int)(a/4)<<24)|((int)(r/a)<<16)|((int)(g/a)<<8)|(int)(b/a));
+    }
+    return o;
   }
   static void put(ZipOutputStream z,String n,byte[] b)throws IOException{z.putNextEntry(new ZipEntry(n));z.write(b);z.closeEntry();}
   static void putPng(ZipOutputStream z,String n,BufferedImage i)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();ImageIO.write(i,"png",b);put(z,n,b.toByteArray());}
