@@ -1,0 +1,69 @@
+title: "§l§0NEXORA"
+subtitle: "§7Выбери привилегию"
+purchase-enabled: false
+display-order: [nova, pulse, vortex, eclipse, astral, phantom, sovereign, infinity]
+privileges:
+  nova:
+    label: "§aNova"
+    short: "Стартовый уровень"
+    homes: 4
+    kits: [start, daily, vip]
+    description: "Базовая привилегия для комфортного старта."
+    benefits: ["§7• §fДо 4 точек дома", "§7• §fДоступ к наборам start, daily и vip"]
+    price: "§eСкоро на сайте"
+  pulse:
+    label: "§bPulse"
+    short: "Больше возможностей"
+    homes: 5
+    kits: [start, daily, vip]
+    description: "Дополнительные возможности и удобство."
+    benefits: ["§7• §fДо 5 точек дома", "§7• §fДоступ к наборам start, daily и vip"]
+    price: "§eСкоро на сайте"
+  vortex:
+    label: "§3Vortex"
+    short: "Расширенный уровень"
+    homes: 6
+    kits: [start, daily, vip]
+    description: "Расширенная привилегия для активной игры."
+    benefits: ["§7• §fДо 6 точек дома", "§7• §fДоступ к наборам start, daily и vip"]
+    price: "§eСкоро на сайте"
+  eclipse:
+    label: "§5Eclipse"
+    short: "Особый статус"
+    homes: 7
+    kits: [start, daily, vip]
+    description: "Особый статус с дополнительными преимуществами."
+    benefits: ["§7• §fДо 7 точек дома", "§7• §fДоступ к наборам start, daily и vip"]
+    price: "§eСкоро на сайте"
+  astral:
+    label: "§dAstral"
+    short: "Продвинутый уровень"
+    homes: 8
+    kits: [start, daily, vip]
+    description: "Продвинутый статус с увеличенными лимитами."
+    benefits: ["§7• §fДо 8 точек дома", "§7• §fДоступ к наборам start, daily и vip"]
+    price: "§eСкоро на сайте"
+  phantom:
+    label: "§8Phantom"
+    short: "Премиальный статус"
+    homes: 10
+    kits: [start, daily, vip]
+    description: "Премиальная привилегия с повышенными лимитами."
+    benefits: ["§7• §fДо 10 точек дома", "§7• §fДоступ к наборам start, daily и vip"]
+    price: "§eСкоро на сайте"
+  sovereign:
+    label: "§6Sovereign"
+    short: "Высокий статус"
+    homes: 12
+    kits: [start, daily, vip]
+    description: "Высокий статус с большим набором возможностей."
+    benefits: ["§7• §fДо 12 точек дома", "§7• §fДоступ к наборам start, daily и vip"]
+    price: "§eСкоро на сайте"
+  infinity:
+    label: "§cInfinity"
+    short: "Максимальный статус"
+    homes: 16
+    kits: [start, daily, vip]
+    description: "Максимальная привилегия проекта."
+    benefits: ["§7• §fДо 16 точек дома", "§7• §fДоступ к наборам start, daily и vip"]
+    price: "§eСкоро на сайте"
