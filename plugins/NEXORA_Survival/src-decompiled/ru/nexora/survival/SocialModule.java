@@ -199,7 +199,7 @@ implements Listener {
 
     private void giveKit(Player player, String kit) {
         String base = "kits." + kit;
-        List items = this.plugin.getConfig().getStringList(base + ".items");
+        List<String> items = this.plugin.getConfig().getStringList(base + ".items");
         if (items.isEmpty()) {
             player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0430\u0431\u043e\u0440 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d.");
             return;

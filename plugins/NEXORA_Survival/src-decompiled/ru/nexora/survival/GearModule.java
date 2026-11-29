@@ -93,7 +93,7 @@ implements Listener {
             if (!gear.id().equalsIgnoreCase(id)) continue;
             return gear;
         }
-        for (List list : List.of(MINING_TOOLS, WOOD_TOOLS, DIGGING_TOOLS, FARM_TOOLS, UTILITY_TOOLS)) {
+        for (List<Gear> list : List.of(MINING_TOOLS, WOOD_TOOLS, DIGGING_TOOLS, FARM_TOOLS, UTILITY_TOOLS)) {
             for (Gear gear : list) {
                 if (!gear.id().equalsIgnoreCase(id)) continue;
                 return gear;

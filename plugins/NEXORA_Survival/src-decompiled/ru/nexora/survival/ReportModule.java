@@ -121,7 +121,7 @@ final class ReportModule {
                 if (!this.store.cfg.getString("reports." + key + ".status", "open").equals("open")) continue;
                 ids.add(id2);
             }
-            catch (NumberFormatException id2) {}
+            catch (NumberFormatException ignored) {}
         }
         ids.sort(Comparator.reverseOrder());
         sender.sendMessage("\u00a78\u00a7m------------------------");
