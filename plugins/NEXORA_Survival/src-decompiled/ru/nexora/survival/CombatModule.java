@@ -1,7 +1,6 @@
 package ru.nexora.survival;
 
 import cn.nukkit.Player;
-import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
@@ -9,7 +8,6 @@ import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import java.io.File;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -101,32 +99,6 @@ final class CombatModule implements Listener {
         }
     }
 
-    boolean handle(CommandSender sender, String command, String[] args) {
-        if (!command.equals("combat") && !command.equals("pvpstats")) {
-            return false;
-        }
-        Player target;
-        if (args.length > 0) {
-            target = this.plugin.getServer().getPlayerExact(args[0]);
-            if (target == null) {
-                sender.sendMessage(NEXORASurvival.PREFIX + "§cИгрок должен быть в сети.");
-                return true;
-            }
-        } else if (sender instanceof Player player) {
-            target = player;
-        } else {
-            sender.sendMessage(NEXORASurvival.PREFIX + "§eИспользование: /pvpstats <игрок>");
-            return true;
-        }
-        UUID id = target.getUniqueId();
-        long remaining = Math.max(0L, this.taggedUntil.getOrDefault(id, 0L) - System.currentTimeMillis());
-        sender.sendMessage("§6§lNEXORA §8| §fPvP-статистика §8— §e" + target.getName());
-        sender.sendMessage("§7Убийства: §a" + this.stat(id, "kills") + " §8| §7Смерти: §c" + this.stat(id, "deaths"));
-        sender.sendMessage("§7K/D: §f" + this.ratio(id));
-        sender.sendMessage(remaining > 0L ? "§c⚔ В бою ещё " + ((remaining + 999L) / 1000L) + " сек." : "§a✓ Не в бою");
-        return true;
-    }
-
     private boolean isTagged(UUID id) {
         return this.taggedUntil.getOrDefault(id, 0L) > System.currentTimeMillis();
     }
@@ -141,9 +113,4 @@ final class CombatModule implements Listener {
         return this.store.cfg.getInt("players." + id + "." + key, 0);
     }
 
-    private String ratio(UUID id) {
-        int kills = this.stat(id, "kills");
-        int deaths = this.stat(id, "deaths");
-        return String.format(Locale.ROOT, "%.2f", (double) kills / (double) Math.max(1, deaths));
-    }
 }
