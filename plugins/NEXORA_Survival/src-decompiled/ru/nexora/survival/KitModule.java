@@ -9,6 +9,7 @@ import cn.nukkit.form.window.FormWindow;
 import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.item.Item;
 import cn.nukkit.math.Vector3;
+import cn.nukkit.potion.Effect;
 import cn.nukkit.utils.Config;
 import cn.nukkit.utils.ConfigSection;
 import java.io.File;
@@ -110,6 +111,20 @@ final class KitModule {
             cooldowns.set("players." + player.getUniqueId() + "." + id,
                 System.currentTimeMillis() + hours * 60_000L * 60L);
             cooldowns.save();
+        }
+        for (String perk : plugin.getConfig().getStringList(path + ".perk-effects")) {
+            try {
+                String[] values = perk.split(":");
+                int effectId = Integer.parseInt(values[0]);
+                int seconds = Integer.parseInt(values[1]);
+                int amplifier = values.length > 2 ? Integer.parseInt(values[2]) : 0;
+                Effect effect = Effect.getEffect(effectId);
+                if (effect != null && seconds > 0 && amplifier >= 0) {
+                    player.addEffect(effect.setDuration(seconds * 20).setAmplifier(amplifier));
+                }
+            } catch (RuntimeException exception) {
+                plugin.getLogger().warning("Пропущен некорректный PvP-перк: " + perk);
+            }
         }
         String name = plugin.getConfig().getString(path + ".name", id.toUpperCase(Locale.ROOT));
         player.sendMessage(NEXORASurvival.PREFIX + "§aТы получил набор §f" + name + "§a. Предметов: §f" + given + "§a.");
