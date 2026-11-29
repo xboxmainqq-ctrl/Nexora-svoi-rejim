@@ -30,6 +30,18 @@ public final class NEXORAPvP extends PluginBase {
         getLogger().info("NEXORA_PvP включён: боевой режим 30 секунд, защита от выхода, статистика и КД эндер-жемчуга.");
     }
 
+    public int getKills(java.util.UUID playerId) {
+        return combat == null ? 0 : combat.kills(playerId);
+    }
+
+    public int getDeaths(java.util.UUID playerId) {
+        return combat == null ? 0 : combat.deaths(playerId);
+    }
+
+    public int getCombatSeconds(java.util.UUID playerId) {
+        return combat == null ? 0 : combat.combatSeconds(playerId);
+    }
+
     @Override
     public void onDisable() {
         if (combat != null) {
