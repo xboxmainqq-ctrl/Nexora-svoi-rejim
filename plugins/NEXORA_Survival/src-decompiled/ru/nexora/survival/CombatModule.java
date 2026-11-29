@@ -6,17 +6,22 @@ import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
+import cn.nukkit.utils.BossBarColor;
+import cn.nukkit.utils.DummyBossBar;
 import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 final class CombatModule implements Listener {
-    private static final long COMBAT_MILLIS = 15_000L;
+    private static final long COMBAT_MILLIS = 30_000L;
+    private static final String BAR_TITLE = "§l§d⚔ NEXORA §8» §cБОЕВОЙ РЕЖИМ";
     private final NEXORASurvival plugin;
     private final Store store;
     private final Map<UUID, Long> taggedUntil = new HashMap<>();
     private final Map<UUID, UUID> lastDamager = new HashMap<>();
+    private final Map<UUID, DummyBossBar> bossBars = new HashMap<>();
+    private final Map<UUID, Integer> bossBarTicks = new HashMap<>();
 
     CombatModule(NEXORASurvival plugin) {
         this.plugin = plugin;
@@ -39,8 +44,8 @@ final class CombatModule implements Listener {
         this.taggedUntil.put(attacker.getUniqueId(), until);
         this.taggedUntil.put(victim.getUniqueId(), until);
         this.lastDamager.put(victim.getUniqueId(), attacker.getUniqueId());
-        attacker.sendTip("§c⚔ БОЕВОЙ РЕЖИМ §8| §f15 сек. не выходи!");
-        victim.sendTip("§c⚔ БОЕВОЙ РЕЖИМ §8| §f15 сек. не выходи!");
+        this.updateCombatBar(attacker, until);
+        this.updateCombatBar(victim, until);
     }
 
     @EventHandler
@@ -57,6 +62,7 @@ final class CombatModule implements Listener {
             }
         }
         this.taggedUntil.remove(victimId);
+        this.hideCombatBar(victimId);
         this.store.touch();
     }
 
@@ -79,6 +85,7 @@ final class CombatModule implements Listener {
         }
         this.taggedUntil.remove(id);
         this.lastDamager.remove(id);
+        this.hideCombatBar(id);
     }
 
     void tick() {
@@ -90,12 +97,43 @@ final class CombatModule implements Listener {
             if (remaining <= 0L) {
                 this.taggedUntil.remove(id);
                 this.lastDamager.remove(id);
+                this.hideCombatBar(id);
                 if (player != null) {
                     player.sendTip("§a✓ Боевой режим завершён");
                 }
             } else if (player != null) {
-                player.sendTip("§c⚔ БОЕВОЙ РЕЖИМ §8| §f" + ((remaining + 999L) / 1000L) + " сек.");
+                this.updateCombatBar(player, entry.getValue());
             }
+        }
+    }
+
+    private void updateCombatBar(Player player, long until) {
+        UUID id = player.getUniqueId();
+        long remaining = Math.max(0L, until - System.currentTimeMillis());
+        int seconds = (int) ((remaining + 999L) / 1000L);
+        float progress = Math.max(0.0f, Math.min(100.0f, remaining * 100.0f / COMBAT_MILLIS));
+        String title = BAR_TITLE + " §8┃ §f" + seconds + " сек.";
+        DummyBossBar bar = this.bossBars.get(id);
+        if (bar == null) {
+            bar = new DummyBossBar.Builder(player)
+                    .text(title)
+                    .length(progress)
+                    .color(BossBarColor.PURPLE)
+                    .build();
+            this.bossBars.put(id, bar);
+            this.bossBarTicks.put(id, 0);
+            bar.create();
+        } else {
+            bar.setText(title);
+            bar.setLength(progress);
+        }
+    }
+
+    private void hideCombatBar(UUID id) {
+        DummyBossBar bar = this.bossBars.remove(id);
+        this.bossBarTicks.remove(id);
+        if (bar != null) {
+            bar.destroy();
         }
     }
 
@@ -112,5 +150,4 @@ final class CombatModule implements Listener {
     private int stat(UUID id, String key) {
         return this.store.cfg.getInt("players." + id + "." + key, 0);
     }
-
 }
