@@ -67,14 +67,14 @@ final class RankBridge {
         String value = staffPrefix != null && !staffPrefix.isEmpty() ? staffPrefix : (donatePrefix == null || donatePrefix.isEmpty() ? "\u00a77\u0418\u0433\u0440\u043e\u043a" : donatePrefix);
         String id = this.rankId(uuid);
         String glyph = switch (id) {
-            case "nova" -> "\\uE200";
-            case "pulse" -> "\\uE201";
-            case "vortex" -> "\\uE202";
-            case "eclipse" -> "\\uE203";
-            case "astral" -> "\\uE204";
-            case "phantom" -> "\\uE205";
-            case "sovereign" -> "\\uE206";
-            case "infinity" -> "\\uE207";
+            case "nova" -> "";
+            case "pulse" -> "";
+            case "vortex" -> "";
+            case "eclipse" -> "";
+            case "astral" -> "";
+            case "phantom" -> "";
+            case "sovereign" -> "";
+            case "infinity" -> "";
             default -> "";
         };
         return glyph.isEmpty() ? value : glyph + " " + value;
