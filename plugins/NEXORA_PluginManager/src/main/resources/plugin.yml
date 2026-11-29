@@ -5,10 +5,10 @@ api: ["1.0.0"]
 author: NEXORA
 description: Safe lifecycle manager for Nukkit-MOT plugins
 commands:
-  nexoraplugins:
+  plugin:
     description: Управление загруженными плагинами NEXORA
-    usage: "/nexoraplugins <list|info|reload|reloadall>"
-    aliases: [nplugins, npl]
+    usage: "/plugin <list|info|reload|reloadall>"
+    aliases: [nexoraplugins, nplugins, npl]
     permission: nexora.pluginmanager.admin
 permissions:
   nexora.pluginmanager.admin:
