@@ -65,7 +65,6 @@ final class RankBridge {
         String staffPrefix = (String)this.call(this.staff, "getPrefix", new Class[]{UUID.class}, uuid);
         String donatePrefix = (String)this.call(this.donate, "getPrefix", new Class[]{UUID.class}, uuid);
         String value = staffPrefix != null && !staffPrefix.isEmpty() ? staffPrefix : (donatePrefix == null || donatePrefix.isEmpty() ? "\u00a77\u0418\u0433\u0440\u043e\u043a" : donatePrefix);
-        String id = this.rankId(uuid);
         return value;
     }
 
