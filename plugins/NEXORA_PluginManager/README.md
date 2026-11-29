@@ -9,10 +9,10 @@
 
 ## Команды
 ```text
-/nexoraplugins list
-/nexoraplugins info <название>
-/nexoraplugins reload <название>
-/nexoraplugins reloadall
+/plugin list
+/plugin info <название>
+/plugin reload <название>
+/plugin reloadall
 ```
 Алиасы: `/nplugins`, `/npl`.
 
@@ -31,4 +31,4 @@ mvn -U clean package
 1. Собрать JAR или скачать артефакт из GitHub Actions.
 2. Поместить JAR в папку `plugins`.
 3. Один раз перезапустить сервер.
-4. Выполнить `/nexoraplugins list`.
+4. Выполнить `/plugin list`.
