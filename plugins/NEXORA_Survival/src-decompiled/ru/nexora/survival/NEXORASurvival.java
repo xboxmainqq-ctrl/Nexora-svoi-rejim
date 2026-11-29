@@ -54,6 +54,7 @@ extends PluginBase {
     private RankBridge rankBridge;
     private KitModule kits;
     private CombatModule combat;
+    private PearlModule pearls;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -66,6 +67,7 @@ extends PluginBase {
         this.rankBridge = new RankBridge(this);
         this.kits = new KitModule(this);
         this.combat = new CombatModule(this);
+        this.pearls = new PearlModule(this);
         this.economy = new EconomyModule(this);
         this.teleports = new TeleportModule(this);
         this.social = new SocialModule(this);
@@ -75,11 +77,12 @@ extends PluginBase {
         this.reports = new ReportModule(this);
         this.moderation = new ModerationModule(this);
         this.rankBridge.migrateLegacy();
-        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.combat}) {
+        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.combat, this.pearls}) {
             this.getServer().getPluginManager().registerEvents(listener, (Plugin)this);
         }
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this::flushAll, 1200);
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this.combat::tick, 20);
+        this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this.pearls::tick, 20);
         this.getLogger().info("NEXORA_Survival \u0432\u043a\u043b\u044e\u0447\u0451\u043d: \u044d\u043a\u043e\u043d\u043e\u043c\u0438\u043a\u0430, \u0442\u0435\u043b\u0435\u043f\u043e\u0440\u0442\u044b, \u043a\u043b\u0430\u043d\u044b, \u0447\u0430\u0442, \u043a\u0438\u0442\u044b \u0438 \u0430\u0440\u0441\u0435\u043d\u0430\u043b. \u0420\u0430\u043d\u0433\u0438 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u044b \u0438\u0437 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0445 \u043f\u043b\u0430\u0433\u0438\u043d\u043e\u0432.");
     }
 
