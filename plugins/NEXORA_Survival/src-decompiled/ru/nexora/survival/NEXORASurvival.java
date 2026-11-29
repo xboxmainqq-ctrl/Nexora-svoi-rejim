@@ -118,7 +118,7 @@ extends PluginBase {
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
-        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args) || this.kits.handle(sender, name, args) || this.combat.handle(sender, name, args);
+        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args) || this.kits.handle(sender, name, args);
     }
 
     public long getBalance(UUID id) {
