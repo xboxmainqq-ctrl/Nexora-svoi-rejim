@@ -1,0 +1,45 @@
+name: Build NEXORA Donate
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/NEXORA_Donate/pom.xml"
+      - "plugins/NEXORA_Donate/src/**"
+      - ".github/workflows/build-nexora-donate.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build existing NEXORA_Donate plugin
+        working-directory: plugins/NEXORA_Donate
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Publish JAR to dist
+        run: |
+          mkdir -p dist
+          cp plugins/NEXORA_Donate/target/NEXORA_Donate.jar dist/NEXORA_Donate.jar
+      - name: Commit rebuilt JAR
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/NEXORA_Donate.jar
+          if git diff --cached --quiet; then
+            echo "No JAR changes."
+          else
+            git commit -m "Build simplified NEXORA Donate 2.0"
+            git push
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Donate
+          path: dist/NEXORA_Donate.jar
