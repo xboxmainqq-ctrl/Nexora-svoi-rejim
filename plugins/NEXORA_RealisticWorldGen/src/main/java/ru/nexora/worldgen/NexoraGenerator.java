@@ -36,23 +36,24 @@ public final class NexoraGenerator extends Normal {
         if(terrain==null||terrainSeed!=seed){terrain=new NexoraTerrain(seed);terrainSeed=seed;}
         if(!rangeKnown)detectBuildRange(chunk);
         final NexoraTerrain t=terrain;final int lo=minY,hi=maxY,baseX=chunkX<<4,baseZ=chunkZ<<4;
-        double[] heights=new double[GRID*GRID],rivers=new double[GRID*GRID],sample=new double[NexoraTerrain.OUT_COUNT];
+        double[] heights=new double[GRID*GRID],rivers=new double[GRID*GRID],lakes=new double[GRID*GRID],sample=new double[NexoraTerrain.OUT_COUNT];
         for(int gz=0;gz<GRID;gz++)for(int gx=0;gx<GRID;gx++){
             t.sample(baseX+gx-1,baseZ+gz-1,sample);
             heights[gz*GRID+gx]=sample[NexoraTerrain.OUT_HEIGHT];
             rivers[gz*GRID+gx]=sample[NexoraTerrain.OUT_RIVER];
+            lakes[gz*GRID+gx]=sample[NexoraTerrain.OUT_LAKE];
         }
         for(int z=0;z<16;z++)for(int x=0;x<16;x++){
             int idx=(z+1)*GRID+(x+1);
             double slopeX=(heights[idx+1]-heights[idx-1])*0.5,slopeZ=(heights[idx+GRID]-heights[idx-GRID])*0.5;
             double slope=Math.sqrt(slopeX*slopeX+slopeZ*slopeZ);
             int target=(int)Math.round(heights[idx]);target=Math.max(lo+5,Math.min(hi-4,target));
-            shapeColumn(chunk,t,x,z,baseX+x,baseZ+z,target,slope,rivers[idx],lo,hi);
+            shapeColumn(chunk,t,x,z,baseX+x,baseZ+z,target,slope,rivers[idx],lakes[idx],lo,hi);
         }
     }
 
     private void shapeColumn(BaseFullChunk chunk,NexoraTerrain t,int x,int z,int wx,int wz,
-            int target,double slope,double river,int lo,int hi){
+            int target,double slope,double river,double lake,int lo,int hi){
         int surface=findSurface(chunk,x,z,lo,hi),oldBiome=chunk.getBiomeId(x,z);
         if(chunk.getBlockId(x,lo,z)==AIR){
             int y=lo,limit=Math.min(hi,Math.max(surface,target));
@@ -79,7 +80,7 @@ public final class NexoraGenerator extends Normal {
         }
         if(target<SEA)for(int y=target+1;y<=SEA&&y<=hi;y++)chunk.setBlockId(x,y,z,STILL_WATER);
         int biome=oldBiome;
-        if(target<SEA){biome=depth>=24?BIOME_DEEP_OCEAN:BIOME_OCEAN;if(river>0.5&&depth<=8)biome=BIOME_RIVER;}
+        if(target<SEA){biome=depth>=24?BIOME_DEEP_OCEAN:BIOME_OCEAN;if((river>0.5&&depth<=8)||lake>0.62)biome=BIOME_RIVER;}
         else{
             if(isWaterBiome(oldBiome))biome=patch>0.15?BIOME_FOREST:BIOME_PLAINS;
             if(beach)biome=BIOME_BEACH;else if(target>=140)biome=BIOME_HILLS;
