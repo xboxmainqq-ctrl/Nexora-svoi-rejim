@@ -103,6 +103,15 @@ final class CombatModule implements Listener {
                 }
             } else if (player != null) {
                 this.updateCombatBar(player, entry.getValue());
+                int barTicks = this.bossBarTicks.getOrDefault(id, 0) + 1;
+                if (barTicks >= 5) {
+                    DummyBossBar bar = this.bossBars.get(id);
+                    if (bar != null) {
+                        bar.updateBossEntityPosition();
+                    }
+                    barTicks = 0;
+                }
+                this.bossBarTicks.put(id, barTicks);
             }
         }
     }
