@@ -61,17 +61,17 @@ final class HudModule implements Listener {
 
         // Compact rows with matching custom glyphs from the NEXORA Bedrock resource pack.
         List<String> lines = new java.util.ArrayList<>(List.of(
-                "§r\\uE200 §7Ник §f" + player.getName(),
-                "§r\\uE201 §7Ранг " + rank,
-                "§r\\uE202 §7Монеты §e" + formatCompact(coins),
-                "§r\\uE203 §7NexCoins §d" + nexCoins,
-                "§r\\uE204 §7Убийства §a" + kills,
-                "§r\\uE205 §7Смерти §c" + deaths
+                "§r\uE200 §7Ник §f" + player.getName(),
+                "§r\uE201 §7Ранг " + rank,
+                "§r\uE202 §7Монеты §e" + formatCompact(coins),
+                "§r\uE203 §7NexCoins §d" + nexCoins,
+                "§r\uE204 §7Убийства §a" + kills,
+                "§r\uE205 §7Смерти §c" + deaths
         ));
         if (combatSeconds > 0) {
-            lines.add("§r\\uE206 §7Бой §c" + combatSeconds + "с");
+            lines.add("§r\uE206 §7Бой §c" + combatSeconds + "с");
         }
-        lines.add("§r\\uE207 §7Онлайн §b" + online);
+        lines.add("§r\uE207 §7Онлайн §b" + online);
         java.util.Collections.reverse(lines);
         board.setLines(lines);
     }
