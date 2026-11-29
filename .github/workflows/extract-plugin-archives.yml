@@ -1,0 +1,59 @@
+name: Extract NEXORA plugin archives
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-plugin-archives.yml"
+      - "plugins/**/artifacts/*.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract plugin archives
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          root = Path("plugins")
+          total = 0
+          for archive in sorted(root.glob("*/artifacts/*.zip")):
+              target = archive.parent.parent / "runtime"
+              target.mkdir(parents=True, exist_ok=True)
+              with ZipFile(archive) as zf:
+                  for info in zf.infolist():
+                      name = info.filename.replace(chr(92), "/")
+                      parts = Path(name).parts
+                      if name.startswith("/") or ".." in parts:
+                          raise RuntimeError(f"Unsafe path in {archive}: {name}")
+                      if info.is_dir():
+                          continue
+                      output = target.joinpath(*parts)
+                      output.parent.mkdir(parents=True, exist_ok=True)
+                      output.write_bytes(zf.read(info))
+                      total += 1
+              print(f"Extracted {archive} into {target}")
+          print(f"Total extracted files: {total}")
+          PY
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plugins/
+          if git diff --cached --quiet; then
+            echo "No extracted files to commit."
+          else
+            git commit -m "Extract plugin archives into runtime folders"
+            git push
+          fi
