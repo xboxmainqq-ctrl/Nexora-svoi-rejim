@@ -59,9 +59,11 @@ final class CombatModule implements Listener {
         this.increment(victimId, "deaths");
         if (attackerId != null && !attackerId.equals(victimId)) {
             this.increment(attackerId, "kills");
+            long reward = Math.max(0L, this.plugin.getConfig().getLong("pvp.kill-reward", 25L));
+            this.plugin.deposit(attackerId, reward);
             Player attacker = this.plugin.getServer().getPlayer(attackerId).orElse(null);
             if (attacker != null) {
-                attacker.sendMessage(NEXORASurvival.PREFIX + "§aУбийство засчитано. §7Всего: §f" + this.stat(attackerId, "kills"));
+                attacker.sendMessage(NEXORASurvival.PREFIX + "§aУбийство засчитано! §6+" + reward + " монет §7| Всего: §f" + this.stat(attackerId, "kills"));
             }
         }
         UUID opponentId = this.combatOpponent.remove(victimId);
@@ -83,9 +85,11 @@ final class CombatModule implements Listener {
             UUID opponentId = this.combatOpponent.get(id);
             if (opponentId != null && !opponentId.equals(id)) {
                 this.increment(opponentId, "kills");
+                long reward = Math.max(0L, this.plugin.getConfig().getLong("pvp.kill-reward", 25L));
+                this.plugin.deposit(opponentId, reward);
                 Player opponent = this.plugin.getServer().getPlayer(opponentId).orElse(null);
                 if (opponent != null) {
-                    opponent.sendMessage(NEXORASurvival.PREFIX + "§a" + player.getName() + " §7вышел во время боя. Убийство засчитано.");
+                    opponent.sendMessage(NEXORASurvival.PREFIX + "§a" + player.getName() + " §7вышел во время боя. §6+" + reward + " монет §7за победу!");
                 }
             }
             this.plugin.getServer().broadcastMessage(NEXORASurvival.PREFIX + "§c" + player.getName() + " §7вышел во время боя и получил смерть.");
