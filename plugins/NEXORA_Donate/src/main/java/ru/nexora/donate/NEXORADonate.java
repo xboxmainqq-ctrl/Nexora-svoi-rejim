@@ -54,8 +54,8 @@ public final class NEXORADonate extends PluginBase {
      */
     private void ensureRankDefaults() {
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
-        String[] oldLabels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity"};
-        String[] labels = {"§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
+        String[] oldLabels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
+        String[] labels = {"§a§l✦ NOVA", "§b§l⚡ PULSE", "§3§l◉ VORTEX", "§5§l☾ ECLIPSE", "§d§l✷ ASTRAL", "§7§l♟ PHANTOM", "§6§l♛ SOVEREIGN", "§c§l∞ INFINITY"};
         int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
         boolean changed = false;
         for (int i = 0; i < ids.length; i++) {
@@ -81,13 +81,13 @@ public final class NEXORADonate extends PluginBase {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
-        if (getConfig().getInt("config-version", 0) < 4) {
-            getConfig().set("config-version", 4);
+        if (getConfig().getInt("config-version", 0) < 5) {
+            getConfig().set("config-version", 5);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Оформление донат-рангов обновлено до версии 4 без удаления пользовательских настроек.");
+            getLogger().info("Оформление донат-рангов обновлено до версии 5 без удаления пользовательских настроек.");
         }
     }
 
