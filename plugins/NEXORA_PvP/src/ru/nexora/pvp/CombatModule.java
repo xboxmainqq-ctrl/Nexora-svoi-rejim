@@ -137,7 +137,7 @@ final class CombatModule implements Listener {
         UUID id = player.getUniqueId();
         long remaining = Math.max(0L, until - System.currentTimeMillis());
         int seconds = (int) ((remaining + 999L) / 1000L);
-        float progress = Math.max(0.0f, Math.min(100.0f, remaining * 100.0f / COMBAT_MILLIS));
+        float progress = Math.max(0.0f, Math.min(100.0f, remaining * 100.0f / this.combatMillis));
         String title = BAR_TITLE + " §8┃ §f" + seconds + " сек.";
         DummyBossBar bar = this.bossBars.get(id);
         if (bar == null) {
