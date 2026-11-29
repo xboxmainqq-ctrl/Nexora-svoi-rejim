@@ -21,6 +21,7 @@ public final class NEXORASurvival extends PluginBase {
     private TeleportModule teleports;
     private SocialModule social;
     private GearModule gear;
+    private ShopModule shop;
     private ClanModule clans;
     private ReportModule reports;
     private ModerationModule moderation;
@@ -39,6 +40,7 @@ public final class NEXORASurvival extends PluginBase {
         teleports = new TeleportModule(this);
         social = new SocialModule(this);
         gear = new GearModule(this);
+        shop = new ShopModule(this);
         clans = new ClanModule(this);
         reports = new ReportModule(this);
         moderation = new ModerationModule(this);
@@ -74,6 +76,7 @@ public final class NEXORASurvival extends PluginBase {
                 || clans.handle(sender, name, args)
                 || reports.handle(sender, name, args)
                 || moderation.handle(sender, name, args)
+                || shop.handle(sender, name, args)
                 || gear.handle(sender, name, args);
     }
 
