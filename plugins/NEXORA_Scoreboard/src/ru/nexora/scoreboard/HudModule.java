@@ -46,7 +46,7 @@ final class HudModule implements Listener {
         IScoreboard board = boards.get(id);
         if (board == null) {
             String objective = "nexora_" + id.toString().replace("-", "");
-            board = new Scoreboard(objective, "§d✦ NEXORA", "dummy", SortOrder.DESCENDING);
+            board = new Scoreboard(objective, "§r\uE208 §l§fNEXORA", "dummy", SortOrder.DESCENDING);
             boards.put(id, board);
             board.addViewer(player, DisplaySlot.SIDEBAR);
         }
@@ -63,15 +63,15 @@ final class HudModule implements Listener {
         List<String> lines = new java.util.ArrayList<>(List.of(
                 "§r\uE200 §7Ник §f" + player.getName(),
                 "§r\uE201 §7Ранг " + rank,
-                "§r\uE202 §7Монеты §e" + formatCompact(coins),
-                "§r\uE203 §7NexCoins §d" + nexCoins,
-                "§r\uE204 §7Убийства §a" + kills,
-                "§r\uE205 §7Смерти §c" + deaths
+                "§r\uE202 §7Монеты §6" + formatCompact(coins),
+                "§r\uE203 §7NexCoins §b" + nexCoins,
+                "§r\uE204 §7Убийства §c" + kills,
+                "§r\uE205 §7Смерти §7" + deaths
         ));
         if (combatSeconds > 0) {
             lines.add("§r\uE206 §7Бой §c" + combatSeconds + "с");
         }
-        lines.add("§r\uE207 §7Онлайн §b" + online);
+        lines.add("§r\uE207 §7Онлайн §a" + online);
         java.util.Collections.reverse(lines);
         board.setLines(lines);
     }
