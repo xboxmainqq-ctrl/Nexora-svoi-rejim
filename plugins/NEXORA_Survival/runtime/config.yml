@@ -1,10 +1,6 @@
 # NEXORA_Survival settings.
 # Item ids are legacy numeric ids: "id:meta:count". Keep the quotes around ids used as keys.
 
-# Ender pearl balance.
-ender-pearl:
-  cooldown-seconds: 15
-
 teleport:
   warmup-seconds: 3
   cooldown-seconds: 10
