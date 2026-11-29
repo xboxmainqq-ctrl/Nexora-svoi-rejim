@@ -2,7 +2,7 @@ package ru.nexora.survival;
 
 import cn.nukkit.Player;
 import cn.nukkit.command.CommandSender;
-import cn.nukkit.enchantment.Enchantment;
+import cn.nukkit.item.enchantment.Enchantment;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
 import cn.nukkit.form.window.FormWindow;
