@@ -29,6 +29,8 @@ jobs:
           mvn -B -f plugins/NEXORA_PvP/pom.xml clean package
           mvn -B -f plugins/NEXORA_Scoreboard/pom.xml clean package
           mvn -B -f plugins/NEXORA_Survival/pom.xml clean package
+      - name: Generate colored NEXORA HUD resource pack
+        run: java resource-packs/build/GenerateHudPack.java
       - name: Stage plugin JARs and resource packs
         run: |
           mkdir -p dist/resource-packs
@@ -54,6 +56,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resource-packs/NEXORA_HUD_Icons.mcpack
           git add dist/NEXORA_PvP.jar dist/NEXORA_Scoreboard.jar dist/NEXORA_Survival.jar dist/README.md dist/resource-packs
           if git diff --cached --quiet; then
             echo "Distribution is already up to date."
