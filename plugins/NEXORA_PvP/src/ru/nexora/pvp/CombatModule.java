@@ -86,10 +86,10 @@ final class CombatModule implements Listener {
                 this.increment(opponentId, "kills");
                 Player opponent = this.plugin.getServer().getPlayer(opponentId).orElse(null);
                 if (opponent != null) {
-                    opponent.sendMessage(NEXORASurvival.PREFIX + "§a" + player.getName() + " §7вышел во время боя. Убийство засчитано.");
+                    opponent.sendMessage(NEXORAPvP.PREFIX + "§a" + player.getName() + " §7вышел во время боя. Убийство засчитано.");
                 }
             }
-            this.plugin.getServer().broadcastMessage(NEXORASurvival.PREFIX + "§c" + player.getName() + " §7вышел во время боя и получил смерть.");
+            this.plugin.getServer().broadcastMessage(NEXORAPvP.PREFIX + "§c" + player.getName() + " §7вышел во время боя и получил смерть.");
             this.store.touch();
         }
         UUID opponentId = this.combatOpponent.remove(id);
