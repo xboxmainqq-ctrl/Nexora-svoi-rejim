@@ -10,14 +10,31 @@ import cn.nukkit.network.protocol.types.SortOrder;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.scoreboard.scoreboard.IScoreboard;
 import cn.nukkit.scoreboard.scoreboard.Scoreboard;
+import cn.nukkit.utils.Config;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 final class HudModule implements Listener {
+    // Plain Unicode symbols: Bedrock draws them itself, no client resource pack is needed.
+    // Every icon can be replaced in config.yml (section "icons").
+    private static final Map<String, String> DEFAULT_ICONS = Map.of(
+            "player", "&f☺",
+            "rank", "&e♛",
+            "coins", "&6$",
+            "nexcoins", "&b◆",
+            "kills", "&c⚔",
+            "deaths", "&7☠",
+            "combat", "&4⚡",
+            "online", "&a☻"
+    );
+
+    private static final List<String> DEFAULT_GRADIENT = List.of("&b", "&3", "&9", "&d", "&5");
+
     private final NEXORAScoreboard plugin;
     private final Map<UUID, IScoreboard> boards = new HashMap<>();
 
@@ -46,7 +63,7 @@ final class HudModule implements Listener {
         IScoreboard board = boards.get(id);
         if (board == null) {
             String objective = "nexora_" + id.toString().replace("-", "");
-            board = new Scoreboard(objective, "§r\uE208 §l§fNEXORA", "dummy", SortOrder.DESCENDING);
+            board = new Scoreboard(objective, buildTitle(), "dummy", SortOrder.DESCENDING);
             boards.put(id, board);
             board.addViewer(player, DisplaySlot.SIDEBAR);
         }
@@ -59,21 +76,56 @@ final class HudModule implements Listener {
         String rank = readRank(id);
         int online = plugin.getServer().getOnlinePlayers().size();
 
-        // Compact rows with matching custom glyphs from the NEXORA Bedrock resource pack.
-        List<String> lines = new java.util.ArrayList<>(List.of(
-                "§r\uE200 §7Ник §f" + player.getName(),
-                "§r\uE201 §7Ранг " + rank,
-                "§r\uE202 §7Монеты §6" + formatCompact(coins),
-                "§r\uE203 §7NexCoins §b" + nexCoins,
-                "§r\uE204 §7Убийства §c" + kills,
-                "§r\uE205 §7Смерти §7" + deaths
-        ));
+        // Every row starts with a small icon that matches its meaning.
+        List<String> lines = new ArrayList<>();
+        lines.add(color(cfg().getString("divider", "&8━━━━━━━━━━━━━━")));
+        lines.add("§r" + icon("player") + " §7Ник §f" + player.getName());
+        lines.add("§r" + icon("rank") + " §7Ранг " + rank);
+        lines.add("§r" + icon("coins") + " §7Монеты §6" + formatCompact(coins));
+        lines.add("§r" + icon("nexcoins") + " §7NexCoins §b" + nexCoins);
+        lines.add("§r" + icon("kills") + " §7Убийства §c" + kills);
+        lines.add("§r" + icon("deaths") + " §7Смерти §7" + deaths);
         if (combatSeconds > 0) {
-            lines.add("§r\uE206 §7Бой §c" + combatSeconds + "с");
+            lines.add("§r" + icon("combat") + " §7Бой §c" + combatSeconds + "с");
         }
-        lines.add("§r\uE207 §7Онлайн §a" + online);
+        lines.add("§r" + icon("online") + " §7Онлайн §a" + online);
         java.util.Collections.reverse(lines);
         board.setLines(lines);
+    }
+
+    private Config cfg() {
+        return plugin.getConfig();
+    }
+
+    /** Converts '&' colour codes from config.yml into section-sign codes. */
+    private static String color(String text) {
+        return text == null ? "" : text.replace('&', '§');
+    }
+
+    private String icon(String key) {
+        return color(cfg().getString("icons." + key, DEFAULT_ICONS.getOrDefault(key, "&7•")));
+    }
+
+    /**
+     * Server name painted letter by letter along the configured colour gradient, with small
+     * decorative symbols on both sides. Bedrock has no hex colours, so the gradient uses the
+     * 16 standard colour codes. Letters are not bold, so the title stays compact.
+     */
+    private String buildTitle() {
+        String name = cfg().getString("server-name", "NEXORA");
+        List<String> palette = cfg().getStringList("title-gradient");
+        if (palette == null || palette.isEmpty()) {
+            palette = DEFAULT_GRADIENT;
+        }
+        StringBuilder title = new StringBuilder("§r");
+        title.append(color(cfg().getString("title-decor-left", "&b✦ ")));
+        int length = name.length();
+        for (int i = 0; i < length; i++) {
+            int index = length <= 1 ? 0 : Math.round(i * (palette.size() - 1) / (float) (length - 1));
+            title.append(color(palette.get(index))).append(name.charAt(i));
+        }
+        title.append(color(cfg().getString("title-decor-right", " &d✦")));
+        return title.toString();
     }
 
     private String readRank(UUID id) {

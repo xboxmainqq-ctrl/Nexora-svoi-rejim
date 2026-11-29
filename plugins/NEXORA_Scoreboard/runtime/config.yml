@@ -1,3 +1,32 @@
 # NEXORA_Scoreboard settings
+# Colour codes can be written with '&' (for example &b = aqua, &6 = gold).
+
+# Server name in the scoreboard title.
 server-name: "NEXORA"
+
+# Gradient for the title letters, from the first letter to the last one.
+# Bedrock has no hex colours, so only the 16 standard colour codes work.
+title-gradient: ["&b", "&3", "&9", "&d", "&5"]
+
+# Small decorations around the title.
+title-decor-left: "&b✦ "
+title-decor-right: " &d✦"
+
+# Thin line under the title.
+divider: "&8━━━━━━━━━━━━━━"
+
+# Icons at the start of each row. These are plain symbols and work without a resource pack.
+# To use the pictures from the NEXORA_HUD_Icons resource pack instead, write the glyph as
+# "" (player E200, rank E201, coins E202, NexCoins E203, kills E204, deaths E205,
+# combat E206, online E207) - the pack must then be enabled on the client.
+icons:
+  player: "&f☺"
+  rank: "&e♛"
+  coins: "&6$"
+  nexcoins: "&b◆"
+  kills: "&c⚔"
+  deaths: "&7☠"
+  combat: "&4⚡"
+  online: "&a☻"
+
 refresh-ticks: 20
