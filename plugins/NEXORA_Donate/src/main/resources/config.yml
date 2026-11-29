@@ -1,11 +1,11 @@
-config-version: 4
+config-version: 5
 title: "§l§0NEXORA §8| §fПРИВИЛЕГИИ"
 subtitle: "§7Выбери ранг и посмотри его возможности"
 purchase-enabled: false
 display-order: [nova, pulse, vortex, eclipse, astral, phantom, sovereign, infinity]
 privileges:
   nova:
-    label: "§a§lNova"
+    label: "§a§l✦ NOVA"
     short: "§7Уверенный старт"
     homes: 4
     kits: [start, daily, vip]
@@ -13,7 +13,7 @@ privileges:
     benefits: ["§a• §fДо 4 точек дома", "§a• §fНаборы start, daily и vip"]
     price: "§eСкоро на сайте"
   pulse:
-    label: "§b§lPulse"
+    label: "§b§l⚡ PULSE"
     short: "§7Больше комфорта"
     homes: 5
     kits: [start, daily, vip]
@@ -21,7 +21,7 @@ privileges:
     benefits: ["§b• §fДо 5 точек дома", "§b• §fНаборы start, daily и vip"]
     price: "§eСкоро на сайте"
   vortex:
-    label: "§3§lVortex"
+    label: "§3§l◉ VORTEX"
     short: "§7Расширенные возможности"
     homes: 6
     kits: [start, daily, vip]
@@ -29,7 +29,7 @@ privileges:
     benefits: ["§3• §fДо 6 точек дома", "§3• §fНаборы start, daily и vip"]
     price: "§eСкоро на сайте"
   eclipse:
-    label: "§5§lEclipse"
+    label: "§5§l☾ ECLIPSE"
     short: "§7Особый статус"
     homes: 7
     kits: [start, daily, vip]
@@ -37,7 +37,7 @@ privileges:
     benefits: ["§5• §fДо 7 точек дома", "§5• §fНаборы start, daily и vip"]
     price: "§eСкоро на сайте"
   astral:
-    label: "§d§lAstral"
+    label: "§d§l✷ ASTRAL"
     short: "§7Продвинутый уровень"
     homes: 8
     kits: [start, daily, vip]
@@ -45,7 +45,7 @@ privileges:
     benefits: ["§d• §fДо 8 точек дома", "§d• §fНаборы start, daily и vip"]
     price: "§eСкоро на сайте"
   phantom:
-    label: "§7§lPhantom"
+    label: "§7§l♟ PHANTOM"
     short: "§7Премиальный статус"
     homes: 10
     kits: [start, daily, vip]
@@ -53,7 +53,7 @@ privileges:
     benefits: ["§7• §fДо 10 точек дома", "§7• §fНаборы start, daily и vip"]
     price: "§eСкоро на сайте"
   sovereign:
-    label: "§6§lSovereign"
+    label: "§6§l♛ SOVEREIGN"
     short: "§7Высокий статус"
     homes: 12
     kits: [start, daily, vip]
@@ -61,7 +61,7 @@ privileges:
     benefits: ["§6• §fДо 12 точек дома", "§6• §fНаборы start, daily и vip"]
     price: "§eСкоро на сайте"
   infinity:
-    label: "§c§lInfinity"
+    label: "§c§l∞ INFINITY"
     short: "§7Максимальный уровень"
     homes: 16
     kits: [start, daily, vip]
