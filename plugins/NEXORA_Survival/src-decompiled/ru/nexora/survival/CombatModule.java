@@ -56,7 +56,7 @@ final class CombatModule implements Listener {
         this.increment(victimId, "deaths");
         if (attackerId != null && !attackerId.equals(victimId)) {
             this.increment(attackerId, "kills");
-            Player attacker = this.plugin.getServer().getPlayer(attackerId);
+            Player attacker = this.plugin.getServer().getPlayer(attackerId).orElse(null);
             if (attacker != null) {
                 attacker.sendMessage(NEXORASurvival.PREFIX + "§aУбийство засчитано. §7Всего: §f" + this.stat(attackerId, "kills"));
             }
@@ -75,7 +75,7 @@ final class CombatModule implements Listener {
             UUID attackerId = this.lastDamager.remove(id);
             if (attackerId != null && !attackerId.equals(id)) {
                 this.increment(attackerId, "kills");
-                Player attacker = this.plugin.getServer().getPlayer(attackerId);
+                Player attacker = this.plugin.getServer().getPlayer(attackerId).orElse(null);
                 if (attacker != null) {
                     attacker.sendMessage(NEXORASurvival.PREFIX + "§a" + player.getName() + " §7вышел во время боя. Убийство засчитано.");
                 }
@@ -93,7 +93,7 @@ final class CombatModule implements Listener {
         for (Map.Entry<UUID, Long> entry : this.taggedUntil.entrySet().toArray(new Map.Entry[0])) {
             UUID id = entry.getKey();
             long remaining = entry.getValue() - now;
-            Player player = this.plugin.getServer().getPlayer(id);
+            Player player = this.plugin.getServer().getPlayer(id).orElse(null);
             if (remaining <= 0L) {
                 this.taggedUntil.remove(id);
                 this.lastDamager.remove(id);
