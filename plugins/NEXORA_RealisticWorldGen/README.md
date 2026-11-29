@@ -15,7 +15,7 @@
 mvn -U clean package
 ```
 
-Готовый файл: `target/NEXORA-RealisticWorldGen-0.1.0.jar`
+Готовый файл: `target/NEXORA-RealisticWorldGen-0.2.0.jar`
 
 ## Установка и использование
 1. Скопировать JAR в папку `plugins` сервера.
@@ -23,10 +23,14 @@ mvn -U clean package
 3. Выполнить от оператора:
 
 ```
-/nexoraworld create my_nexora_world
-/nexoraworld create my_nexora_world_2 123456789
+/worldgen create my_nexora_world
+/worldgen create my_nexora_world_2 123456789
+/worldgen tp my_nexora_world
 ```
 
+`/nexoraworld` работает как короткий псевдоним той же команды.
+
+После `create` плагин сам генерирует чанки у точки 0,0, находит сухую землю (не вода, не лес, не лава) и ставит там спавн мира, поэтому `tp` работает сразу. Поиск идёт без остановки сервера и занимает несколько секунд.
 Мир создаётся отдельно. Уже существующие миры не перегенерируются и не изменяются.
 
 ## Совместимость
@@ -35,5 +39,3 @@ mvn -U clean package
 ## Статус
 Это начальная версия проекта. Перед использованием на основном сервере нужно собрать JAR и проверить генерацию на тестовом мире.
 
-
-Build fix: removed a water block constant not present in the targeted Nukkit-MOT API.

@@ -1,14 +1,16 @@
 name: NEXORA_RealisticWorldGen
 main: ru.nexora.worldgen.NexoraWorldGenPlugin
-version: "0.1.0"
+version: "0.2.0"
 api: ["1.0.0"]
-load: POSTWORLD
+# STARTUP: the "nexora" generator must be registered before any world is loaded.
+load: STARTUP
 author: NEXORA
 description: Realistic terrain generator for Nukkit-MOT
 commands:
   worldgen:
-    description: Create and teleport to NEXORA worlds
+    description: Create NEXORA worlds and teleport to them
     usage: "/worldgen create <name> [seed] | /worldgen tp <name>"
+    aliases: ["nexoraworld"]
     permission: nexora.worldgen.create
 permissions:
   nexora.worldgen.create:
