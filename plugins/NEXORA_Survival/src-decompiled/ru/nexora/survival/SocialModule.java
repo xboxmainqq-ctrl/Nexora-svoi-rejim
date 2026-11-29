@@ -65,8 +65,9 @@ implements Listener {
     }
 
     private void applyDisplay(Player player) {
-        player.setDisplayName(player.getName());
-        String rankTag = "\u00a78[\u00a7r" + this.prefix(player) + "\u00a78]";
+        String rankPrefix = this.prefix(player);
+        String rankTag = rankPrefix.isEmpty() ? "\u00a78[\u00a77Игрок\u00a78]" : "\u00a78[" + rankPrefix + "\u00a78]";
+        player.setDisplayName(rankTag + " \u00a7f" + player.getName());
         String clanTag = this.plugin.clans().tag(player);
         player.setNameTag(rankTag + (String)(clanTag.isEmpty() ? "" : " " + clanTag) + " \u00a7f" + player.getName());
     }
@@ -110,7 +111,8 @@ implements Listener {
         if (message.isEmpty()) {
             return;
         }
-        String rankTag = "\u00a78[\u00a7r" + this.prefix(player) + "\u00a78]";
+        String rankPrefix = this.prefix(player);
+        String rankTag = rankPrefix.isEmpty() ? "\u00a78[\u00a77Игрок\u00a78]" : "\u00a78[" + rankPrefix + "\u00a78]";
         String clanTag = this.plugin.clans().tag(player);
         String line = rankTag + (String)(clanTag.isEmpty() ? "" : " " + clanTag) + " \u00a7f" + player.getName() + "\u00a77: \u00a7f" + message;
         this.plugin.getServer().broadcastMessage(line);
