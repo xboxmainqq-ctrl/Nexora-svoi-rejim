@@ -63,11 +63,21 @@ final class RankBridge {
 
     String prefix(UUID uuid) {
         String staffPrefix = (String)this.call(this.staff, "getPrefix", new Class[]{UUID.class}, uuid);
-        if (staffPrefix != null && !staffPrefix.isEmpty()) {
-            return staffPrefix;
-        }
         String donatePrefix = (String)this.call(this.donate, "getPrefix", new Class[]{UUID.class}, uuid);
-        return donatePrefix == null || donatePrefix.isEmpty() ? "\u00a77\u0418\u0433\u0440\u043e\u043a" : donatePrefix;
+        String value = staffPrefix != null && !staffPrefix.isEmpty() ? staffPrefix : (donatePrefix == null || donatePrefix.isEmpty() ? "\u00a77\u0418\u0433\u0440\u043e\u043a" : donatePrefix);
+        String id = this.rankId(uuid);
+        String glyph = switch (id) {
+            case "nova" -> "\\uE200";
+            case "pulse" -> "\\uE201";
+            case "vortex" -> "\\uE202";
+            case "eclipse" -> "\\uE203";
+            case "astral" -> "\\uE204";
+            case "phantom" -> "\\uE205";
+            case "sovereign" -> "\\uE206";
+            case "infinity" -> "\\uE207";
+            default -> "";
+        };
+        return glyph.isEmpty() ? value : glyph + " " + value;
     }
 
     int homesLimit(UUID uuid) {
