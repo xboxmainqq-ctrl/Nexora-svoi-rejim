@@ -29,7 +29,7 @@ final class RankBridge {
     }
 
     boolean ready() {
-        return this.donate != null && this.staff != null && this.donate.isEnabled() && this.staff.isEnabled();
+        return this.donate != null && this.donate.isEnabled();
     }
 
     private Object call(Plugin target, String method, Class<?>[] types, Object ... args) {
@@ -156,7 +156,7 @@ final class RankBridge {
 
     private boolean isDonate(String id) {
         return switch (id) {
-            case "aurvex", "zyreth", "veloria", "kryon", "nymeris", "solvex", "eclyra", "nexorion" -> true;
+            case "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity", "aurvex", "zyreth", "veloria", "kryon", "nymeris", "solvex", "eclyra", "nexorion" -> true;
             default -> false;
         };
     }
