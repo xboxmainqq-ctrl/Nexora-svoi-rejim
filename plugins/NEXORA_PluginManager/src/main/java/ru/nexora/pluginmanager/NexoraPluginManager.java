@@ -17,7 +17,7 @@ public final class NexoraPluginManager extends PluginBase {
 
     @Override
     public void onEnable() {
-        getLogger().info("NEXORA PluginManager 1.0.0 включён. Команда: /nexoraplugins");
+        getLogger().info("NEXORA PluginManager 1.0.0 включён. Команда: /plugin");
     }
 
     @Override
@@ -33,11 +33,11 @@ public final class NexoraPluginManager extends PluginBase {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "list" -> listPlugins(sender);
             case "info" -> {
-                if (args.length < 2) sender.sendMessage("§eИспользование: /nexoraplugins info <название>");
+                if (args.length < 2) sender.sendMessage("§eИспользование: /plugin info <название>");
                 else showInfo(sender, args[1]);
             }
             case "reload" -> {
-                if (args.length < 2) sender.sendMessage("§eИспользование: /nexoraplugins reload <название>");
+                if (args.length < 2) sender.sendMessage("§eИспользование: /plugin reload <название>");
                 else reloadOne(sender, args[1]);
             }
             case "reloadall" -> reloadAll(sender);
@@ -48,10 +48,10 @@ public final class NexoraPluginManager extends PluginBase {
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage("§6§lNEXORA §fУправление плагинами");
-        sender.sendMessage("§e/nexoraplugins list §7— список загруженных плагинов");
-        sender.sendMessage("§e/nexoraplugins info <название> §7— информация о плагине");
-        sender.sendMessage("§e/nexoraplugins reload <название> §7— выключить и снова включить плагин");
-        sender.sendMessage("§e/nexoraplugins reloadall §7— перезапустить жизненный цикл всех плагинов");
+        sender.sendMessage("§e/plugin list §7— список загруженных плагинов");
+        sender.sendMessage("§e/plugin info <название> §7— информация о плагине");
+        sender.sendMessage("§e/plugin reload <название> §7— выключить и снова включить плагин");
+        sender.sendMessage("§e/plugin reloadall §7— перезапустить жизненный цикл всех плагинов");
     }
 
     private void listPlugins(CommandSender sender) {
