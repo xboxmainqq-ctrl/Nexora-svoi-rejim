@@ -28,6 +28,11 @@ jobs:
         run: |
           mkdir -p dist
           cp plugins/NEXORA_Donate/target/NEXORA_Donate.jar dist/NEXORA_Donate.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Donate
+          path: dist/NEXORA_Donate.jar
+          if-no-files-found: error
       - name: Commit rebuilt JAR
         run: |
           git config user.name "github-actions[bot]"
@@ -37,9 +42,5 @@ jobs:
             echo "No JAR changes."
           else
             git commit -m "Build simplified NEXORA Donate 2.0"
-            git push
+            git push || echo "JAR artifact uploaded; committing dist JAR was skipped."
           fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NEXORA_Donate
-          path: dist/NEXORA_Donate.jar
