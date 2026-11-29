@@ -60,36 +60,18 @@ final class HudModule implements Listener {
         int online = plugin.getServer().getOnlinePlayers().size();
         String serverName = plugin.getConfig().getString("server-name", "NEXORA");
 
-        List<String> lines;
+        List<String> lines = new java.util.ArrayList<>(List.of(
+                "§7Ник: §f" + player.getName(),
+                "§7Ранг: " + rank,
+                "§7Монеты: §e" + format(coins),
+                "§7NexCoins: §d" + nexCoins,
+                "§7Убийства: §a" + kills,
+                "§7Смерти: §c" + deaths
+        ));
         if (combatSeconds > 0) {
-            lines = List.of(
-                    "§8§m----------------",
-                    "§d§l" + serverName,
-                    "§c⚔ §lPVP §8┃ §fБОЙ",
-                    "§7Ник: §f" + player.getName(),
-                    "§7Ранг: " + rank,
-                    "§7До конца: §c" + combatSeconds + " сек.",
-                    "§7Убийства: §a" + kills,
-                    "§7Смерти: §c" + deaths,
-                    "§7Монеты: §e" + format(coins),
-                    "§7Онлайн: §b" + online,
-                    "§8§m----------------"
-            );
-        } else {
-            lines = List.of(
-                    "§8§m----------------",
-                    "§d§l✦ " + serverName,
-                    "§7Ник: §f" + player.getName(),
-                    "§7Ранг: " + rank,
-                    "§7Монеты: §e" + format(coins),
-                    "§7NexCoins: §d" + nexCoins,
-                    "§7Убийства: §a" + kills,
-                    "§7Смерти: §c" + deaths,
-                    "§7Онлайн: §b" + online,
-                    "§8Режим: §fGRIF",
-                    "§8§m----------------"
-            );
+            lines.add("§7До конца боя: §c" + combatSeconds + " сек.");
         }
+        lines.add("§7Онлайн: §b" + online);
         board.setLines(lines);
     }
 
