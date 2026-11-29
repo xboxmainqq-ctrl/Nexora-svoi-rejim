@@ -52,6 +52,7 @@ extends PluginBase {
     private ReportModule reports;
     private ModerationModule moderation;
     private RankBridge rankBridge;
+    private KitModule kits;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -62,6 +63,7 @@ extends PluginBase {
         this.saveDefaultConfig();
         this.ensureDonateKit();
         this.rankBridge = new RankBridge(this);
+        this.kits = new KitModule(this);
         this.economy = new EconomyModule(this);
         this.teleports = new TeleportModule(this);
         this.social = new SocialModule(this);
@@ -79,18 +81,8 @@ extends PluginBase {
     }
 
     private void ensureDonateKit() {
-        if (this.getConfig().exists("kits.vip.items")) {
-            return;
-        }
-        this.getConfig().set("kits.vip.name", "Донат-набор");
-        this.getConfig().set("kits.vip.cooldown-hours", 48);
-        this.getConfig().set("kits.vip.items", List.of(
-            "298:0:1", "299:0:1", "300:0:1", "301:0:1",
-            "272:0:1", "261:0:1", "262:0:32", "364:0:24",
-            "5:0:48", "4:0:48", "50:0:16"
-        ));
-        this.saveConfig();
-        this.getLogger().info("Добавлен набор vip для новых донат-привилегий.");
+        // All kit definitions now live in runtime/config.yml and are keyed by
+        // the real NEXORA_Donate privilege IDs (nova ... infinity).
     }
 
     public void onDisable() {
@@ -120,7 +112,7 @@ extends PluginBase {
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
-        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args) || this.kits.handle(sender, name, args);
     }
 
     public long getBalance(UUID id) {
