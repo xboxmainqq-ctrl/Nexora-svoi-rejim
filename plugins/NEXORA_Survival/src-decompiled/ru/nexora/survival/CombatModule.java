@@ -172,6 +172,19 @@ final class CombatModule implements Listener {
         this.store.touch();
     }
 
+    int kills(UUID id) {
+        return this.stat(id, "kills");
+    }
+
+    int deaths(UUID id) {
+        return this.stat(id, "deaths");
+    }
+
+    int combatSeconds(UUID id) {
+        long remaining = this.taggedUntil.getOrDefault(id, 0L) - System.currentTimeMillis();
+        return remaining <= 0L ? 0 : (int) ((remaining + 999L) / 1000L);
+    }
+
     private int stat(UUID id, String key) {
         return this.store.cfg.getInt("players." + id + "." + key, 0);
     }
