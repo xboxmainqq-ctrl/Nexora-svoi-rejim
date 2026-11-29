@@ -43,15 +43,16 @@ final class HudModule implements Listener {
         int combatSeconds = combat.combatSeconds(id);
         String pvp = combatSeconds > 0 ? "§c⚔ " + combatSeconds + "с" : "§a✓ Нет";
         String[] lines = new String[] {
-                "§8§m----------------",
-                "§fИгрок: §e" + player.getName(),
+                "§8§m-----------------",
+                "§fНик: §e" + player.getName(),
+                "§fРанг: " + this.plugin.rankBridge().prefix(id),
                 "§fМонеты: §6" + this.plugin.getBalance(id),
-                "§fNexCoins: §b—",
+                "§fNexCoins: §8нет API",
                 "§aУбийства: §f" + combat.kills(id),
                 "§cСмерти: §f" + combat.deaths(id),
                 "§fОнлайн: §a" + this.plugin.getServer().getOnlinePlayers().size(),
                 "§fPvP: " + pvp,
-                "§8§m----------------",
+                "§8§m------------------",
                 "§7ГРИФ §8• §cPVP"
         };
 
@@ -63,7 +64,7 @@ final class HudModule implements Listener {
             if (old != null) {
                 board.removeLine(new FakeScorer(old[i]));
             }
-            board.addLine(lines[i], lines.length - i);
+            board.addLine(lines[i], i + 1);
         }
         this.previousLines.put(id, lines);
     }
