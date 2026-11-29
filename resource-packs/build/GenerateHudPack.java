@@ -14,6 +14,11 @@ public class GenerateHudPack {
     root.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
     for(int i=0;i<9;i++) draw(root,i);
     root.dispose();
+    // Page E3: the NEXORA wordmark with a smooth RGB gradient (U+E300..E305 = N E X O R A) and two sparkles (E306, E307).
+    BufferedImage word=new BufferedImage(512,512,BufferedImage.TYPE_INT_ARGB);
+    Graphics2D wordRoot=word.createGraphics();
+    for(int i=0;i<8;i++) drawWord(wordRoot,i);
+    wordRoot.dispose();
     BufferedImage icon=new BufferedImage(256,256,BufferedImage.TYPE_INT_ARGB);
     Graphics2D g=icon.createGraphics();
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
@@ -31,20 +36,67 @@ public class GenerateHudPack {
     g.dispose();
 
     String manifest="""
-    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки и эмблема NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,1,0],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,1,0]}]}
+    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки, эмблема и градиентное название NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,2,0],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,2,0]}]}
     """;
-    String readme="NEXORA HUD Icons v1.1.0\nU+E200 player, E201 rank, E202 coins, E203 NexCoins, E204 kills, E205 deaths, E206 combat, E207 online, E208 NEXORA emblem.\nActivate this resource pack in Minecraft Bedrock.\n";
+    String readme="NEXORA HUD Icons v1.2.0\nU+E200 player, E201 rank, E202 coins, E203 NexCoins, E204 kills, E205 deaths, E206 combat, E207 online, E208 NEXORA emblem.\nU+E300..E305 gradient wordmark N E X O R A, E306 left sparkle, E307 right sparkle.\nActivate this resource pack in Minecraft Bedrock.\n";
     Path out=Path.of("resource-packs/NEXORA_HUD_Icons.mcpack");
     Files.createDirectories(out.getParent());
     try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(out))){
       put(z,"manifest.json",manifest.getBytes(StandardCharsets.UTF_8));
       put(z,"README.txt",readme.getBytes(StandardCharsets.UTF_8));
-      putPng(z,"pack_icon.png",icon); putPng(z,"font/glyph_E2.png",atlas);
+      putPng(z,"pack_icon.png",icon); putPng(z,"font/glyph_E2.png",atlas); putPng(z,"font/glyph_E3.png",word);
     }
     System.out.println("Generated "+out+" ("+Files.size(out)+" bytes)");
   }
   static void put(ZipOutputStream z,String n,byte[] b)throws IOException{z.putNextEntry(new ZipEntry(n));z.write(b);z.closeEntry();}
   static void putPng(ZipOutputStream z,String n,BufferedImage i)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();ImageIO.write(i,"png",b);put(z,n,b.toByteArray());}
+  // Gradient of the wordmark: from the first colour (left) to the second one (right). Change these to recolour it.
+  static final Color GRAD_FROM=new Color(0,229,255);
+  static final Color GRAD_TO=new Color(176,75,255);
+  static Color lerp(Color a,Color b,float t){
+    return new Color(Math.round(a.getRed()+(b.getRed()-a.getRed())*t),Math.round(a.getGreen()+(b.getGreen()-a.getGreen())*t),Math.round(a.getBlue()+(b.getBlue()-a.getBlue())*t));
+  }
+  // Letters are drawn as thick rounded strokes so the result does not depend on fonts installed on the build machine.
+  static void drawWord(Graphics2D root,int index){
+    Graphics2D g=(Graphics2D)root.create(index*CELL,0,CELL,CELL);
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,RenderingHints.VALUE_STROKE_PURE);
+    java.awt.geom.Path2D.Float p=new java.awt.geom.Path2D.Float();
+    if(index<6){
+      switch(index){
+        case 0 -> {p.moveTo(7,27);p.lineTo(7,5);p.lineTo(25,27);p.lineTo(25,5);}                       // N
+        case 1 -> {p.moveTo(25,5);p.lineTo(8,5);p.lineTo(8,27);p.lineTo(25,27);p.moveTo(8,16);p.lineTo(22,16);} // E
+        case 2 -> {p.moveTo(6,5);p.lineTo(26,27);p.moveTo(26,5);p.lineTo(6,27);}                       // X
+        case 3 -> p.append(new java.awt.geom.Ellipse2D.Float(6,5,20,22),false);                        // O
+        case 4 -> {p.moveTo(8,27);p.lineTo(8,5);p.lineTo(19,5);p.curveTo(28,5,28,16,19,16);p.lineTo(8,16);p.moveTo(17,16);p.lineTo(26,27);} // R
+        default -> {p.moveTo(5,27);p.lineTo(16,5);p.lineTo(27,27);p.moveTo(10,19);p.lineTo(22,19);}    // A
+      }
+      float t0=index/6f,t1=(index+1)/6f;
+      g.setColor(new Color(8,16,36,215));
+      g.setStroke(new BasicStroke(8.5f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+      g.draw(p);
+      g.setPaint(new GradientPaint(0,0,lerp(GRAD_FROM,GRAD_TO,t0),CELL,0,lerp(GRAD_FROM,GRAD_TO,t1)));
+      g.setStroke(new BasicStroke(5f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+      g.draw(p);
+    } else {
+      // Four-pointed sparkle: left one takes the first gradient colour, right one the last.
+      Color base=lerp(index==6?GRAD_FROM:GRAD_TO,Color.WHITE,0.35f);
+      for(int i=0;i<8;i++){
+        double a=Math.PI/4*i-Math.PI/2,r=(i%2==0)?12:3.5;
+        float x=(float)(16+Math.cos(a)*r),y=(float)(16+Math.sin(a)*r);
+        if(i==0) p.moveTo(x,y); else p.lineTo(x,y);
+      }
+      p.closePath();
+      g.setColor(new Color(8,16,36,215));
+      g.setStroke(new BasicStroke(3f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+      g.draw(p);
+      g.setColor(base);
+      g.fill(p);
+      g.setColor(Color.WHITE);
+      g.fillOval(14,14,4,4);
+    }
+    g.dispose();
+  }
   static void draw(Graphics2D root,int index){
     Graphics2D g=(Graphics2D)root.create((index%16)*CELL,(index/16)*CELL,CELL,CELL);
     g.setStroke(new BasicStroke(2,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
