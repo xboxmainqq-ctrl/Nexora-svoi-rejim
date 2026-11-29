@@ -1,4 +1,4 @@
-name: Extract NEXORA plugin archives
+name: Extract, build and decompile NEXORA plugins
 
 on:
   push:
@@ -12,16 +12,22 @@ permissions:
   contents: write
 
 jobs:
-  extract:
+  prepare:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Extract plugin archives
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Extract, package and decompile
         shell: bash
         run: |
+          set -euo pipefail
+          mkdir -p dist
+          curl -fsSL https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar -o /tmp/cfr.jar
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
@@ -43,17 +49,34 @@ jobs:
                       output.parent.mkdir(parents=True, exist_ok=True)
                       output.write_bytes(zf.read(info))
                       total += 1
-              print(f"Extracted {archive} into {target}")
-          print(f"Total extracted files: {total}")
+          print(f"Extracted {total} files")
           PY
-      - name: Commit extracted files
+          for plugin_dir in plugins/*; do
+            [ -d "$plugin_dir/runtime" ] || continue
+            name="$(basename "$plugin_dir")"
+            mkdir -p dist
+            jar --create --file "dist/$name.jar" -C "$plugin_dir/runtime" .
+            if find "$plugin_dir/runtime" -name '*.class' -print -quit | grep -q .; then
+              mkdir -p "$plugin_dir/src-decompiled"
+              java -jar /tmp/cfr.jar "dist/$name.jar" --outputdir "$plugin_dir/src-decompiled" --silent true
+            fi
+            cat > "$plugin_dir/BUILD_AND_SOURCE_INFO.md" <<EOF
+          # $name: сборка и исходники
+
+          - Готовый JAR для тестового сервера: `dist/$name.jar` в корне репозитория.
+          - Распакованные ресурсы и байткод: `runtime/`.
+          - Декомпилированный Java-код (если в архиве были .class): `src-decompiled/`.
+          - Декомпиляция не является оригинальными исходниками: перед изменениями и сборкой проверьте импорты, зависимости и структуру проекта.
+          EOF
+          done
+      - name: Commit prepared plugins
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add plugins/
+          git add plugins/ dist/
           if git diff --cached --quiet; then
-            echo "No extracted files to commit."
+            echo "No changes to commit."
           else
-            git commit -m "Extract plugin archives into runtime folders"
+            git commit -m "Prepare plugin JARs and decompiled Java sources"
             git push
           fi
