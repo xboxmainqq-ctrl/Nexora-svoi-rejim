@@ -1,9 +1,12 @@
 # NEXORA distribution
 
-The `dist/` directory contains built plugin JARs. Resource packs are kept in `resource-packs/` and mirrored to `dist/resource-packs/` by the publish workflow.
+## Plugins
+- NEXORA_PvP.jar
+- NEXORA_Scoreboard.jar
+- NEXORA_Survival.jar
 
-- `NEXORA_PvP.jar` — standalone PvP combat system
-- `NEXORA_Scoreboard.jar` — standalone scoreboard
-- `NEXORA_Survival.jar` — survival, economy and related gameplay features
+## Resource packs
+See the `resource-packs/` directory for the NEXORA rank badges and HUD icons packs.
 
-The GitHub Actions workflow **Publish NEXORA plugins and resource packs** rebuilds all three plugins and commits the resulting JARs to this directory whenever their sources or resource packs change.
+These files are built/copied from the matching source and resource-pack directories on the
+`feature/pvp-combat-system` branch.
