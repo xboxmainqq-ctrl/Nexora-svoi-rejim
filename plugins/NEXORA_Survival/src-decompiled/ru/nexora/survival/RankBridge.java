@@ -77,7 +77,7 @@ final class RankBridge {
             case "infinity" -> "";
             default -> "";
         };
-        return glyph.isEmpty() ? value : glyph + " " + value;
+        return glyph.isEmpty() ? value : "\u00a7r\u00a7f" + glyph + " " + value;
     }
 
     int homesLimit(UUID uuid) {
