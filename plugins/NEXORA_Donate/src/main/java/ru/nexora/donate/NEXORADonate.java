@@ -11,6 +11,9 @@ import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.utils.Config;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +26,22 @@ public final class NEXORADonate extends PluginBase {
     @Override
     public void onEnable() {
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
-        saveDefaultConfig();
+        File configFile = new File(getDataFolder(), "config.yml");
+        if (!configFile.exists()) {
+            saveDefaultConfig();
+        } else {
+            Config installed = new Config(configFile, Config.YAML);
+            if (installed.getInt("config-version", 0) < 2) {
+                File backup = new File(getDataFolder(), "config.yml.old");
+                try {
+                    Files.copy(configFile.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException exception) {
+                    getLogger().warning("Не удалось сохранить старый config.yml: " + exception.getMessage());
+                }
+                saveResource("config.yml", true);
+                getLogger().info("Старая конфигурация привилегий обновлена. Резервная копия: config.yml.old");
+            }
+        }
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
         getLogger().info("NEXORA Donate 2.0 loaded.");
     }
