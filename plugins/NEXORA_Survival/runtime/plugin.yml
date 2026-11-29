@@ -60,6 +60,12 @@ commands:
     description: Receive a kit
     usage: "/kit [name]"
     aliases: ["kits"]
+  combat:
+    description: Show your current combat status
+    usage: "/combat"
+  pvpstats:
+    description: Show PvP statistics
+    usage: "/pvpstats [player]"
   kick:
     description: Kick a player (admin)
     usage: "/kick <player> <reason>"
