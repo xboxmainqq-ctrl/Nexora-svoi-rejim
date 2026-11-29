@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 
 final class CombatModule implements Listener {
-    private static final long COMBAT_MILLIS = 30_000L;
+    private final long combatMillis;
     private static final String BAR_TITLE = "§l§d⚔ NEXORA §8» §cБОЕВОЙ РЕЖИМ";
     private final NEXORAPvP plugin;
     private final Store store;
@@ -26,6 +26,7 @@ final class CombatModule implements Listener {
 
     CombatModule(NEXORAPvP plugin) {
         this.plugin = plugin;
+        this.combatMillis = Math.max(1, plugin.getConfig().getInt("combat.duration-seconds", 30)) * 1000L;
         this.store = new Store(new File(plugin.getDataFolder(), "pvp.yml"));
     }
 
@@ -41,7 +42,7 @@ final class CombatModule implements Listener {
         if (event.isCancelled() || attacker.getUniqueId().equals(victim.getUniqueId())) {
             return;
         }
-        long until = System.currentTimeMillis() + COMBAT_MILLIS;
+        long until = System.currentTimeMillis() + this.combatMillis;
         this.taggedUntil.put(attacker.getUniqueId(), until);
         this.taggedUntil.put(victim.getUniqueId(), until);
         this.lastDamager.put(victim.getUniqueId(), attacker.getUniqueId());
