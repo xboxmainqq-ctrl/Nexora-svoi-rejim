@@ -14,7 +14,8 @@ public final class NexoraTerrain {
     public static final int OUT_RIVER = 1;
     public static final int OUT_MOUNTAIN = 2;
     public static final int OUT_CONTINENT = 3;
-    public static final int OUT_COUNT = 4;
+    public static final int OUT_LAKE = 4;
+    public static final int OUT_COUNT = 5;
 
     private static final double SPAWN_X = 64.0, SPAWN_Z = 64.0;
     private static final double[] SX = {-1.00,-0.70,-0.52,-0.42,-0.32,-0.22,-0.12,-0.04,0.03,0.12,0.35,0.70,1.00};
@@ -33,11 +34,11 @@ public final class NexoraTerrain {
         }
     }
 
-    private final long sCont,sEros,sRange,sRidge,sValley,sRiver,sWarpA,sWarpB,sHill,sFine,sSeabed,sPatch,sSnow;
+    private final long sCont,sEros,sRange,sRidge,sValley,sRiver,sWarpA,sWarpB,sHill,sFine,sSeabed,sPatch,sSnow,sLake;
     public NexoraTerrain(long seed) {
         sCont=mix(seed,1);sEros=mix(seed,2);sRange=mix(seed,3);sRidge=mix(seed,4);
         sValley=mix(seed,5);sRiver=mix(seed,6);sWarpA=mix(seed,7);sWarpB=mix(seed,8);
-        sHill=mix(seed,9);sFine=mix(seed,10);sSeabed=mix(seed,11);sPatch=mix(seed,12);sSnow=mix(seed,13);
+        sHill=mix(seed,9);sFine=mix(seed,10);sSeabed=mix(seed,11);sPatch=mix(seed,12);sSnow=mix(seed,13);sLake=mix(seed,14);
     }
 
     public void sample(int x,int z,double[] out) {
@@ -66,13 +67,16 @@ public final class NexoraTerrain {
         double h=base+hills+mountain+seabed;
         double rn=Math.abs(fbm(wx/1100.0,wz/1100.0,sRiver,3));
         double lowland=(1.0-smooth(h,76.0,108.0))*smooth(c,0.01,0.10)*(1.0-0.85*spawnW);
+        double lakeNoise=fbm(wx/680.0+19.3,wz/680.0-41.7,sLake,3);
+        double lake=smooth(lakeNoise,0.12,0.48)*lowland;
+        h-=9.0*lake;
         double channel=(1.0-smooth(rn,0.0,RIVER_WIDTH))*lowland;
         double wide=(1.0-smooth(rn,0.0,RIVER_WIDTH*3.6))*lowland;
         h-=5.0*wide;
         double bed=SEA_LEVEL-3.0-2.0*channel;
         if(h>bed) h-=(h-bed)*smooth(channel,0.0,0.85);
         if(h>270.0) h=270.0+(h-270.0)*0.55;
-        out[OUT_HEIGHT]=h;out[OUT_RIVER]=channel;out[OUT_MOUNTAIN]=mountainW;out[OUT_CONTINENT]=c;
+        out[OUT_HEIGHT]=h;out[OUT_RIVER]=channel;out[OUT_MOUNTAIN]=mountainW;out[OUT_CONTINENT]=c;out[OUT_LAKE]=lake;
     }
 
     public double snowLine(int x,int z){return 172.0+22.0*fbm(x/170.0,z/170.0,sSnow,3);}
