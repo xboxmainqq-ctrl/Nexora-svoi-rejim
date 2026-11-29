@@ -54,14 +54,18 @@ public final class NEXORADonate extends PluginBase {
      */
     private void ensureRankDefaults() {
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
-        String[] labels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity"};
+        String[] oldLabels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity"};
+        String[] labels = {"§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
         int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
         boolean changed = false;
         for (int i = 0; i < ids.length; i++) {
             String base = "privileges." + ids[i];
-            if (!getConfig().exists(base + ".label")) {
-                getConfig().set(base + ".label", labels[i]);
-                changed = true;
+            String currentLabel = getConfig().getString(base + ".label", "");
+            if (currentLabel.isEmpty() || currentLabel.equals(oldLabels[i])) {
+                if (!currentLabel.equals(labels[i])) {
+                    getConfig().set(base + ".label", labels[i]);
+                    changed = true;
+                }
             }
             if (!getConfig().exists(base + ".homes")) {
                 getConfig().set(base + ".homes", homes[i]);
@@ -77,13 +81,13 @@ public final class NEXORADonate extends PluginBase {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
-        if (getConfig().getInt("config-version", 0) < 3) {
-            getConfig().set("config-version", 3);
+        if (getConfig().getInt("config-version", 0) < 4) {
+            getConfig().set("config-version", 4);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Конфигурация донат-рангов дополнена до версии 3 без удаления старых настроек.");
+            getLogger().info("Оформление донат-рангов обновлено до версии 4 без удаления пользовательских настроек.");
         }
     }
 
