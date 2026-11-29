@@ -58,8 +58,6 @@ final class HudModule implements Listener {
         String nexCoins = readNexCoins(id);
         String rank = readRank(id);
         int online = plugin.getServer().getOnlinePlayers().size();
-        String serverName = plugin.getConfig().getString("server-name", "NEXORA");
-
         List<String> lines = new java.util.ArrayList<>(List.of(
                 "§7Ник: §f" + player.getName(),
                 "§7Ранг: " + rank,
@@ -72,6 +70,7 @@ final class HudModule implements Listener {
             lines.add("§7До конца боя: §c" + combatSeconds + " сек.");
         }
         lines.add("§7Онлайн: §b" + online);
+        java.util.Collections.reverse(lines);
         board.setLines(lines);
     }
 
