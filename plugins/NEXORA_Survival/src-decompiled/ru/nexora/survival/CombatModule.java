@@ -20,6 +20,7 @@ final class CombatModule implements Listener {
     private final Store store;
     private final Map<UUID, Long> taggedUntil = new HashMap<>();
     private final Map<UUID, UUID> lastDamager = new HashMap<>();
+    private final Map<UUID, UUID> combatOpponent = new HashMap<>();
     private final Map<UUID, DummyBossBar> bossBars = new HashMap<>();
     private final Map<UUID, Integer> bossBarTicks = new HashMap<>();
 
@@ -44,6 +45,8 @@ final class CombatModule implements Listener {
         this.taggedUntil.put(attacker.getUniqueId(), until);
         this.taggedUntil.put(victim.getUniqueId(), until);
         this.lastDamager.put(victim.getUniqueId(), attacker.getUniqueId());
+        this.combatOpponent.put(attacker.getUniqueId(), victim.getUniqueId());
+        this.combatOpponent.put(victim.getUniqueId(), attacker.getUniqueId());
         this.updateCombatBar(attacker, until);
         this.updateCombatBar(victim, until);
     }
@@ -61,7 +64,12 @@ final class CombatModule implements Listener {
                 attacker.sendMessage(NEXORASurvival.PREFIX + "§aУбийство засчитано. §7Всего: §f" + this.stat(attackerId, "kills"));
             }
         }
+        UUID opponentId = this.combatOpponent.remove(victimId);
+        if (opponentId != null && victimId.equals(this.combatOpponent.get(opponentId))) {
+            this.combatOpponent.remove(opponentId);
+        }
         this.taggedUntil.remove(victimId);
+        this.lastDamager.remove(victimId);
         this.hideCombatBar(victimId);
         this.store.touch();
     }
@@ -72,16 +80,20 @@ final class CombatModule implements Listener {
         UUID id = player.getUniqueId();
         if (this.isTagged(id)) {
             this.increment(id, "deaths");
-            UUID attackerId = this.lastDamager.remove(id);
-            if (attackerId != null && !attackerId.equals(id)) {
-                this.increment(attackerId, "kills");
-                Player attacker = this.plugin.getServer().getPlayer(attackerId).orElse(null);
-                if (attacker != null) {
-                    attacker.sendMessage(NEXORASurvival.PREFIX + "§a" + player.getName() + " §7вышел во время боя. Убийство засчитано.");
+            UUID opponentId = this.combatOpponent.get(id);
+            if (opponentId != null && !opponentId.equals(id)) {
+                this.increment(opponentId, "kills");
+                Player opponent = this.plugin.getServer().getPlayer(opponentId).orElse(null);
+                if (opponent != null) {
+                    opponent.sendMessage(NEXORASurvival.PREFIX + "§a" + player.getName() + " §7вышел во время боя. Убийство засчитано.");
                 }
             }
             this.plugin.getServer().broadcastMessage(NEXORASurvival.PREFIX + "§c" + player.getName() + " §7вышел во время боя и получил смерть.");
             this.store.touch();
+        }
+        UUID opponentId = this.combatOpponent.remove(id);
+        if (opponentId != null && id.equals(this.combatOpponent.get(opponentId))) {
+            this.combatOpponent.remove(opponentId);
         }
         this.taggedUntil.remove(id);
         this.lastDamager.remove(id);
@@ -97,6 +109,10 @@ final class CombatModule implements Listener {
             if (remaining <= 0L) {
                 this.taggedUntil.remove(id);
                 this.lastDamager.remove(id);
+                UUID opponentId = this.combatOpponent.remove(id);
+                if (opponentId != null && id.equals(this.combatOpponent.get(opponentId))) {
+                    this.combatOpponent.remove(opponentId);
+                }
                 this.hideCombatBar(id);
                 if (player != null) {
                     player.sendTip("§a✓ Боевой режим завершён");
