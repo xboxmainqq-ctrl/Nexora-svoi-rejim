@@ -58,18 +58,20 @@ final class HudModule implements Listener {
         String nexCoins = readNexCoins(id);
         String rank = readRank(id);
         int online = plugin.getServer().getOnlinePlayers().size();
+
+        // Compact rows with matching custom glyphs from the NEXORA Bedrock resource pack.
         List<String> lines = new java.util.ArrayList<>(List.of(
-                "§7Ник: §f" + player.getName(),
-                "§7Ранг: " + rank,
-                "§7Монеты: §e" + format(coins),
-                "§7NexCoins: §d" + nexCoins,
-                "§7Убийства: §a" + kills,
-                "§7Смерти: §c" + deaths
+                "§r\\uE200 §7Ник §f" + player.getName(),
+                "§r\\uE201 §7Ранг " + rank,
+                "§r\\uE202 §7Монеты §e" + formatCompact(coins),
+                "§r\\uE203 §7NexCoins §d" + nexCoins,
+                "§r\\uE204 §7Убийства §a" + kills,
+                "§r\\uE205 §7Смерти §c" + deaths
         ));
         if (combatSeconds > 0) {
-            lines.add("§7До конца боя: §c" + combatSeconds + " сек.");
+            lines.add("§r\\uE206 §7Бой §c" + combatSeconds + "с");
         }
-        lines.add("§7Онлайн: §b" + online);
+        lines.add("§r\\uE207 §7Онлайн §b" + online);
         java.util.Collections.reverse(lines);
         board.setLines(lines);
     }
@@ -93,7 +95,7 @@ final class HudModule implements Listener {
             for (String method : methods) {
                 Object value = callPlugin(pluginName, method, id);
                 if (value instanceof Number number) {
-                    return String.valueOf(number.longValue());
+                    return formatCompact(number.longValue());
                 }
             }
         }
@@ -102,6 +104,16 @@ final class HudModule implements Listener {
 
     private Object callPlugin(String pluginName, String methodName, UUID id) {
         Plugin target = plugin.getServer().getPluginManager().getPlugin(pluginName);
+        if (target == null) {
+            // PluginManager names can be case-sensitive; resolve the loaded plugin by its descriptor too.
+            for (Plugin candidate : plugin.getServer().getPluginManager().getPlugins().values()) {
+                if (candidate.getName().equalsIgnoreCase(pluginName)
+                        || candidate.getClass().getSimpleName().equalsIgnoreCase(pluginName)) {
+                    target = candidate;
+                    break;
+                }
+            }
+        }
         if (target == null || !target.isEnabled()) {
             return null;
         }
@@ -109,7 +121,12 @@ final class HudModule implements Listener {
             Method method = target.getClass().getMethod(methodName, UUID.class);
             return method.invoke(target, id);
         } catch (ReflectiveOperationException ignored) {
-            return null;
+            try {
+                Method method = target.getClass().getMethod(methodName, String.class);
+                return method.invoke(target, id.toString());
+            } catch (ReflectiveOperationException ignoredAgain) {
+                return null;
+            }
         }
     }
 
@@ -121,8 +138,24 @@ final class HudModule implements Listener {
         return value instanceof Number number ? number.longValue() : fallback;
     }
 
-    private String format(long value) {
-        return value < 0 ? "—" : String.format("%,d", value).replace(',', ' ');
+    private String formatCompact(long value) {
+        if (value < 0) {
+            return "—";
+        }
+        if (value < 1_000L) {
+            return String.valueOf(value);
+        }
+        String[] suffixes = {"к", "м", "млрд", "трлн"};
+        double compact = value;
+        int suffix = -1;
+        while (compact >= 1_000d && suffix < suffixes.length - 1) {
+            compact /= 1_000d;
+            suffix++;
+        }
+        java.math.BigDecimal rounded = java.math.BigDecimal.valueOf(compact)
+                .setScale(compact >= 100 ? 0 : 1, java.math.RoundingMode.HALF_UP)
+                .stripTrailingZeros();
+        return rounded.toPlainString().replace('.', ',') + suffixes[suffix];
     }
 
     private void hide(Player player) {
