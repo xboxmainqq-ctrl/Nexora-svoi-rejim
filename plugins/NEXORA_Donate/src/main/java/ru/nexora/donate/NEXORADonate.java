@@ -42,8 +42,49 @@ public final class NEXORADonate extends PluginBase {
                 getLogger().info("Старая конфигурация привилегий обновлена. Резервная копия: config.yml.old");
             }
         }
+        ensureRankDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
-        getLogger().info("NEXORA Donate 2.0 loaded.");
+        getLogger().info("NEXORA Donate 2.1 loaded.");
+    }
+
+    /**
+     * Merge required rank entries into an already-installed config.
+     * Older servers may have config-version 2 while still carrying legacy rank IDs.
+     * Fill only missing keys so server owners keep their custom descriptions and prices.
+     */
+    private void ensureRankDefaults() {
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] labels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity"};
+        int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
+        boolean changed = false;
+        for (int i = 0; i < ids.length; i++) {
+            String base = "privileges." + ids[i];
+            if (!getConfig().exists(base + ".label")) {
+                getConfig().set(base + ".label", labels[i]);
+                changed = true;
+            }
+            if (!getConfig().exists(base + ".homes")) {
+                getConfig().set(base + ".homes", homes[i]);
+                changed = true;
+            }
+            if (!getConfig().exists(base + ".kits")) {
+                getConfig().set(base + ".kits", List.of("start", "daily", "vip"));
+                changed = true;
+            }
+        }
+        List<String> order = getConfig().getStringList("display-order");
+        if (order.isEmpty() || !order.contains("nova") || !order.contains("infinity")) {
+            getConfig().set("display-order", List.of(ids));
+            changed = true;
+        }
+        if (getConfig().getInt("config-version", 0) < 3) {
+            getConfig().set("config-version", 3);
+            changed = true;
+        }
+        if (changed) {
+            saveConfig();
+            getLogger().info("Конфигурация донат-рангов дополнена до версии 3 без удаления старых настроек.");
+        }
     }
 
     @Override
