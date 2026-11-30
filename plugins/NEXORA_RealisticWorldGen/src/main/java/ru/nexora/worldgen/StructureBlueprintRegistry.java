@@ -27,6 +27,7 @@ final class StructureBlueprintRegistry {
         try {
             Files.createDirectories(directory);
             plugin.saveResource("structures/sample_cottage.json", false);
+            plugin.saveResource("structures/village_blueprint.json", false);
             List<Blueprint> loaded = new ArrayList<>();
             try (var files = Files.list(directory)) {
                 for (Path file : files.filter(p -> p.getFileName().toString().endsWith(".json"))
