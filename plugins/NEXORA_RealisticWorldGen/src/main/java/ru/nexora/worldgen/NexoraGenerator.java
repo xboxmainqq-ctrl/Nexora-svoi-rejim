@@ -15,7 +15,7 @@ public final class NexoraGenerator extends Normal {
     private static final int SEA=NexoraTerrain.SEA_LEVEL,GRID=18;
     private static final int B_BEDROCK=7,B_SAND=12,B_GRAVEL=13,B_SNOW=80,B_CLAY=82,
             B_BROWN_MUSHROOM=39,B_RED_MUSHROOM=40,B_GLOWSTONE=89,B_MYCELIUM=110,B_QUARTZ=155,
-            B_COBBLESTONE=4,B_PLANKS=5,B_MOSSY_COBBLESTONE=48,B_TORCH=50,B_FENCE=85,
+            B_COBBLESTONE=4,B_PLANKS=5,B_SAPLING=6,B_MOSSY_COBBLESTONE=48,B_TORCH=50,B_FENCE=85,
             B_STONE_BRICKS=98,B_RAIL=66,B_LOG=17,B_GLASS=20,B_CHEST=54,
             B_CRAFTING=58,B_FURNACE=61,B_STAIRS=53,B_LADDER=65,B_COBWEB=30,B_BOOKSHELF=47,B_IRON_BARS=101,B_GOLD_BLOCK=41,B_LAPIS_BLOCK=22,B_OBSIDIAN=49,B_SLAB=44,B_FARMLAND=60,B_WHEAT=59;
     private static final int BIOME_OCEAN=0,BIOME_PLAINS=1,BIOME_DESERT=2,BIOME_HILLS=3,
@@ -235,6 +235,33 @@ public final class NexoraGenerator extends Normal {
                     level=false;
             }
             if(level)placeSurfaceTree(chunk,x,y+1,z,h,hi);
+        }
+
+        // Young oak saplings make mature forests feel like living, regenerating woodland.
+        // They are sparse, seed-stable and only placed on level, snow-free forest grass.
+        long seedlingHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x5341504C494E4753L);
+        int seedlings=1+(int)((seedlingHash>>>11)&1L);
+        for(int n=0;n<seedlings;n++){
+            long sh=decorationHash(baseX+n*47,3,baseZ-n*61,seed^0x594F554E47545245L);
+            int sx=2+(int)((sh>>>8)&0x7fffffffL)%12;
+            int sz=2+(int)((sh>>>24)&0x7fffffffL)%12;
+            int sy=surfaceHeights[sz*16+sx];
+            if(chunk.getBiomeId(sx,sz)!=BIOME_FOREST||chunk.getBlockId(sx,sy,sz)!=GRASS
+                    ||chunk.getBlockId(sx,sy+1,sz)!=AIR||sy+2>=hi
+                    ||t.climate(baseX+sx,baseZ+sz)>0.34
+                    ||sy>=t.snowLine(baseX+sx,baseZ+sz)
+                    ||(sh&Long.MAX_VALUE)%100L>=58L)continue;
+            boolean level=true,nearTree=false;
+            for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){
+                int px=sx+dx,pz=sz+dz;
+                if(px<1||px>14||pz<1||pz>14
+                        ||Math.abs(surfaceHeights[pz*16+px]-sy)>1)level=false;
+                if(px>=0&&px<16&&pz>=0&&pz<16){
+                    for(int yy=sy+1;yy<=sy+5&&yy<hi;yy++)
+                        if(chunk.getBlockId(px,yy,pz)==B_LOG)nearTree=true;
+                }
+            }
+            if(level&&!nearTree)chunk.setBlockId(sx,sy+1,sz,B_SAPLING);
         }
     }
 
