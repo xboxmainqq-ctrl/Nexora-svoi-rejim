@@ -64,6 +64,7 @@ public final class NexoraGenerator extends Normal {
         generateUndergroundStructure(chunk,seed,chunkX,chunkZ,surfaceHeights,lo,hi);
         placeCustomBlueprints(chunk,seed,chunkX,chunkZ,surfaceHeights,lo,hi);
         decorateCaves(chunk,baseX,baseZ,surfaceHeights,lo);
+        decorateWaterEdges(chunk,baseX,baseZ,surfaceHeights,lo);
     }
 
     /**
@@ -703,6 +704,38 @@ public final class NexoraGenerator extends Normal {
                         chunk.setBlockId(x,y+n,z,STONE);
                     }
                     floorFormationUntil=y+length-1;
+                }
+            }
+        }
+    }
+
+    /**
+     * Adds mineral-stained and mossy stone along existing underground water.
+     * Water blocks are never placed or removed here: lake dimensions and
+     * waterfall paths remain entirely controlled by the terrain water masks.
+     */
+    private void decorateWaterEdges(BaseFullChunk chunk,int baseX,int baseZ,int[] surfaceHeights,int lo){
+        for(int z=0;z<16;z++)for(int x=0;x<16;x++){
+            int wx=baseX+x,wz=baseZ+z;
+            double dx=wx-64.0,dz=wz-64.0;
+            if(dx*dx+dz*dz<110.0*110.0)continue;
+            int bottom=Math.max(lo+9,13),top=surfaceHeights[z*16+x]-7;
+            for(int y=bottom;y<top;y++){
+                if(chunk.getBlockId(x,y,z)!=STONE)continue;
+                int wet=0;
+                if(x>0&&chunk.getBlockId(x-1,y,z)==STILL_WATER)wet++;
+                if(x<15&&chunk.getBlockId(x+1,y,z)==STILL_WATER)wet++;
+                if(z>0&&chunk.getBlockId(x,y,z-1)==STILL_WATER)wet++;
+                if(z<15&&chunk.getBlockId(x,y,z+1)==STILL_WATER)wet++;
+                if(wet==0)continue;
+                long hash=decorationHash(wx,y,wz,0x5741544552454447L);
+                int roll=(int)((hash&Long.MAX_VALUE)%100L);
+                // Irregular mossy seams are most visible where a wall meets water.
+                if(roll<10+wet*5){
+                    chunk.setBlockId(x,y,z,B_MOSSY_COBBLESTONE);
+                }else if(wet>=2&&roll<14+wet*5&&chunk.getBlockId(x,y-1,z)==STONE){
+                    // Small clay stains add colour without changing the waterline.
+                    chunk.setBlockId(x,y,z,B_CLAY);
                 }
             }
         }
