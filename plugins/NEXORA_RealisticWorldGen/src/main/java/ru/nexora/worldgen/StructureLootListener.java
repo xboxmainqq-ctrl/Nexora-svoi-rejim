@@ -51,9 +51,11 @@ public final class StructureLootListener implements Listener {
 
     private static boolean isLootPosition(int type, int x, int z) {
         if (type == 1) {
-            // Four cottages: one chest each, plus a second storage chest in cottages 2 and 4.
-            return (x == 3 || x == 10) && (z == 3 || z == 10)
-                    || x == 11 && (z == 3 || z == 10);
+            // Four cottage caches and four market-stall supply chests.
+            return (x == 2 || x == 10) && (z == 2 || z == 10)
+                    || (x == 12 && (z == 2 || z == 10))
+                    || (x == 7 && (z == 3 || z == 11))
+                    || ((x == 3 || x == 11) && z == 7);
         }
         if (type == 2) {
             return (x == 5 || x == 10) && z == 8;
