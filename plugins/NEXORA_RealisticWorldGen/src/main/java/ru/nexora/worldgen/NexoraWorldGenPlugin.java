@@ -37,7 +37,7 @@ public final class NexoraWorldGenPlugin extends PluginBase {
 
                 if (args.length >= 2 && args[0].equalsIgnoreCase("delete")) {
                     String worldName = args[1].trim();
-                    if (!worldName.matches("[A-Za-z0-9_\\\\-]{1,32}")) {
+                    if (!worldName.matches("[A-Za-z0-9_-]{1,32}")) {
                         sender.sendMessage("§cInvalid world name.");
                         return true;
                     }
