@@ -344,6 +344,11 @@ public final class NexoraGenerator extends Normal {
                 long ceilingHash=decorationHash(wx,y,wz,0x51A7L);
                 long floorHash=decorationHash(wx,y,wz,0x7B31L);
                 int caveBiome=terrainBiome(wx,y,wz);
+                // Rare, seed-stable feature anchors create larger cave set pieces.
+                if(caveBiome==1&&below==STONE&&(floorHash&Long.MAX_VALUE)%1800L<3L)
+                    decorateFungalPatch(chunk,x,y,z,floorHash);
+                if(caveBiome==2&&below==STONE&&(floorHash&Long.MAX_VALUE)%2200L<3L)
+                    decorateCrystalCluster(chunk,x,y,z,floorHash,top);
                 if(caveBiome==1&&below==STONE&&(floorHash&Long.MAX_VALUE)%1000L<95L){
                     chunk.setBlockId(x,y-1,z,B_MYCELIUM);
                     if((floorHash>>>9&0x7FFL)==17L)chunk.setBlockId(x,y,z,((floorHash>>>22)&1L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
@@ -372,6 +377,37 @@ public final class NexoraGenerator extends Normal {
                 }
             }
         }
+    }
+
+    /** A small, irregular mycelium garden with a pair of seed-selected mushrooms. */
+    private void decorateFungalPatch(BaseFullChunk chunk,int x,int y,int z,long hash){
+        for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+            int px=x+dx,pz=z+dz;
+            if(px<1||px>14||pz<1||pz>14)continue;
+            if(chunk.getBlockId(px,y-1,pz)==STONE&&chunk.getBlockId(px,y,pz)==AIR)
+                chunk.setBlockId(px,y-1,pz,B_MYCELIUM);
+        }
+        if(chunk.getBlockId(x,y,z)==AIR)
+            chunk.setBlockId(x,y,z,(hash&0x100L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
+        int sx=x+((hash&0x200L)==0?1:-1),sz=z+((hash&0x400L)==0?1:-1);
+        if(sx>0&&sx<15&&sz>0&&sz<15&&chunk.getBlockId(sx,y-1,sz)==B_MYCELIUM
+                &&chunk.getBlockId(sx,y,sz)==AIR)
+            chunk.setBlockId(sx,y,sz,(hash&0x800L)==0?B_RED_MUSHROOM:B_BROWN_MUSHROOM);
+    }
+
+    /** Tall quartz spires with a luminous tip make crystal caverns readable at a glance. */
+    private void decorateCrystalCluster(BaseFullChunk chunk,int x,int y,int z,long hash,int top){
+        int height=2+(int)((hash>>>12)&3L);
+        if(y+height>=top-1)return;
+        for(int n=0;n<height;n++){
+            if(chunk.getBlockId(x,y+n,z)!=AIR)return;
+        }
+        for(int n=0;n<height-1;n++)chunk.setBlockId(x,y+n,z,B_QUARTZ);
+        chunk.setBlockId(x,y+height-1,z,B_GLOWSTONE);
+        int sideX=x+((hash&0x100L)==0?1:-1);
+        if(sideX>0&&sideX<15&&chunk.getBlockId(sideX,y-1,z)==STONE
+                &&chunk.getBlockId(sideX,y,z)==AIR)
+            chunk.setBlockId(sideX,y,z,B_QUARTZ);
     }
 
     private int terrainBiome(int x,int y,int z){return terrain.undergroundBiome(x,y,z);}
