@@ -68,6 +68,9 @@ final class MenuInventory extends BaseInventory {
         try {
             blockEntity.namedTag = NBTIO.write(new CompoundTag()
                     .putString("id", BlockEntity.CHEST)
+                    .putInt("x", position.getFloorX())
+                    .putInt("y", position.getFloorY())
+                    .putInt("z", position.getFloorZ())
                     .putString("CustomName", title), ByteOrder.LITTLE_ENDIAN, true);
         } catch (IOException exception) {
             plugin.getLogger().error("Не удалось создать данные виртуального сундука", exception);
@@ -139,16 +142,20 @@ final class MenuInventory extends BaseInventory {
     }
 
     private Vector3 getFakeChestPosition(Player player) {
-        Vector3 offset = player.getDirectionVector();
-        offset.x *= -(1 + player.getWidth());
-        offset.y *= -(1 + player.getHeight());
-        offset.z *= -(1 + player.getWidth());
-
-        Vector3 position = player.getPosition().add(offset).floor();
+        // Современная реализация FakeInventories для Nukkit-MOT ставит
+        // виртуальный сундук над игроком, а не в направлении его взгляда.
+        // Так он не попадает в соседний реальный сундук/эндер-сундук.
+        Vector3 position = new Vector3(
+                player.getPosition().getFloorX(),
+                player.getPosition().getFloorY() + 2,
+                player.getPosition().getFloorZ()
+        );
         int y = position.getFloorY();
         if (y < player.getLevel().getDimensionData().getMinHeight()
                 || y >= player.getLevel().getDimensionData().getMaxHeight()) {
-            position.y = player.getPosition().getFloorY();
+            position.y = Math.max(player.getLevel().getDimensionData().getMinHeight(),
+                    Math.min(player.getLevel().getDimensionData().getMaxHeight() - 1,
+                            player.getPosition().getFloorY()));
         }
         return position;
     }
