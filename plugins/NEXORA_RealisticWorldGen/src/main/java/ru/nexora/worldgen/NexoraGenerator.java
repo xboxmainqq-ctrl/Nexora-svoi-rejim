@@ -263,6 +263,17 @@ public final class NexoraGenerator extends Normal {
         }
         chunk.setBlockId(7,y+4,14,B_GLOWSTONE);
         chunk.setBlockId(8,y+4,14,B_GLOWSTONE);
+
+        // A short paved approach continues through the gate to the chunk edge.
+        for(int z=14;z<=15;z++)for(int x=7;x<=8;x++)
+            chunk.setBlockId(x,y,z,(z==15)?B_MOSSY_COBBLESTONE:B_COBBLESTONE);
+        // Paired entrance lanterns frame the gateway without narrowing its opening.
+        for(int x:new int[]{5,10}){
+            chunk.setBlockId(x,y,14,B_STONE_BRICKS);
+            chunk.setBlockId(x,y+1,14,B_FENCE);
+            chunk.setBlockId(x,y+2,14,B_GLOWSTONE);
+            chunk.setBlockId(x,y+3,14,B_SLAB);
+        }
     }
 
     /** A 4x4 timber cottage with a stone plinth, real two-block wooden door and chimney. */
