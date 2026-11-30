@@ -375,12 +375,13 @@ public final class NexoraGenerator extends Normal {
             int canopy=(z==z1-1||z==z1+3)?((x+stall)%2==0?35:B_PLANKS):B_PLANKS;
             chunk.setBlockId(x,y+3,z,canopy);
         }
-        // Storage remains accessible from the open front; counters do not block it.
+        // A chest faces the plaza through an intentionally open serving side.
+        // The rear counter is opposite the plaza-facing side for each booth.
         chunk.setBlockId(x1+1,y+1,z1+1,B_CHEST);
-        chunk.setBlockId(x1+1,y+1,z1,B_COBBLESTONE);
-        chunk.setBlockId(x1+1,y+1,z1+2,B_SLAB);
+        int rearZ=z1+(stall==0?0:2);
+        chunk.setBlockId(x1+1,y+1,rearZ,B_COBBLESTONE);
         chunk.setBlockId(x1+1,y+2,z1+1,B_GLOWSTONE);
-        // Produce display and small side shelves.
+        // Produce displays sit on the side posts, leaving the chest reachable.
         chunk.setBlockId(x1,y+1,z1+1,stall==0?37:B_BROWN_MUSHROOM);
         chunk.setBlockId(x1+2,y+1,z1+1,stall==0?38:B_RED_MUSHROOM);
         chunk.setBlockId(x1,y+2,z1+1,B_SLAB);
