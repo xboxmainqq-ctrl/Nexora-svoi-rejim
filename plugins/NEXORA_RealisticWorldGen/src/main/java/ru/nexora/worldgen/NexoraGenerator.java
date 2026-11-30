@@ -662,6 +662,31 @@ public final class NexoraGenerator extends Normal {
                     else if(above==STONE&&(ceilingHash&Long.MAX_VALUE)%1000L<18L)
                         chunk.setBlockId(x,y+1,z,(ceilingHash&63L)==0?B_GLOWSTONE:B_QUARTZ);
                 }
+                // Grand stone halls get occasional monumental formations, not just
+                // the short teeth used in ordinary tunnels. Keep them sparse and
+                // fully inside existing cave air so they never punch new holes.
+                if(caveBiome==3&&below==STONE&&(floorHash&Long.MAX_VALUE)%4200L==0L){
+                    int length=4+(int)((floorHash>>>14)&7L);
+                    boolean clear=true;
+                    for(int n=0;n<length&&y+n<top;n++)
+                        if(chunk.getBlockId(x,y+n,z)!=AIR){clear=false;break;}
+                    if(clear){
+                        for(int n=0;n<length;n++)
+                            chunk.setBlockId(x,y+n,z,n==length-1?B_MOSSY_COBBLESTONE:STONE);
+                        continue;
+                    }
+                }
+                if(caveBiome==3&&above==STONE&&(ceilingHash&Long.MAX_VALUE)%5200L==0L){
+                    int length=4+(int)((ceilingHash>>>14)&7L);
+                    boolean clear=true;
+                    for(int n=0;n<length&&y-n>=bottom;n++)
+                        if(chunk.getBlockId(x,y-n,z)!=AIR){clear=false;break;}
+                    if(clear){
+                        for(int n=0;n<length;n++)
+                            chunk.setBlockId(x,y-n,z,n==length-1?B_MOSSY_COBBLESTONE:STONE);
+                        continue;
+                    }
+                }
                 int ceilingChance=caveBiome==3?24:13;
                 int floorChance=caveBiome==3?20:10;
                 if(above==STONE&&(ceilingHash&Long.MAX_VALUE)%1000L<ceilingChance){
