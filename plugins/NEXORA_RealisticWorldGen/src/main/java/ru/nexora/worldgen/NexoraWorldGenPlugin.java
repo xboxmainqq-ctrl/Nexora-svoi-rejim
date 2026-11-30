@@ -21,6 +21,7 @@ public final class NexoraWorldGenPlugin extends PluginBase {
 
     @Override
     public void onEnable() {
+        getServer().getPluginManager().registerEvents(new StructureLootListener(this), this);
         if (!Generator.addGenerator(NexoraGenerator.class, "nexora", Generator.TYPE_INFINITE)) {
             getLogger().warning("Generator name 'nexora' is already registered; keeping the existing registration.");
         }
