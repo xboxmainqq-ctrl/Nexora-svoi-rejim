@@ -35,16 +35,16 @@ public class GenerateHudPack {
     g.dispose();
 
     String manifest="""
-    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки, эмблема и градиентное название NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,5,0],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,5,0]}]}
+    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки, эмблема и градиентное название NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,5,1],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,5,1]}]}
     """;
-    String readme="NEXORA HUD Icons v1.5.0\nOne glyph page: textures/font/glyph_E0.png (256x256, 16x16 cells of 16x16 pixels). Bedrock reads glyph sheets from textures/font, NOT from a font folder in the pack root (versions 1.1.0-1.4.0 had it there, so the client ignored them). Page E0 is not used by the Beasts, clan or rank packs (E2, E3..F7).\nU+E000 player, E001 rank, E002 coins, E003 NexCoins, E004 kills, E005 deaths, E006 combat, E007 online, E008 NEXORA emblem.\nU+E010..E015 gradient wordmark N E X O R A, E016 left sparkle, E017 right sparkle.\nActivate this resource pack in Minecraft Bedrock. Remove older versions first.\n";
+    String readme="NEXORA HUD Icons v1.5.1\nOne glyph page, stored in both textures/font/glyph_E0.png and font/glyph_E0.png (identical copies, the same layout as NEXORA_Beasts_RP). 256x256, 16x16 cells of 16x16 pixels. Page E0 is not used by the Beasts (E2..F7), Rank Badges (E2) or older HUD packs.\nU+E000 player, E001 rank, E002 coins, E003 NexCoins, E004 kills, E005 deaths, E006 combat, E007 online, E008 NEXORA emblem.\nU+E010..E015 gradient wordmark N E X O R A, E016 left sparkle, E017 right sparkle.\nActivate this resource pack in Minecraft Bedrock. Remove older versions first (1.1.x-1.5.0).\n";
     Path out=Path.of("resource-packs/NEXORA_HUD_Icons.mcpack");
     Files.createDirectories(out.getParent());
     try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(out))){
       put(z,"manifest.json",manifest.getBytes(StandardCharsets.UTF_8));
       put(z,"README.txt",readme.getBytes(StandardCharsets.UTF_8));
       // Bedrock glyph pages are 256x256 (16x16 cells of 16px). The art is drawn at 2x and averaged down, which keeps edges smooth.
-      putPng(z,"pack_icon.png",icon); putPng(z,"textures/font/glyph_E0.png",half(atlas));
+      putPng(z,"pack_icon.png",icon); BufferedImage sheet=half(atlas); putPng(z,"textures/font/glyph_E0.png",sheet); putPng(z,"font/glyph_E0.png",sheet); // both folders, exactly like NEXORA_Beasts_RP
     }
     System.out.println("Generated "+out+" ("+Files.size(out)+" bytes)");
   }
