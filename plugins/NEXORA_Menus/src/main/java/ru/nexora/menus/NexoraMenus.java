@@ -24,7 +24,7 @@ public final class NexoraMenus extends PluginBase implements Listener {
             menuCommand.setExecutor(this);
             getLogger().info("Команда /menu успешно зарегистрирована.");
         }
-        getLogger().info("NEXORA_Menus 1.0.7 enabled.");
+        getLogger().info("NEXORA_Menus 1.0.8 enabled.");
     }
 
     @Override
