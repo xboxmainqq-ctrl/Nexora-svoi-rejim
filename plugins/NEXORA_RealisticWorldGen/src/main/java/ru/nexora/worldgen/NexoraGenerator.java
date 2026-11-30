@@ -193,11 +193,18 @@ public final class NexoraGenerator extends Normal {
             int id=((n+z)%7==0)?B_MOSSY_COBBLESTONE:B_COBBLESTONE;
             chunk.setBlockId(n,y,z,id);
         }
-        for(int n=5;n<=10;n++){
+        for(int n=5;n<=9;n++){
             chunk.setBlockId(n,y,4,B_COBBLESTONE);
             chunk.setBlockId(n,y,11,B_COBBLESTONE);
-            chunk.setBlockId(4,y,n,B_COBBLESTONE);
-            chunk.setBlockId(11,y,n,B_COBBLESTONE);
+        }
+        // Short paths connect every cottage and both farm gates to the plaza.
+        for(int x=2;x<=6;x++)chunk.setBlockId(x,y,5,B_COBBLESTONE);
+        for(int z=2;z<=6;z++)chunk.setBlockId(9,y,z,B_COBBLESTONE);
+        for(int z=8;z<=9;z++)chunk.setBlockId(10,y,z,B_COBBLESTONE);
+        // Open two-block-wide gates on the inner sides of the fenced farms.
+        for(int z=7;z<=8;z++){
+            chunk.setBlockId(4,y,z,AIR);
+            chunk.setBlockId(11,y,z,AIR);
         }
 
         // Layered fountain, with a shallow pool, rim and illuminated center.
