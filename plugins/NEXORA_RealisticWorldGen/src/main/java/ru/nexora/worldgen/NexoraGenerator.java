@@ -13,7 +13,7 @@ public final class NexoraGenerator extends Normal {
             B_BROWN_MUSHROOM=39,B_RED_MUSHROOM=40,B_GLOWSTONE=89,B_MYCELIUM=110,B_QUARTZ=155,
             B_COBBLESTONE=4,B_PLANKS=5,B_MOSSY_COBBLESTONE=48,B_TORCH=50,B_FENCE=85,
             B_STONE_BRICKS=98,B_RAIL=66,B_LOG=17,B_GLASS=20,B_CHEST=54,
-            B_CRAFTING=58,B_FURNACE=61,B_STAIRS=53,B_LADDER=65,B_COBWEB=30,B_BOOKSHELF=47,B_IRON_BARS=101;
+            B_CRAFTING=58,B_FURNACE=61,B_STAIRS=53,B_LADDER=65,B_COBWEB=30,B_BOOKSHELF=47,B_IRON_BARS=101,B_GOLD_BLOCK=41,B_LAPIS_BLOCK=22,B_OBSIDIAN=49,B_SLAB=44,B_FARMLAND=60,B_WHEAT=59;
     private static final int BIOME_OCEAN=0,BIOME_PLAINS=1,BIOME_DESERT=2,BIOME_HILLS=3,
             BIOME_FOREST=4,BIOME_RIVER=7,BIOME_LAKE=10,BIOME_BEACH=16,BIOME_DESERT_HILLS=17,BIOME_DEEP_OCEAN=24;
     private NexoraTerrain terrain;
@@ -148,6 +148,30 @@ public final class NexoraGenerator extends Normal {
         chunk.setBlockId(12,y+1,6,B_BOOKSHELF);
         chunk.setBlockId(3,y+1,10,B_FENCE);
         chunk.setBlockId(12,y+1,10,B_FENCE);
+        // Plank paths connect every doorway to the well; lantern posts frame the square.
+        for(int n=0;n<3;n++){
+            chunk.setBlockId(8,y,4+n,B_PLANKS);
+            chunk.setBlockId(8,y,10-n,B_PLANKS);
+            chunk.setBlockId(4+n,y,8,B_PLANKS);
+            chunk.setBlockId(10-n,y,8,B_PLANKS);
+        }
+        for(int[] p:new int[][]{{6,6},{10,6},{6,10},{10,10}}){
+            chunk.setBlockId(p[0],y+1,p[1],B_FENCE);
+            chunk.setBlockId(p[0],y+2,p[1],B_GLOWSTONE);
+        }
+        // A small crop bed beside the mushroom patch gives the settlement a food source.
+        for(int x=5;x<=6;x++)for(int z=5;z<=6;z++){
+            chunk.setBlockId(x,y,z,B_FARMLAND);
+            chunk.setBlockId(x,y+1,z,B_WHEAT);
+        }
+        chunk.setBlockId(5,y,7,STILL_WATER);
+        // Decorative stone trim around the central canopy.
+        for(int x=7;x<=9;x++){
+            chunk.setBlockId(x,y+4,7,B_SLAB);
+            chunk.setBlockId(x,y+4,9,B_SLAB);
+        }
+        chunk.setBlockId(7,y+4,8,B_GLOWSTONE);
+        chunk.setBlockId(9,y+4,8,B_GLOWSTONE);
     }
 
     /** A compact buried shrine with pillars, an altar and a lit central chamber. */
@@ -186,6 +210,27 @@ public final class NexoraGenerator extends Normal {
         chunk.setBlockId(11,y+2,8,B_QUARTZ);
         chunk.setBlockId(6,y+4,6,B_COBWEB);
         chunk.setBlockId(10,y+4,10,B_COBWEB);
+        // A patterned ceremonial floor leads to a raised, gilded altar.
+        for(int x=6;x<=10;x++)for(int z=6;z<=10;z++){
+            if((x+z)%2==0&&(x==6||x==10||z==6||z==10))
+                chunk.setBlockId(x,y,z,B_LAPIS_BLOCK);
+        }
+        chunk.setBlockId(8,y+1,7,B_GOLD_BLOCK);
+        chunk.setBlockId(8,y+1,9,B_GOLD_BLOCK);
+        chunk.setBlockId(7,y+1,8,B_GOLD_BLOCK);
+        chunk.setBlockId(9,y+1,8,B_GOLD_BLOCK);
+        // Two recessed reliquary niches with obsidian frames.
+        for(int h=1;h<=3;h++){
+            chunk.setBlockId(4,y+h,7,B_OBSIDIAN);
+            chunk.setBlockId(4,y+h,9,B_OBSIDIAN);
+            chunk.setBlockId(11,y+h,7,B_OBSIDIAN);
+            chunk.setBlockId(11,y+h,9,B_OBSIDIAN);
+        }
+        chunk.setBlockId(4,y+2,8,B_GLOWSTONE);
+        chunk.setBlockId(11,y+2,8,B_GLOWSTONE);
+        // Stone stair approach to the altar.
+        chunk.setBlockId(8,y+1,6,B_STAIRS);
+        chunk.setBlockId(8,y+1,10,B_STAIRS);
     }
 
     /** A short abandoned mine with timber frames and a central rail line. */
@@ -222,6 +267,25 @@ public final class NexoraGenerator extends Normal {
         chunk.setBlockId(9,y+1,9,B_FURNACE);
         chunk.setBlockId(3,y+2,7,B_TORCH);
         chunk.setBlockId(12,y+2,7,B_TORCH);
+        // Two widened side chambers branch from the rail tunnel.
+        for(int cx:new int[]{6,10}){
+            for(int z=6;z<=9;z++){
+                for(int h=1;h<=3;h++)chunk.setBlockId(cx,y+h,z,AIR);
+                chunk.setBlockId(cx,y,z,B_COBBLESTONE);
+            }
+            chunk.setBlockId(cx,y+1,6,B_CHEST);
+            chunk.setBlockId(cx,y+1,9,B_BARREL);
+            chunk.setBlockId(cx,y+3,7,B_GLOWSTONE);
+        }
+        // A reinforced loading platform and a marked junction.
+        for(int z=6;z<=9;z++){
+            chunk.setBlockId(8,y,z,B_PLANKS);
+            chunk.setBlockId(8,y+1,z,B_RAIL);
+        }
+        chunk.setBlockId(8,y+2,6,B_LADDER);
+        chunk.setBlockId(8,y+2,9,B_LADDER);
+        chunk.setBlockId(5,y+1,6,B_GOLD_BLOCK);
+        chunk.setBlockId(11,y+1,9,B_GOLD_BLOCK);
     }
 
     /**
