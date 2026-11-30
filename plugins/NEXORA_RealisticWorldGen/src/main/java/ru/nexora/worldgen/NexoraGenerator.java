@@ -60,7 +60,7 @@ public final class NexoraGenerator extends Normal {
             surfaceHeights[z*16+x]=target;
             shapeColumn(chunk,t,x,z,baseX+x,baseZ+z,target,slope,rivers[idx],lakes[idx],lo,hi);
         }
-        decorateSurface(chunk,t,baseX,baseZ,surfaceHeights,lo,hi,seed);
+        decorateSurface(chunk,t,baseX,baseZ,surfaceHeights,rivers,lo,hi,seed);
         carveCaves(chunk,t,baseX,baseZ,surfaceHeights,lo);
         generateUndergroundStructure(chunk,seed,chunkX,chunkZ,surfaceHeights,lo,hi);
         placeCustomBlueprints(chunk,seed,chunkX,chunkZ,surfaceHeights,lo,hi);
@@ -73,7 +73,7 @@ public final class NexoraGenerator extends Normal {
      * chunk, so generation order cannot leave half a canopy at chunk borders.
      */
     private void decorateSurface(BaseFullChunk chunk,NexoraTerrain t,int baseX,int baseZ,
-            int[] surfaceHeights,int lo,int hi,long seed){
+            int[] surfaceHeights,double[] rivers,int lo,int hi,long seed){
         // Scatter flowering plants over natural grassland; avoid beaches, snow and dry biomes.
         for(int z=1;z<15;z++)for(int x=1;x<15;x++){
             int y=surfaceHeights[z*16+x],ground=chunk.getBlockId(x,y,z);
@@ -127,6 +127,39 @@ public final class NexoraGenerator extends Normal {
                 if((flowerHash&3L)==0L)continue;
                 chunk.setBlockId(px,py+1,pz,(flowerHash&0x100L)==0?37:38);
             }
+        }
+
+        // Forest margins and riverbanks receive extra low vegetation. The river
+        // mask is sampled from the same terrain pass; no water blocks are touched.
+        for(int z=1;z<15;z++)for(int x=1;x<15;x++){
+            int y=surfaceHeights[z*16+x],biome=chunk.getBiomeId(x,z);
+            if((biome!=BIOME_FOREST&&biome!=BIOME_PLAINS)
+                    ||chunk.getBlockId(x,y,z)!=GRASS||chunk.getBlockId(x,y+1,z)!=AIR
+                    ||y+3>=hi||y>=t.snowLine(baseX+x,baseZ+z))continue;
+            double climate=t.climate(baseX+x,baseZ+z);
+            if(climate>0.38)continue;
+            boolean forestEdge=false;
+            for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){
+                if(dx==0&&dz==0)continue;
+                int neighbor=chunk.getBiomeId(x+dx,z+dz);
+                if((biome==BIOME_FOREST&&neighbor==BIOME_PLAINS)
+                        ||(biome==BIOME_PLAINS&&neighbor==BIOME_FOREST))forestEdge=true;
+            }
+            double riverInfluence=0.0;
+            for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){
+                int index=(z+1+dz)*18+(x+1+dx);
+                if(index>=0&&index<rivers.length)riverInfluence=Math.max(riverInfluence,rivers[index]);
+            }
+            boolean riverBank=riverInfluence>0.16&&y<=SEA+20;
+            if(!forestEdge&&!riverBank)continue;
+            long edgeHash=decorationHash(baseX+x,y,baseZ+z,seed^0x454447455F464C4FL);
+            int shrubRoll=(int)((edgeHash&Long.MAX_VALUE)%100L);
+            int shrubChance=riverBank?(biome==BIOME_FOREST?25:13):(biome==BIOME_FOREST?15:7);
+            if(shrubRoll<shrubChance)placeSurfaceBush(chunk,x,y+1,z,edgeHash,hi);
+            int flowerRoll=(int)(((edgeHash>>>17)&0x7fffffffL)%100L);
+            int flowerChance=riverBank?22:16;
+            if(flowerRoll<flowerChance&&chunk.getBlockId(x,y+1,z)==AIR)
+                chunk.setBlockId(x,y+1,z,(edgeHash&0x400L)==0?37:38);
         }
 
         // Low leaf shrubs break up empty forest floors without replacing trees.
