@@ -82,7 +82,7 @@ public final class NexoraMenus extends PluginBase implements Listener {
                 } else if (entry.command() != null && !entry.command().isBlank()) {
                     getServer().dispatchCommand(player, entry.command());
                 }
-            }, 2);
+            }, 7);
             return;
         }
     }
