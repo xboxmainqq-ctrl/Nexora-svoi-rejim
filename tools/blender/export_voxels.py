@@ -2,7 +2,7 @@
 
 Each material slot must have an integer custom property named nexora_block_id.
 Optional scene property nexora_voxel_size controls the size of one Minecraft block.
-Apply object transforms before exporting for predictable block alignment.
+The runtime accepts structures no larger than one 16x16 chunk footprint and 255 block IDs.
 """
 import bpy
 import bmesh
@@ -12,8 +12,9 @@ from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-MAX_DIMENSION = 128
-MAX_BLOCKS = 250_000
+MAX_DIMENSION = 16
+MAX_BLOCKS = 4096
+MAX_BLOCK_ID = 255
 
 
 def export_active_mesh():
@@ -44,7 +45,9 @@ def export_active_mesh():
         origin = Vector(tuple(math.floor(minimum[i] / voxel) * voxel for i in range(3)))
         size = [max(1, math.ceil((maximum[i] - origin[i]) / voxel)) for i in range(3)]
         if any(n > MAX_DIMENSION for n in size):
-            raise RuntimeError(f"Dimensions {size} exceed limit {MAX_DIMENSION}.")
+            raise RuntimeError(
+                f"Dimensions {size} exceed runtime limit {MAX_DIMENSION}; split the model into smaller pieces."
+            )
 
         palette = {"air": 0}
         slot_ids = []
@@ -55,9 +58,9 @@ def export_active_mesh():
                 palette["default_stone"] = 1
                 continue
             block_id = material.get("nexora_block_id")
-            if type(block_id) is not int or not 0 <= block_id <= 65535:
+            if type(block_id) is not int or not 0 <= block_id <= MAX_BLOCK_ID:
                 raise RuntimeError(
-                    "Material " + material.name + " needs integer custom property nexora_block_id."
+                    f"Material {material.name} needs integer nexora_block_id from 0 to {MAX_BLOCK_ID}."
                 )
             palette[material.name] = block_id
             slot_ids.append(block_id)
@@ -88,7 +91,7 @@ def export_active_mesh():
                         for ix in range(first, last + 1):
                             blocks.append([ix, iy, iz, previous_block])
                             if len(blocks) > MAX_BLOCKS:
-                                raise RuntimeError("Voxel count exceeds 250000.")
+                                raise RuntimeError(f"Voxel count exceeds runtime limit {MAX_BLOCKS}.")
                     inside = not inside
                     previous_x = hit.x
                     previous_block = hit_block
