@@ -44,6 +44,10 @@ final class MenuInventory extends BaseInventory {
 
     @Override
     public void onOpen(Player player) {
+        // Register the viewer immediately. Player.addWindow() expects onOpen()
+        // to finish synchronously, just like Nukkit-MOT fake-inventory implementations.
+        super.onOpen(player);
+
         Vector3 position = getFakeChestPosition(player);
         fakeChestPositions.put(player, position);
 
@@ -71,23 +75,17 @@ final class MenuInventory extends BaseInventory {
         }
         player.dataPacket(blockEntity);
 
-        // Даём Bedrock-клиенту время обработать блок до открытия контейнера.
-        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
-            if (!player.isOnline() || !fakeChestPositions.containsKey(player)) {
-                return;
-            }
+        // Send the open packet immediately after the fake block, in the same
+        // tick. Nukkit-MOT's fake-inventory implementations use this ordering.
+        ContainerOpenPacket open = new ContainerOpenPacket();
+        open.windowId = player.getWindowId(this);
+        open.type = getType().getNetworkType();
+        open.x = position.getFloorX();
+        open.y = position.getFloorY();
+        open.z = position.getFloorZ();
+        player.dataPacket(open);
 
-            ContainerOpenPacket open = new ContainerOpenPacket();
-            open.windowId = player.getWindowId(this);
-            open.type = getType().getNetworkType();
-            open.x = position.getFloorX();
-            open.y = position.getFloorY();
-            open.z = position.getFloorZ();
-            player.dataPacket(open);
-
-            super.onOpen(player);
-            sendContents(player);
-        }, 5);
+        sendContents(player);
     }
 
     @Override
