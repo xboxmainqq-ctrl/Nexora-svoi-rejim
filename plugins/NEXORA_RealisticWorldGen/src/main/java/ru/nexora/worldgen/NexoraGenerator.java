@@ -121,7 +121,7 @@ public final class NexoraGenerator extends Normal {
         // Meadow and woodland flower patches: clustered blooms look more natural
         // than a uniform scatter and are kept off steep, wet and snowy ground.
         long bloomHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x424C4F4F4D504154L);
-        for(int patch=0;patch<2;patch++){
+        for(int patch=0;patch<3;patch++){
             long ph=decorationHash(baseX+patch*43,2,baseZ-patch*31,bloomHash);
             int cx=2+(int)((ph>>>7)&0x7fffffffL)%12;
             int cz=2+(int)((ph>>>23)&0x7fffffffL)%12;
@@ -130,7 +130,7 @@ public final class NexoraGenerator extends Normal {
             if((centerBiome!=BIOME_FOREST&&centerBiome!=BIOME_PLAINS)
                     ||chunk.getBlockId(cx,centerY,cz)!=GRASS)continue;
             for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){
-                if(dx*dx+dz*dz>5||((ph+dx*13L+dz*19L)&3L)==0L)continue;
+                if(dx*dx+dz*dz>8||((ph+dx*13L+dz*19L)&3L)==0L)continue;
                 int px=cx+dx,pz=cz+dz;
                 if(px<1||px>14||pz<1||pz>14)continue;
                 int py=surfaceHeights[pz*16+px];
