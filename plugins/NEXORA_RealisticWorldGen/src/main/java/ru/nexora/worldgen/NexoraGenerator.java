@@ -81,15 +81,15 @@ public final class NexoraGenerator extends Normal {
         }
         if(target>surface){for(int y=Math.max(surface+1,lo);y<=target;y++)chunk.setBlockId(x,y,z,STONE);}
         else if(target<surface){for(int y=surface;y>target;y--)chunk.setBlockId(x,y,z,AIR);}
-        int depth=SEA-target;double patch=t.patch(wx,wz);
-        boolean desert=oldBiome==BIOME_DESERT||oldBiome==BIOME_DESERT_HILLS,beach=false;
+        int depth=SEA-target;double patch=t.patch(wx,wz),climate=t.climate(wx,wz);
+        boolean desert=oldBiome==BIOME_DESERT||oldBiome==BIOME_DESERT_HILLS,beach=false;\n        boolean dryRegion=climate>0.34&&target>SEA+3&&target<155;\n        boolean badlands=climate>0.58&&target>SEA+15&&slope<1.8;
         int top,filler,fillerDepth=3;
         if(target<SEA){
             if(depth<=6){top=B_SAND;filler=B_SAND;}
             else if(depth<=22){top=patch>0.12?B_GRAVEL:B_SAND;filler=top;}
             else{top=patch>0.20?B_CLAY:B_GRAVEL;filler=B_GRAVEL;fillerDepth=2;}
         }else if(target<=SEA+2&&slope<1.4){top=B_SAND;filler=B_SAND;beach=true;}
-        else if(target>=t.snowLine(wx,wz)&&slope<1.6){top=B_SNOW;filler=STONE;fillerDepth=2;}
+        else if(target>=t.snowLine(wx,wz)&&slope<1.6){top=B_SNOW;filler=STONE;fillerDepth=2;}\n        else if(badlands){top=172;filler=172;fillerDepth=5;}\n        else if(dryRegion){top=B_SAND;filler=24;fillerDepth=5;}
         else if(slope>=1.25||target>=215){top=STONE;filler=STONE;}
         else if(desert&&target<=110){top=B_SAND;filler=B_SAND;fillerDepth=4;}
         else if(target>=125&&patch>0.35){top=B_GRAVEL;filler=STONE;}
@@ -102,7 +102,7 @@ public final class NexoraGenerator extends Normal {
         int biome=oldBiome;
         if(target<SEA){biome=depth>=24?BIOME_DEEP_OCEAN:BIOME_OCEAN;if((river>0.5&&depth<=8)||lake>0.62)biome=BIOME_RIVER;}
         else{
-            if(isWaterBiome(oldBiome))biome=patch>0.15?BIOME_FOREST:BIOME_PLAINS;
+            if(isWaterBiome(oldBiome))biome=patch>0.15?BIOME_FOREST:BIOME_PLAINS;\n            if(dryRegion||badlands)biome=BIOME_DESERT;
             if(beach)biome=BIOME_BEACH;else if(target>=140)biome=BIOME_HILLS;
         }
         if(biome!=oldBiome)chunk.setBiomeId(x,z,biome);
