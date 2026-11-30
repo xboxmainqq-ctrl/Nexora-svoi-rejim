@@ -22,8 +22,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Виртуальный сундук для Bedrock-клиента.
- * Клиенту сначала отправляется фейковый блок сундука и его block entity,
- * затем отдельным пакетом открывается контейнер.
+ * Последовательность открытия повторяет проверенную реализацию FakeInventoriesMOT:
+ * сначала фейковый блок, затем через 5 тиков пакет открытия контейнера,
+ * регистрация viewer и содержимое инвентаря.
  */
 final class MenuInventory extends BaseInventory {
     private final NexoraMenus plugin;
@@ -44,10 +45,6 @@ final class MenuInventory extends BaseInventory {
 
     @Override
     public void onOpen(Player player) {
-        // Register the viewer immediately. Player.addWindow() expects onOpen()
-        // to finish synchronously, just like Nukkit-MOT fake-inventory implementations.
-        super.onOpen(player);
-
         Vector3 position = getFakeChestPosition(player);
         fakeChestPositions.put(player, position);
 
@@ -70,22 +67,29 @@ final class MenuInventory extends BaseInventory {
                     .putString("CustomName", title), ByteOrder.LITTLE_ENDIAN, true);
         } catch (IOException exception) {
             plugin.getLogger().error("Не удалось создать данные виртуального сундука", exception);
-            player.removeWindow(this);
+            fakeChestPositions.remove(player);
             return;
         }
         player.dataPacket(blockEntity);
 
-        // Send the open packet immediately after the fake block, in the same
-        // tick. Nukkit-MOT's fake-inventory implementations use this ordering.
-        ContainerOpenPacket open = new ContainerOpenPacket();
-        open.windowId = player.getWindowId(this);
-        open.type = getType().getNetworkType();
-        open.x = position.getFloorX();
-        open.y = position.getFloorY();
-        open.z = position.getFloorZ();
-        player.dataPacket(open);
+        // Важно: клиенту нужно дать время обработать фейковый блок.
+        // Именно такой порядок использует FakeInventoriesMOT для Nukkit-MOT.
+        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+            if (!player.isOnline() || !fakeChestPositions.containsKey(player)) {
+                return;
+            }
 
-        sendContents(player);
+            ContainerOpenPacket open = new ContainerOpenPacket();
+            open.windowId = player.getWindowId(this);
+            open.type = getType().getNetworkType();
+            open.x = position.getFloorX();
+            open.y = position.getFloorY();
+            open.z = position.getFloorZ();
+            player.dataPacket(open);
+
+            super.onOpen(player);
+            sendContents(player);
+        }, 5);
     }
 
     @Override
@@ -102,7 +106,6 @@ final class MenuInventory extends BaseInventory {
             return;
         }
 
-        // Возвращаем клиенту настоящий блок, который находился в этой точке.
         plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
             if (!player.isOnline()) {
                 return;
