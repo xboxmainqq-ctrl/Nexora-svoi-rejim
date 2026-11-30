@@ -60,7 +60,44 @@ public final class NexoraGenerator extends Normal {
         }
         carveCaves(chunk,t,baseX,baseZ,surfaceHeights,lo);
         generateUndergroundStructure(chunk,seed,chunkX,chunkZ,surfaceHeights,lo,hi);
+        placeCustomBlueprints(chunk,seed,chunkX,chunkZ,surfaceHeights,lo,hi);
         decorateCaves(chunk,baseX,baseZ,surfaceHeights,lo);
+    }
+
+    /**
+     * Places Blender-exported blueprints deterministically. Blueprints are limited
+     * to one chunk by the loader, so generation order can never leave half a build.
+     */
+    private void placeCustomBlueprints(BaseFullChunk chunk,long seed,int chunkX,int chunkZ,
+            int[] surfaceHeights,int lo,int hi){
+        for(StructureBlueprintRegistry.Blueprint blueprint:StructureBlueprintRegistry.all()){
+            long salt=seed^0x3C6EF372FE94F82BL^blueprint.name.hashCode();
+            long hash=decorationHash(chunkX,0,chunkZ,salt);
+            if((hash&Long.MAX_VALUE)%900L!=0L)continue;
+            int spanX=16-blueprint.sizeX,spanZ=16-blueprint.sizeZ;
+            int x0=(int)((hash>>>8)&0x7fffffffL)%(spanX+1);
+            int z0=(int)((hash>>>20)&0x7fffffffL)%(spanZ+1);
+            int centerX=x0+blueprint.originX,centerZ=z0+blueprint.originZ;
+            int surface=surfaceHeights[centerZ*16+centerX];
+            int baseY=surface+1-blueprint.originY;
+            if(baseY<lo+1||baseY+blueprint.sizeY>=hi)continue;
+
+            boolean valid=true;
+            for(int z=z0;z<z0+blueprint.sizeZ&&valid;z++)for(int x=x0;x<x0+blueprint.sizeX;x++){
+                int columnSurface=surfaceHeights[z*16+x];
+                if(Math.abs(columnSurface-surface)>2||chunk.getBlockId(x,baseY-1,z)==AIR
+                        ||chunk.getBlockId(x,baseY-1,z)==STILL_WATER){valid=false;break;}
+                for(int y=baseY;y<baseY+blueprint.sizeY;y++){
+                    if(chunk.getBlockId(x,y,z)!=AIR){valid=false;break;}
+                }
+                if(!valid)break;
+            }
+            if(!valid)continue;
+            for(StructureBlueprintRegistry.Block block:blueprint.blocks){
+                chunk.setBlockId(x0+block.x,baseY+block.y,z0+block.z,block.id);
+            }
+            LOG.info("Placed custom blueprint '"+blueprint.name+"' in chunk "+chunkX+","+chunkZ);
+        }
     }
 
     private void carveCaves(BaseFullChunk chunk,NexoraTerrain t,int baseX,int baseZ,int[] surfaceHeights,int lo){
