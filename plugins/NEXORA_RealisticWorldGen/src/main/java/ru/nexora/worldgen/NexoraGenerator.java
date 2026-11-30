@@ -160,22 +160,56 @@ public final class NexoraGenerator extends Normal {
     }
 
     private void placeSurfaceTree(BaseFullChunk chunk,int x,int baseY,int z,long hash,int hi){
-        int trunk=4+(int)((hash>>>12)&1L);
-        if(baseY+trunk+3>=hi)return;
+        // Three silhouettes: broad oak-like crowns, tall narrow crowns and
+        // layered conifers. Shape is selected per tree for a less repetitive forest.
+        int type=(int)((hash>>>18)&3L);
+        if(type==3)type=1;
+        int trunk=type==0?4+(int)((hash>>>12)&1L)
+                :(type==1?6+(int)((hash>>>12)&1L:5+(int)((hash>>>12)&1L);
+        if(baseY+trunk+4>=hi)return;
         for(int n=0;n<trunk;n++)if(chunk.getBlockId(x,baseY+n,z)!=AIR)return;
         for(int n=0;n<trunk;n++)chunk.setBlockId(x,baseY+n,z,B_LOG);
         int crownY=baseY+trunk-1;
-        for(int layer=-2;layer<=1;layer++){
-            int radius=layer==1?1:2;
-            for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
-                if(Math.abs(dx)==radius&&Math.abs(dz)==radius&&((hash+dx*13L+dz*7L)&3L)!=0L)continue;
-                int px=x+dx,pz=z+dz,py=crownY+layer;
-                if(px<1||px>14||pz<1||pz>14||py>=hi)continue;
-                if(chunk.getBlockId(px,py,pz)==AIR)chunk.setBlockId(px,py,pz,18);
+        if(type==0){
+            // Wide, rounded leafy crown.
+            for(int layer=-2;layer<=1;layer++){
+                int radius=layer==1?1:2;
+                for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
+                    if(Math.abs(dx)==radius&&Math.abs(dz)==radius
+                            &&((hash+dx*13L+dz*7L)&3L)!=0L)continue;
+                    placeLeafIfAir(chunk,x+dx,crownY+layer,z+dz,hi);
+                }
+            }
+            placeLeafIfAir(chunk,x,crownY+2,z,hi);
+            placeLeafIfAir(chunk,x-1,crownY+1,z,hi);
+            placeLeafIfAir(chunk,x+1,crownY+1,z,hi);
+        }else if(type==1){
+            // Tall, compact crown with a slightly irregular top.
+            for(int layer=-3;layer<=2;layer++){
+                int radius=layer<=-2?1:(layer==2?0:2);
+                for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
+                    if(Math.abs(dx)==radius&&Math.abs(dz)==radius
+                            &&((hash+dx*5L+dz*11L+layer)&1L)!=0L)continue;
+                    placeLeafIfAir(chunk,x+dx,crownY+layer,z+dz,hi);
+                }
+            }
+        }else{
+            // Tiered conifer profile: broad lower boughs taper toward the top.
+            for(int layer=-4;layer<=2;layer++){
+                int radius=layer<=-3?2:(layer<=0?1:0);
+                if(layer==-1)radius=2;
+                for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
+                    if(Math.abs(dx)==radius&&Math.abs(dz)==radius
+                            &&((hash+dx*17L+dz*3L+layer)&3L)==0L)continue;
+                    placeLeafIfAir(chunk,x+dx,crownY+layer,z+dz,hi);
+                }
             }
         }
-        if(crownY+2<hi&&chunk.getBlockId(x,crownY+2,z)==AIR)
-            chunk.setBlockId(x,crownY+2,z,18);
+    }
+
+    private void placeLeafIfAir(BaseFullChunk chunk,int x,int y,int z,int hi){
+        if(x<1||x>14||z<1||z>14||y<0||y>=hi)return;
+        if(chunk.getBlockId(x,y,z)==AIR)chunk.setBlockId(x,y,z,18);
     }
 
     /**
