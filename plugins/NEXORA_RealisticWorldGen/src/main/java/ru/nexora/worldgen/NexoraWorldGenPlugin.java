@@ -166,8 +166,20 @@ public final class NexoraWorldGenPlugin extends PluginBase {
                 if (found == null) { sender.sendMessage("§cNo matching NEXORA structure found within 64 chunks."); return true; }
                 int x = (found.chunkX << 4) + 8, z = (found.chunkZ << 4) + 8;
                 String name = structureName(type);
-                if (tp) { player.teleport(new Position(x + 0.5, found.y + 7, z + 0.5, player.getLevel())); sender.sendMessage("§aTeleported to §f" + name + " §aat §f" + x + " " + (found.y + 7) + " " + z); }
-                else { sender.sendMessage("§6" + name + "§e: §f" + x + " " + found.y + " " + z); sender.sendMessage("§7Teleport: §f/locate tp " + args[at]); }
+                if (tp) {
+                    // Place the player inside the chamber, not above its solid stone roof.
+                    int localX = type == 1 ? 6 : (type == 2 ? 6 : 7);
+                    int localZ = type == 1 ? 8 : 7;
+                    double tx = (found.chunkX << 4) + localX + 0.5;
+                    double tz = (found.chunkZ << 4) + localZ + 0.5;
+                    double ty = found.y + (type == 1 ? 2.0 : 1.0);
+                    player.teleport(new Position(tx, ty, tz, player.getLevel()));
+                    sender.sendMessage("§aTeleported to §f" + name + " §aat §f"
+                            + (int)tx + " " + (int)ty + " " + (int)tz);
+                } else {
+                    sender.sendMessage("§6" + name + "§e: §f" + x + " " + found.y + " " + z);
+                    sender.sendMessage("§7Teleport: §f/locate tp " + args[at]);
+                }
                 return true;
             }
         });
@@ -199,7 +211,8 @@ public final class NexoraWorldGenPlugin extends PluginBase {
         return null;
     }
     private static boolean hasMarker(cn.nukkit.level.format.generic.BaseFullChunk c, int t, int y) {
-        if (t == 1) return c.getBlockId(8,y+5,8)==89 && c.getBlockId(8,y+1,8)==9;
+        // These markers match the actual blocks emitted by each structure builder.
+        if (t == 1) return c.getBlockId(8,y+3,8)==89;
         if (t == 2) return c.getBlockId(8,y+3,8)==155 && c.getBlockId(8,y+2,8)==89;
         return c.getBlockId(8,y+1,8)==66 && c.getBlockId(7,y+1,9)==54;
     }
