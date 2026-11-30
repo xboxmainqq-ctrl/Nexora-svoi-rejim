@@ -34,12 +34,12 @@ public final class NexoraTerrain {
     }
 
     private final long sCont,sEros,sRange,sRidge,sValley,sRiver,sWarpA,sWarpB,sHill,sFine,sSeabed,sPatch,sSnow,sLake;
-    private final long sCaveA,sCaveB,sCaveRoom,sCaveLake,sCaveGrand,sCaveFall,sClimate;
+    private final long sCaveA,sCaveB,sCaveRoom,sCaveLake,sCaveGrand,sCaveFall,sClimate,sCaveBiome;
     public NexoraTerrain(long seed) {
         sCont=mix(seed,1);sEros=mix(seed,2);sRange=mix(seed,3);sRidge=mix(seed,4);
         sValley=mix(seed,5);sRiver=mix(seed,6);sWarpA=mix(seed,7);sWarpB=mix(seed,8);
         sHill=mix(seed,9);sFine=mix(seed,10);sSeabed=mix(seed,11);sPatch=mix(seed,12);sSnow=mix(seed,13);sLake=mix(seed,14);
-        sCaveA=mix(seed,15);sCaveB=mix(seed,16);sCaveRoom=mix(seed,17);sCaveLake=mix(seed,18);sCaveGrand=mix(seed,19);sCaveFall=mix(seed,20);sClimate=mix(seed,21);
+        sCaveA=mix(seed,15);sCaveB=mix(seed,16);sCaveRoom=mix(seed,17);sCaveLake=mix(seed,18);sCaveGrand=mix(seed,19);sCaveFall=mix(seed,20);sClimate=mix(seed,21);sCaveBiome=mix(seed,22);
     }
 
     public void sample(int x,int z,double[] out) {
@@ -117,6 +117,20 @@ public final class NexoraTerrain {
         double column=noise(x*0.045+13.0,z*0.045-29.0,sCaveFall);
         double branch=noise(x*0.045-47.0,z*0.045+61.0,sCaveFall^0x5DEECE66DL);
         return column>0.78&&branch>0.05;
+    }
+
+    /**
+     * Underground region type: 0 normal, 1 fungal grotto, 2 crystal cavern,
+     * 3 grand stone hall. Values are seed-stable and continuous across chunks.
+     */
+    public int undergroundBiome(int x,int y,int z) {
+        if(y<14||y>58)return 0;
+        double grand=noise3D(x*0.0075,y*0.010,z*0.0075,sCaveGrand);
+        if(grand>0.56)return 3;
+        double region=noise3D(x*0.0085+29.0,y*0.012+11.0,z*0.0085-43.0,sCaveBiome);
+        if(region>0.28)return 1;
+        if(region<-0.30)return 2;
+        return 0;
     }
 
     public double snowLine(int x,int z){return 172.0+22.0*fbm(x/170.0,z/170.0,sSnow,3);}
