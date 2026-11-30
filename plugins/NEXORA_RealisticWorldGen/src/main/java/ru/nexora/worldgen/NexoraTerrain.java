@@ -34,12 +34,12 @@ public final class NexoraTerrain {
     }
 
     private final long sCont,sEros,sRange,sRidge,sValley,sRiver,sWarpA,sWarpB,sHill,sFine,sSeabed,sPatch,sSnow,sLake;
-    private final long sCaveA,sCaveB,sCaveRoom,sCaveLake;
+    private final long sCaveA,sCaveB,sCaveRoom,sCaveLake,sCaveGrand,sCaveFall,sClimate,sCaveBiome;
     public NexoraTerrain(long seed) {
         sCont=mix(seed,1);sEros=mix(seed,2);sRange=mix(seed,3);sRidge=mix(seed,4);
         sValley=mix(seed,5);sRiver=mix(seed,6);sWarpA=mix(seed,7);sWarpB=mix(seed,8);
         sHill=mix(seed,9);sFine=mix(seed,10);sSeabed=mix(seed,11);sPatch=mix(seed,12);sSnow=mix(seed,13);sLake=mix(seed,14);
-        sCaveA=mix(seed,15);sCaveB=mix(seed,16);sCaveRoom=mix(seed,17);sCaveLake=mix(seed,18);
+        sCaveA=mix(seed,15);sCaveB=mix(seed,16);sCaveRoom=mix(seed,17);sCaveLake=mix(seed,18);sCaveGrand=mix(seed,19);sCaveFall=mix(seed,20);sClimate=mix(seed,21);sCaveBiome=mix(seed,22);
     }
 
     public void sample(int x,int z,double[] out) {
@@ -80,28 +80,67 @@ public final class NexoraTerrain {
         out[OUT_HEIGHT]=h;out[OUT_RIVER]=channel;out[OUT_MOUNTAIN]=mountainW;out[OUT_CONTINENT]=c;out[OUT_LAKE]=lake;
     }
 
-    /** True for a deterministic cave tunnel or chamber at this block coordinate. */
+    /** True for winding tunnels, side passages or chambers at this block coordinate. */
     public boolean isCave(int x,int y,int z) {
-        if(y<12||y>210)return false;
-        double a=noise3D(x*0.034,y*0.043,z*0.034,sCaveA);
-        double b=noise3D(x*0.034+37.2,y*0.043-19.4,z*0.034+81.6,sCaveB);
-        boolean tunnel=Math.abs(a)<0.075&&Math.abs(b)<0.115;
+        if(y<6||y>220)return false;
+        // Reuse the chamber fields as low-frequency domain warps: no extra noise passes.
         double room=noise3D(x*0.012,y*0.016,z*0.012,sCaveRoom);
+        double grand=noise3D(x*0.0075,y*0.010,z*0.0075,sCaveGrand);
+        double wx=x+room*9.0,wy=y+grand*6.0,wz=z-room*9.0;
+        double a=noise3D(wx*0.034,wy*0.043,wz*0.034,sCaveA);
+        double b=noise3D(wx*0.034+37.2,wy*0.043-19.4,wz*0.034+81.6,sCaveB);
         double roomDetail=noise3D(x*0.026+113.0,y*0.031+47.0,z*0.026-29.0,sCaveB);
+        boolean tunnel=Math.abs(a)<0.070&&Math.abs(b)<0.105;
         boolean chamber=room>0.48&&roomDetail>-0.28;
-        return tunnel||chamber;
+        double grandDetail=noise3D(x*0.015+71.0,y*0.020-33.0,z*0.015-51.0,sCaveB);
+        // Broad chambers form cathedral-sized halls. A slightly softer boundary
+        // gives them irregular alcoves instead of isolated round bubbles.
+        boolean grandChamber=grand>0.54&&grandDetail>-0.24;
+        // Wide, gently winding connectors join nearby halls into a traversable
+        // network while remaining narrower than the chambers themselves.
+        boolean grandPassage=grand>0.48&&Math.abs(a)<0.092&&Math.abs(b)<0.132;
+        // A narrower threshold adds occasional branches from the main tunnel network.
+        boolean sidePassage=Math.abs(a)<0.040&&Math.abs(b)<0.155&&room>-0.12;
+        return tunnel||sidePassage||chamber||grandChamber||grandPassage;
     }
 
     /** True inside deterministic water pockets in large underground chambers. */
     public boolean isUndergroundLake(int x,int y,int z) {
-        if(y<12||y>46)return false;
+        if(y<6||y>52)return false;
         double room=noise3D(x*0.012,y*0.016,z*0.012,sCaveRoom);
         double roomDetail=noise3D(x*0.026+113.0,y*0.031+47.0,z*0.026-29.0,sCaveB);
         double basin=noise3D(x*0.010+61.0,y*0.014-23.0,z*0.010+17.0,sCaveLake);
         return room>0.48&&roomDetail>-0.28&&basin>-0.18;
     }
 
+    /** Narrow vertical water columns in selected large chambers, forming underground falls. */
+    public boolean isUndergroundWaterfall(int x,int y,int z) {
+        if(y<18||y>54)return false;
+        double grand=noise3D(x*0.0075,y*0.010,z*0.0075,sCaveGrand);
+        double detail=noise3D(x*0.015+71.0,y*0.020-33.0,z*0.015-51.0,sCaveB);
+        if(grand<=0.56||detail<=-0.20)return false;
+        double column=noise(x*0.045+13.0,z*0.045-29.0,sCaveFall);
+        double branch=noise(x*0.045-47.0,z*0.045+61.0,sCaveFall^0x5DEECE66DL);
+        return column>0.78&&branch>0.05;
+    }
+
+    /**
+     * Underground region type: 0 normal, 1 fungal grotto, 2 crystal cavern,
+     * 3 grand stone hall. Values are seed-stable and continuous across chunks.
+     */
+    public int undergroundBiome(int x,int y,int z) {
+        if(y<14||y>58)return 0;
+        // One extra 3D noise sample per decorated cave block; keep this pass lightweight.
+        double region=noise3D(x*0.0085+29.0,y*0.012+11.0,z*0.0085-43.0,sCaveBiome);
+        if(region>0.72)return 3;
+        if(region>0.28)return 1;
+        if(region<-0.30)return 2;
+        return 0;
+    }
+
     public double snowLine(int x,int z){return 172.0+22.0*fbm(x/170.0,z/170.0,sSnow,3);}
+    /** Broad climate zones used to form large, seed-stable dry regions. */
+    public double climate(int x,int z){return fbm(x/1450.0+23.7,z/1450.0-57.2,sClimate,4);}
     public double patch(int x,int z){return fbm(x/34.0,z/34.0,sPatch,2);}
     static final double CONT_GAIN=1.55,CONT_OFFSET=0.02,MASK_LO=-0.06,MASK_HI=0.20,RIVER_WIDTH=0.017;
 
