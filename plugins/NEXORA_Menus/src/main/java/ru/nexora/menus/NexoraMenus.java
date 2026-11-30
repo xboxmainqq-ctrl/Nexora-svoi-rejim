@@ -3,6 +3,7 @@ package ru.nexora.menus;
 import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
+import cn.nukkit.command.PluginCommand;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.inventory.InventoryTransactionEvent;
@@ -12,25 +13,50 @@ import cn.nukkit.plugin.PluginBase;
 
 public final class NexoraMenus extends PluginBase implements Listener {
     @Override
+    @SuppressWarnings("unchecked")
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("NEXORA_Menus 1.0.0 enabled. Chest menu: /menu");
+
+        PluginCommand<NexoraMenus> menuCommand =
+                (PluginCommand<NexoraMenus>) getCommand("menu");
+        if (menuCommand == null) {
+            getLogger().error("Команда /menu не найдена в plugin.yml! Проверь содержимое JAR.");
+        } else {
+            menuCommand.setExecutor(this);
+            getLogger().info("Команда /menu успешно зарегистрирована.");
+        }
+
+        getLogger().info("NEXORA_Menus 1.0.1 enabled.");
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!command.getName().equalsIgnoreCase("menu")) return false;
+        if (!command.getName().equalsIgnoreCase("menu")
+                && !label.equalsIgnoreCase("menu")
+                && !label.equalsIgnoreCase("menus")) {
+            return false;
+        }
+
         if (!(sender instanceof Player player)) {
             sender.sendMessage("§cЭта команда доступна только игроку.");
             return true;
         }
-        openMain(player);
-        return true;
-    }
 
-    private void openMain(Player player) {
-        MenuInventory menu = new MenuInventory("§8✦ §6NEXORA §8| §0Меню");
-        if (player.addWindow(menu) == -1) player.sendMessage("§cНе удалось открыть меню. Попробуй ещё раз.");
+        sender.sendMessage("§aОткрываю меню NEXORA...");
+        try {
+            MenuInventory menu = new MenuInventory("§8✦ §6NEXORA §8| §0Меню");
+            int windowId = player.addWindow(menu);
+            if (windowId == -1) {
+                sender.sendMessage("§cНе удалось открыть меню: сервер отклонил окно инвентаря.");
+                getLogger().warning("Не удалось открыть меню для игрока " + player.getName());
+            } else {
+                getLogger().info("Меню открыто для игрока " + player.getName() + ", windowId=" + windowId);
+            }
+        } catch (Throwable error) {
+            sender.sendMessage("§cОшибка при открытии меню. Подробности записаны в консоль.");
+            getLogger().error("Ошибка открытия меню для " + player.getName(), error);
+        }
+        return true;
     }
 
     @EventHandler
