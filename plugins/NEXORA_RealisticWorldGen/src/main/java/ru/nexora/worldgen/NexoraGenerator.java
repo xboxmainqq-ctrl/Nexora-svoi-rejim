@@ -113,7 +113,6 @@ public final class NexoraGenerator extends Normal {
         for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++){
             if(chunk.getBlockId(x,y+1,z)!=B_CHEST)continue;
             Vector3 position=new Vector3((chunkX<<4)+x,y+1,(chunkZ<<4)+z);
-            if(chunk.getProvider().getLevel().getBlockEntity(position)!=null)continue;
             BlockEntity blockEntity=BlockEntity.createBlockEntity(BlockEntity.CHEST,chunk,
                     BlockEntity.getDefaultCompound(position,BlockEntity.CHEST));
             if(blockEntity==null)LOG.warning("Could not create structure chest at "+position);
