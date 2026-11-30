@@ -26,7 +26,7 @@ public final class NexoraMenus extends PluginBase implements Listener {
             getLogger().info("Команда /menu успешно зарегистрирована.");
         }
 
-        getLogger().info("NEXORA_Menus 1.0.1 enabled.");
+        getLogger().info("NEXORA_Menus 1.0.2 enabled.");
     }
 
     @Override
@@ -42,18 +42,19 @@ public final class NexoraMenus extends PluginBase implements Listener {
             return true;
         }
 
-        sender.sendMessage("§aОткрываю меню NEXORA...");
         try {
-            MenuInventory menu = new MenuInventory("§8✦ §6NEXORA §8| §0Меню");
+            MenuInventory menu = new MenuInventory(this, "§8✦ §6NEXORA §8| §0Меню");
             int windowId = player.addWindow(menu);
             if (windowId == -1) {
-                sender.sendMessage("§cНе удалось открыть меню: сервер отклонил окно инвентаря.");
+                player.sendMessage("§cНе удалось открыть меню: сервер отклонил окно инвентаря.");
                 getLogger().warning("Не удалось открыть меню для игрока " + player.getName());
             } else {
-                getLogger().info("Меню открыто для игрока " + player.getName() + ", windowId=" + windowId);
+                player.sendMessage("§aОткрываем меню NEXORA...");
+                getLogger().info("Запрошено открытие меню для " + player.getName()
+                        + ", windowId=" + windowId);
             }
         } catch (Throwable error) {
-            sender.sendMessage("§cОшибка при открытии меню. Подробности записаны в консоль.");
+            player.sendMessage("§cОшибка при открытии меню. Подробности записаны в консоль.");
             getLogger().error("Ошибка открытия меню для " + player.getName(), error);
         }
         return true;
@@ -62,12 +63,27 @@ public final class NexoraMenus extends PluginBase implements Listener {
     @EventHandler
     public void onMenuClick(InventoryTransactionEvent event) {
         for (InventoryAction action : event.getTransaction().getActionList()) {
-            if (!(action instanceof SlotChangeAction slotAction)) continue;
-            if (!(slotAction.getInventory() instanceof MenuInventory)) continue;
+            if (!(action instanceof SlotChangeAction slotAction)) {
+                continue;
+            }
+            if (!(slotAction.getInventory() instanceof MenuInventory)) {
+                continue;
+            }
+
             event.setCancelled();
             Player player = event.getTransaction().getSource();
-            String command = commandForSlot(slotAction.getSlot());
-            if (command != null && player != null) {
+            if (player == null) {
+                return;
+            }
+
+            int slot = slotAction.getSlot();
+            if (slot == 22) {
+                player.removeWindow(slotAction.getInventory());
+                return;
+            }
+
+            String command = commandForSlot(slot);
+            if (command != null) {
                 getServer().dispatchCommand(player, command);
             }
             return;
