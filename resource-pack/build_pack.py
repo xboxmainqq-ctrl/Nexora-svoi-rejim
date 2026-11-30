@@ -644,6 +644,9 @@ def main():
     make_clan_gradient_font.build_all()
     import make_rank_gradient_font
     make_rank_gradient_font.build_all()
+    # Scoreboard title wordmark (NEXORA letters in the free cells at the end of page F7).
+    import make_hud_title_font
+    make_hud_title_font.build_all()
     # Bedrock reads bitmap glyph sheets from textures/font, not the pack-root font folder.
     from shutil import copy2
     glyph_source = ROOT / "font"
