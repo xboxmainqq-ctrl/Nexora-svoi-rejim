@@ -24,6 +24,7 @@ public final class NexoraWorldGenPlugin extends PluginBase {
     public void onEnable() {
         getServer().getPluginManager().registerEvents(new StructureLootListener(), this);
         registerLocateCommand();
+        registerCoordCommand();
         if (!Generator.addGenerator(NexoraGenerator.class, "nexora", Generator.TYPE_INFINITE)) {
             getLogger().warning("Generator name 'nexora' is already registered; keeping the existing registration.");
         }
@@ -124,6 +125,25 @@ public final class NexoraWorldGenPlugin extends PluginBase {
             }
         });
         getLogger().info("NEXORA Realistic WorldGen enabled. Generator: nexora");
+    }
+
+    private void registerCoordCommand() {
+        getServer().getCommandMap().register("nexora", new Command("coord", "Show your current coordinates", "/coord") {
+            @Override public boolean execute(CommandSender sender, String label, String[] args) {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("§cЭта команда доступна только игроку в игре.");
+                    return true;
+                }
+                sender.sendMessage("§b§lВаши координаты:");
+                sender.sendMessage("§fX: §a" + String.format(java.util.Locale.US, "%.2f", player.getX())
+                        + " §fY: §a" + String.format(java.util.Locale.US, "%.2f", player.getY())
+                        + " §fZ: §a" + String.format(java.util.Locale.US, "%.2f", player.getZ()));
+                sender.sendMessage("§7Блок: §f" + player.getFloorX() + " "
+                        + player.getFloorY() + " " + player.getFloorZ());
+                sender.sendMessage("§7Мир: §f" + player.getLevel().getFolderName());
+                return true;
+            }
+        });
     }
 
     private void registerLocateCommand() {
