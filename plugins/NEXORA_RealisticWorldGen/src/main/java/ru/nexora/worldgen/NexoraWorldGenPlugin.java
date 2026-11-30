@@ -123,11 +123,6 @@ public final class NexoraWorldGenPlugin extends PluginBase {
     }
 
     private void deleteWorld(CommandSender sender, String worldName) {
-        if (!getServer().isLevelGenerated(worldName)) {
-            sender.sendMessage("§cWorld '" + worldName + "' does not exist.");
-            return;
-        }
-
         Level defaultLevel = getServer().getDefaultLevel();
         if (defaultLevel != null && defaultLevel.getFolderName().equalsIgnoreCase(worldName)) {
             sender.sendMessage("§cThe default world cannot be deleted while the server is running.");
@@ -152,6 +147,24 @@ public final class NexoraWorldGenPlugin extends PluginBase {
 
             Level loaded = getServer().getLevelByName(worldName);
             if (loaded != null) {
+                if (defaultLevel == null) {
+                    sender.sendMessage("§cDefault world is unavailable. Nothing was deleted.");
+                    return;
+                }
+
+                // Nukkit refuses to unload a level while players are still inside it.
+                // Move everyone to the default world's safe spawn before unloading.
+                for (Player player : loaded.getPlayers().values()) {
+                    if (!player.teleport(defaultLevel.getSafeSpawn())) {
+                        sender.sendMessage("§cCould not move all players out of the world. Nothing was deleted.");
+                        return;
+                    }
+                }
+                if (!loaded.getPlayers().isEmpty()) {
+                    sender.sendMessage("§cThe world is still occupied. Nothing was deleted.");
+                    return;
+                }
+
                 if (!loaded.save(true)) {
                     sender.sendMessage("§cCould not save the world. Nothing was deleted.");
                     return;
