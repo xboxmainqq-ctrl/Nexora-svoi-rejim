@@ -3,8 +3,8 @@
 
 # Title style:
 #   image - the NEXORA wordmark with a smooth RGB gradient (cyan -> violet) and two sparkles.
-#           It is a picture from the NEXORA_HUD_Icons resource pack, so the pack must be enabled
-#           on the client. The colours are set in resource-packs/build/GenerateHudPack.java.
+#           It is a picture from the NEXORA_HUD_Icons resource pack (v1.3.0, glyph page F8), so the
+#           pack must be enabled on the client. Colours: resource-packs/build/GenerateHudPack.java.
 #   text  - the server name below, coloured letter by letter. Works without any resource pack.
 title-style: "image"
 
@@ -23,10 +23,11 @@ title-decor-right: " &d✦"
 divider: "&8━━━━━━━━━━━━━━"
 
 # Icons at the start of each row. These are plain symbols and work without a resource pack.
-# To use the pictures from the NEXORA_HUD_Icons resource pack instead, put the pack glyph
-# into the value, written in YAML with a backslash, the letter u and the code:
-# player E200, rank E201, coins E202, NexCoins E203, kills E204, deaths E205, combat E206,
-# online E207. The pack must then be enabled on the client.
+# To use the pictures from the NEXORA_HUD_Icons resource pack (v1.3.0) instead, put the pack
+# glyph into the value, written in YAML in double quotes with a backslash, the letter u and
+# the code: player F800, rank F801, coins F802, NexCoins F803, kills F804, deaths F805,
+# combat F806, online F807. The pack must then be enabled on the client.
+# Example:  coins: ""
 icons:
   player: "&f☺"
   rank: "&e♛"

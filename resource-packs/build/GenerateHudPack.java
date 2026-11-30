@@ -12,13 +12,12 @@ public class GenerateHudPack {
     BufferedImage atlas=new BufferedImage(512,512,BufferedImage.TYPE_INT_ARGB);
     Graphics2D root=atlas.createGraphics();
     root.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+    // One glyph page, F8 (U+F800..U+F8FF). Pages E2 and E3..F7 are taken by the Beasts / clan / rank packs,
+    // so the HUD must not use them. Row 0 = icons U+F800..F808, row 1 = wordmark U+F810..F817
+    // (N E X O R A with a smooth RGB gradient, then two sparkles).
     for(int i=0;i<9;i++) draw(root,i);
+    for(int i=0;i<8;i++) drawWord(root,i,16+i);
     root.dispose();
-    // Page E3: the NEXORA wordmark with a smooth RGB gradient (U+E300..E305 = N E X O R A) and two sparkles (E306, E307).
-    BufferedImage word=new BufferedImage(512,512,BufferedImage.TYPE_INT_ARGB);
-    Graphics2D wordRoot=word.createGraphics();
-    for(int i=0;i<8;i++) drawWord(wordRoot,i);
-    wordRoot.dispose();
     BufferedImage icon=new BufferedImage(256,256,BufferedImage.TYPE_INT_ARGB);
     Graphics2D g=icon.createGraphics();
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
@@ -36,16 +35,16 @@ public class GenerateHudPack {
     g.dispose();
 
     String manifest="""
-    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки, эмблема и градиентное название NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,2,1],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,2,1]}]}
+    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки, эмблема и градиентное название NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,3,0],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,3,0]}]}
     """;
-    String readme="NEXORA HUD Icons v1.2.1\nGlyph pages are the standard Bedrock size: 256x256, 16x16 cells of 16x16 pixels.\nU+E200 player, E201 rank, E202 coins, E203 NexCoins, E204 kills, E205 deaths, E206 combat, E207 online, E208 NEXORA emblem.\nU+E300..E305 gradient wordmark N E X O R A, E306 left sparkle, E307 right sparkle.\nActivate this resource pack in Minecraft Bedrock.\n";
+    String readme="NEXORA HUD Icons v1.3.0\nOne glyph page, font/glyph_F8.png (256x256, 16x16 cells of 16x16 pixels). It does not touch pages E2..F7, which the Beasts, clan and rank packs use.\nU+F800 player, F801 rank, F802 coins, F803 NexCoins, F804 kills, F805 deaths, F806 combat, F807 online, F808 NEXORA emblem.\nU+F810..F815 gradient wordmark N E X O R A, F816 left sparkle, F817 right sparkle.\nActivate this resource pack in Minecraft Bedrock. Remove older versions (1.1.x/1.2.x) first: they used page E2/E3.\n";
     Path out=Path.of("resource-packs/NEXORA_HUD_Icons.mcpack");
     Files.createDirectories(out.getParent());
     try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(out))){
       put(z,"manifest.json",manifest.getBytes(StandardCharsets.UTF_8));
       put(z,"README.txt",readme.getBytes(StandardCharsets.UTF_8));
       // Bedrock glyph pages are 256x256 (16x16 cells of 16px). The art is drawn at 2x and averaged down, which keeps edges smooth.
-      putPng(z,"pack_icon.png",icon); putPng(z,"font/glyph_E2.png",half(atlas)); putPng(z,"font/glyph_E3.png",half(word));
+      putPng(z,"pack_icon.png",icon); putPng(z,"font/glyph_F8.png",half(atlas));
     }
     System.out.println("Generated "+out+" ("+Files.size(out)+" bytes)");
   }
@@ -73,8 +72,9 @@ public class GenerateHudPack {
     return new Color(Math.round(a.getRed()+(b.getRed()-a.getRed())*t),Math.round(a.getGreen()+(b.getGreen()-a.getGreen())*t),Math.round(a.getBlue()+(b.getBlue()-a.getBlue())*t));
   }
   // Letters are drawn as thick rounded strokes so the result does not depend on fonts installed on the build machine.
-  static void drawWord(Graphics2D root,int index){
-    Graphics2D g=(Graphics2D)root.create(index*CELL,0,CELL,CELL);
+  // index = which letter/sparkle (0..7), cell = position on the page (row-major, 16 per row).
+  static void drawWord(Graphics2D root,int index,int cell){
+    Graphics2D g=(Graphics2D)root.create((cell%16)*CELL,(cell/16)*CELL,CELL,CELL);
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,RenderingHints.VALUE_STROKE_PURE);
     java.awt.geom.Path2D.Float p=new java.awt.geom.Path2D.Float();
