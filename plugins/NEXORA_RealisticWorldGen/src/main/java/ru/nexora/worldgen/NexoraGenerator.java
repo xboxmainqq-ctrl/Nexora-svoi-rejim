@@ -11,7 +11,7 @@ public final class NexoraGenerator extends Normal {
     private static final int SEA=NexoraTerrain.SEA_LEVEL,GRID=18;
     private static final int B_BEDROCK=7,B_SAND=12,B_GRAVEL=13,B_SNOW=80,B_CLAY=82;
     private static final int BIOME_OCEAN=0,BIOME_PLAINS=1,BIOME_DESERT=2,BIOME_HILLS=3,
-            BIOME_FOREST=4,BIOME_RIVER=7,BIOME_BEACH=16,BIOME_DESERT_HILLS=17,BIOME_DEEP_OCEAN=24;
+            BIOME_FOREST=4,BIOME_RIVER=7,BIOME_LAKE=10,BIOME_BEACH=16,BIOME_DESERT_HILLS=17,BIOME_DEEP_OCEAN=24;
     private NexoraTerrain terrain;
     private long terrainSeed;
     private boolean rangeKnown;
@@ -81,7 +81,7 @@ public final class NexoraGenerator extends Normal {
         }
         if(target>surface){for(int y=Math.max(surface+1,lo);y<=target;y++)chunk.setBlockId(x,y,z,STONE);}
         else if(target<surface){for(int y=surface;y>target;y--)chunk.setBlockId(x,y,z,AIR);}
-        int depth=SEA-target;double patch=t.patch(wx,wz),climate=t.climate(wx,wz);
+        int depth=SEA-target;double patch=t.patch(wx,wz),climate=t.climate(wx,wz);\n        boolean inlandLake=target>SEA&&target<SEA+4&&lake>0.68;
         boolean desert=oldBiome==BIOME_DESERT||oldBiome==BIOME_DESERT_HILLS,beach=false;
         boolean dryRegion=climate>0.34&&target>SEA+3&&target<155;
         boolean badlands=climate>0.58&&target>SEA+15&&slope<1.8;
@@ -102,9 +102,9 @@ public final class NexoraGenerator extends Normal {
         for(int y=target-1;y>=Math.max(lo,target-fillerDepth);y--){
             int block=chunk.getBlockId(x,y,z);if(block!=AIR&&block!=STILL_WATER)chunk.setBlockId(x,y,z,filler);
         }
-        if(target<SEA)for(int y=target+1;y<=SEA&&y<=hi;y++)chunk.setBlockId(x,y,z,STILL_WATER);
+        if(target<SEA)for(int y=target+1;y<=SEA&&y<=hi;y++)chunk.setBlockId(x,y,z,STILL_WATER);\n        else if(inlandLake){for(int y=target+1;y<=SEA+2&&y<=hi;y++)chunk.setBlockId(x,y,z,STILL_WATER);}
         int biome=oldBiome;
-        if(target<SEA){biome=depth>=24?BIOME_DEEP_OCEAN:BIOME_OCEAN;if((river>0.5&&depth<=8)||lake>0.62)biome=BIOME_RIVER;}
+        if(target<SEA){biome=depth>=24?BIOME_DEEP_OCEAN:BIOME_OCEAN;if((river>0.5&&depth<=8)||lake>0.62)biome=BIOME_RIVER;}\n        else if(inlandLake)biome=BIOME_LAKE;
         else{
             if(isWaterBiome(oldBiome))biome=patch>0.15?BIOME_FOREST:BIOME_PLAINS;
             if(dryRegion||badlands)biome=BIOME_DESERT;
