@@ -9,3 +9,7 @@ permissions:
   nexora.worldgen.create:
     description: Create, teleport to, and delete NEXORA worlds
     default: op
+
+  nexora.worldgen.locate:
+    description: Locate and teleport to NEXORA underground structures
+    default: op
