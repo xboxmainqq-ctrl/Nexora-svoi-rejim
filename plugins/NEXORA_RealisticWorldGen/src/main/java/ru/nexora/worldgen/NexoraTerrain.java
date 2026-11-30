@@ -93,10 +93,15 @@ public final class NexoraTerrain {
         boolean tunnel=Math.abs(a)<0.070&&Math.abs(b)<0.105;
         boolean chamber=room>0.48&&roomDetail>-0.28;
         double grandDetail=noise3D(x*0.015+71.0,y*0.020-33.0,z*0.015-51.0,sCaveB);
-        boolean grandChamber=grand>0.56&&grandDetail>-0.20;
+        // Broad chambers form cathedral-sized halls. A slightly softer boundary
+        // gives them irregular alcoves instead of isolated round bubbles.
+        boolean grandChamber=grand>0.54&&grandDetail>-0.24;
+        // Wide, gently winding connectors join nearby halls into a traversable
+        // network while remaining narrower than the chambers themselves.
+        boolean grandPassage=grand>0.48&&Math.abs(a)<0.092&&Math.abs(b)<0.132;
         // A narrower threshold adds occasional branches from the main tunnel network.
         boolean sidePassage=Math.abs(a)<0.040&&Math.abs(b)<0.155&&room>-0.12;
-        return tunnel||sidePassage||chamber||grandChamber;
+        return tunnel||sidePassage||chamber||grandChamber||grandPassage;
     }
 
     /** True inside deterministic water pockets in large underground chambers. */
