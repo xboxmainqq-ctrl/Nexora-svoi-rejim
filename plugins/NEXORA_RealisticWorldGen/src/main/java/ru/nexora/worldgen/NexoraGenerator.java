@@ -239,9 +239,16 @@ public final class NexoraGenerator extends Normal {
             chunk.setBlockId(p[0],y,p[1],B_MYCELIUM);
             chunk.setBlockId(p[0],y+1,p[1],(p[0]+p[1])%2==0?37:38);
         }
-        for(int[] p:new int[][]{{2,2},{13,2},{2,13},{13,13}}){
+        // Four pocket gardens occupy the free strips between homes and market booths.
+        for(int[] p:new int[][]{{5,2},{9,2},{5,13},{9,13}}){
             chunk.setBlockId(p[0],y,p[1],B_MYCELIUM);
-            chunk.setBlockId(p[0],y+1,p[1],B_BROWN_MUSHROOM);
+            chunk.setBlockId(p[0],y+1,p[1],(p[0]+p[1])%2==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
+            chunk.setBlockId(p[0],y+1,p[1]+(p[1]<8?1:-1),37);
+        }
+        // Low stone edging and glow accents make each garden readable underground.
+        for(int[] p:new int[][]{{5,1},{9,1},{5,14},{9,14}}){
+            chunk.setBlockId(p[0],y,p[1],B_MOSSY_COBBLESTONE);
+            chunk.setBlockId(p[0],y+1,p[1],B_GLOWSTONE);
         }
 
         // A clearly marked arched gateway at the south side of the settlement.
@@ -314,28 +321,36 @@ public final class NexoraGenerator extends Normal {
         chunk.setBlockId(chimneyX,y+5,chimneyZ,B_COBBLESTONE);
         chunk.setBlockId(chimneyX,y+6,chimneyZ,B_MOSSY_COBBLESTONE);
 
-        // Interior roles vary: workshop, library, store room and mushroom cottage.
-        chunk.setBlockId(x1+1,y+1,z1+1,B_CHEST);
-        chunk.setBlockId(x1+2,y+1,z1+1,B_CRAFTING);
-        chunk.setBlockId(x1+1,y+1,z1+2,B_FURNACE);
-        chunk.setBlockId(x1+2,y+1,z1+2,B_BOOKSHELF);
-        chunk.setBlockId(x1+1,y+3,z1+1,B_GLOWSTONE);
-        if(facing==1){
-            chunk.setBlockId(x1+1,y+1,z1+2,26); // bed
-            chunk.setBlockId(x1+2,y+1,z1+1,47);
-        }else if(facing==2){
-            chunk.setBlockId(x1+1,y+1,z1+1,47);
-            chunk.setBlockId(x1+2,y+1,z1+2,47);
-            chunk.setBlockId(x1+2,y+2,z1+1,B_TORCH);
-        }else if(facing==3){
-            chunk.setBlockId(x1+1,y+1,z1+2,B_BROWN_MUSHROOM);
-            chunk.setBlockId(x1+2,y+1,z1+2,B_RED_MUSHROOM);
-            chunk.setBlockId(x1+2,y+1,z1+1,26);
+        // Each cottage has a distinct, non-overlapping interior layout.
+        // Clear the four furnishing cells first so roof/wall details cannot trap items.
+        for(int ix=1;ix<=2;ix++)for(int iz=1;iz<=2;iz++){
+            chunk.setBlockId(x1+ix,y+1,z1+iz,AIR);
+            chunk.setBlockId(x1+ix,y+2,z1+iz,AIR);
         }
-        // A small table and a colored floor runner add lived-in detail.
-        chunk.setBlockId(x1+1,y+1,z1+1,B_FENCE);
-        chunk.setBlockId(x1+1,y+2,z1+1,B_SLAB);
-        for(int n=0;n<3;n++)chunk.setBlockId(x1+1+n,y,z1+2,35);
+        chunk.setBlockId(x1+1,y+3,z1+1,B_GLOWSTONE);
+        if(facing==0){
+            chunk.setBlockId(x1+1,y+1,z1+1,B_CHEST);
+            chunk.setBlockId(x1+2,y+1,z1+1,B_CRAFTING);
+            chunk.setBlockId(x1+1,y+1,z1+2,B_FURNACE);
+            chunk.setBlockId(x1+2,y+1,z1+2,B_BOOKSHELF);
+        }else if(facing==1){
+            chunk.setBlockId(x1+1,y+1,z1+1,26); // simple bed block
+            chunk.setBlockId(x1+2,y+1,z1+1,B_BOOKSHELF);
+            chunk.setBlockId(x1+2,y+1,z1+2,B_CHEST);
+            chunk.setBlockId(x1+1,y+2,z1+2,B_TORCH);
+        }else if(facing==2){
+            chunk.setBlockId(x1+1,y+1,z1+1,B_BOOKSHELF);
+            chunk.setBlockId(x1+2,y+1,z1+1,B_BOOKSHELF);
+            chunk.setBlockId(x1+1,y+1,z1+2,B_CHEST);
+            chunk.setBlockId(x1+2,y+1,z1+2,B_CRAFTING);
+        }else{
+            chunk.setBlockId(x1+1,y+1,z1+1,B_BROWN_MUSHROOM);
+            chunk.setBlockId(x1+2,y+1,z1+1,B_RED_MUSHROOM);
+            chunk.setBlockId(x1+1,y+1,z1+2,B_CHEST);
+            chunk.setBlockId(x1+2,y+1,z1+2,B_FURNACE);
+        }
+        // A narrow colored runner stays on the floor and never covers furniture.
+        for(int n=0;n<2;n++)chunk.setBlockId(x1+1+n,y,z1+2,35);
 
         // Small entrance step and a pair of flower pots represented by flowers.
         int sx=facing==1?x1-1:(facing==2?x1+4:doorX);
@@ -346,7 +361,7 @@ public final class NexoraGenerator extends Normal {
         }
     }
 
-    /** Roofed 3x3 market booth with counter, storage and hanging light. */
+    /** Detailed 3x3 market booth with a striped canopy, counter, stock and lantern. */
     private void buildVillageStall(BaseFullChunk chunk,int x1,int z1,int y,int stall){
         for(int x=x1;x<x1+3;x++)for(int z=z1;z<z1+3;z++){
             chunk.setBlockId(x,y,z,B_PLANKS);
@@ -354,12 +369,22 @@ public final class NexoraGenerator extends Normal {
         }
         for(int[] p:new int[][]{{x1,z1},{x1+2,z1},{x1,z1+2},{x1+2,z1+2}})
             for(int h=1;h<=2;h++)chunk.setBlockId(p[0],y+h,p[1],B_FENCE);
-        for(int x=x1-1;x<=x1+3;x++)for(int z=z1-1;z<=z1+3;z++)
-            if(x>=1&&x<=14&&z>=1&&z<=14)
-                chunk.setBlockId(x,y+3,z,((x+z+stall)%2==0)?B_PLANKS:B_SLAB);
+        // Deep overhanging awning with a contrasting front edge.
+        for(int x=x1-1;x<=x1+3;x++)for(int z=z1-1;z<=z1+3;z++){
+            if(x<1||x>14||z<1||z>14)continue;
+            int canopy=(z==z1-1||z==z1+3)?((x+stall)%2==0?35:B_PLANKS):B_PLANKS;
+            chunk.setBlockId(x,y+3,z,canopy);
+        }
+        // Storage remains accessible from the open front; counters do not block it.
         chunk.setBlockId(x1+1,y+1,z1+1,B_CHEST);
         chunk.setBlockId(x1+1,y+1,z1,B_COBBLESTONE);
+        chunk.setBlockId(x1+1,y+1,z1+2,B_SLAB);
         chunk.setBlockId(x1+1,y+2,z1+1,B_GLOWSTONE);
+        // Produce display and small side shelves.
+        chunk.setBlockId(x1,y+1,z1+1,stall==0?37:B_BROWN_MUSHROOM);
+        chunk.setBlockId(x1+2,y+1,z1+1,stall==0?38:B_RED_MUSHROOM);
+        chunk.setBlockId(x1,y+2,z1+1,B_SLAB);
+        chunk.setBlockId(x1+2,y+2,z1+1,B_SLAB);
     }
 
     /** Two 4x4 irrigated garden plots with fenced borders and alternating crop rows. */
