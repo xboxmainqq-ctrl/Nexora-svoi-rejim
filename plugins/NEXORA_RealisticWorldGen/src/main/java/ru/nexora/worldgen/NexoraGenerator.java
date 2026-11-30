@@ -274,7 +274,7 @@ public final class NexoraGenerator extends Normal {
                 chunk.setBlockId(cx,y,z,B_COBBLESTONE);
             }
             chunk.setBlockId(cx,y+1,6,B_CHEST);
-            chunk.setBlockId(cx,y+1,9,B_BARREL);
+            chunk.setBlockId(cx,y+1,9,B_CHEST);
             chunk.setBlockId(cx,y+3,7,B_GLOWSTONE);
         }
         // A reinforced loading platform and a marked junction.
