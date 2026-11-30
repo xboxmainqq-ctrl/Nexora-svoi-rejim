@@ -154,10 +154,10 @@ public final class NexoraWorldGenPlugin extends PluginBase {
                 int at = tp ? 1 : 0;
                 if (args.length <= at) {
                     if (previous != null) return previous.execute(sender, label, args);
-                    sender.sendMessage("§eUsage: /locate <village|shrine|mine> or /locate tp <type>"); return true;
+                    sender.sendMessage("§eИспользование: /locate <village|shrine|mine> или /locate tp <тип>"); return true;
                 }
                 int type = parseStructureType(args[at]);
-                if (type == 0) { if (previous != null) return previous.execute(sender, label, args); sender.sendMessage("§cUnknown structure. Use village, shrine or mine."); return true; }
+                if (type == 0) { if (previous != null) return previous.execute(sender, label, args); sender.sendMessage("§cНеизвестная структура. Варианты: village, shrine, mine (деревня, святилище, шахта)."); return true; }
                 if (!(sender instanceof Player player)) { sender.sendMessage("§cThis command can only be used in-game."); return true; }
                 LocatedStructure found = findStructure(player.getLevel(), player.getFloorX() >> 4, player.getFloorZ() >> 4, type);
                 if (found == null) { sender.sendMessage("§cРядом не найдено подходящей структуры. Попробуй искать дальше от спавна или исследуй новые территории."); return true; }
@@ -182,9 +182,9 @@ public final class NexoraWorldGenPlugin extends PluginBase {
         });
     }
     private static int parseStructureType(String s) {
-        if (s.equalsIgnoreCase("village") || s.equalsIgnoreCase("underground_village") || s.equalsIgnoreCase("nexora_village")) return 1;
-        if (s.equalsIgnoreCase("shrine") || s.equalsIgnoreCase("ancient_shrine") || s.equalsIgnoreCase("nexora_shrine")) return 2;
-        if (s.equalsIgnoreCase("mine") || s.equalsIgnoreCase("abandoned_mine") || s.equalsIgnoreCase("nexora_mine")) return 3;
+        if (s.equalsIgnoreCase("village") || s.equalsIgnoreCase("деревня") || s.equalsIgnoreCase("underground_village") || s.equalsIgnoreCase("nexora_village")) return 1;
+        if (s.equalsIgnoreCase("shrine") || s.equalsIgnoreCase("святилище") || s.equalsIgnoreCase("храм") || s.equalsIgnoreCase("ancient_shrine") || s.equalsIgnoreCase("nexora_shrine")) return 2;
+        if (s.equalsIgnoreCase("mine") || s.equalsIgnoreCase("шахта") || s.equalsIgnoreCase("шахту") || s.equalsIgnoreCase("abandoned_mine") || s.equalsIgnoreCase("nexora_mine")) return 3;
         return 0;
     }
     private static String structureName(int t) { return t == 1 ? "Underground Village" : t == 2 ? "Ancient Shrine" : "Abandoned Mine"; }
