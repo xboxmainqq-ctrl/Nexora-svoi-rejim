@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "tools/**"
+      - "plugins/NEXORA_RealisticWorldGen/src/main/resources/structures/**"
       - ".github/workflows/validate-structure-tools.yml"
   pull_request:
     paths:
