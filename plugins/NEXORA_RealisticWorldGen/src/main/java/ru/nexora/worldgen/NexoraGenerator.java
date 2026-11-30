@@ -86,14 +86,14 @@ public final class NexoraGenerator extends Normal {
                 long ceilingHash=decorationHash(wx,y,wz,0x51A7L);
                 long floorHash=decorationHash(wx,y,wz,0x7B31L);
                 if(above==STONE&&(ceilingHash&Long.MAX_VALUE)%1000L<13L){
-                    int length=1+(int)((ceilingHash>>>12)&3L);
+                    int length=1+(int)((ceilingHash>>>12)%3L);
                     for(int n=0;n<length&&y-n>=bottom;n++){
                         if(chunk.getBlockId(x,y-n,z)!=AIR)break;
                         chunk.setBlockId(x,y-n,z,STONE);
                     }
                 }else if(below==STONE&&y>floorFormationUntil
                         &&(floorHash&Long.MAX_VALUE)%1000L<10L){
-                    int length=1+(int)((floorHash>>>12)&2L);
+                    int length=1+(int)((floorHash>>>12)%3L);
                     for(int n=0;n<length&&y+n<top;n++){
                         if(chunk.getBlockId(x,y+n,z)!=AIR)break;
                         chunk.setBlockId(x,y+n,z,STONE);
