@@ -1,6 +1,6 @@
 name: NEXORA_Menus
 main: ru.nexora.menus.NexoraMenus
-version: "1.0.4"
+version: "1.0.5"
 api: ["1.0.0"]
 author: NEXORA
 description: "Chest-style interactive menus for NEXORA"
