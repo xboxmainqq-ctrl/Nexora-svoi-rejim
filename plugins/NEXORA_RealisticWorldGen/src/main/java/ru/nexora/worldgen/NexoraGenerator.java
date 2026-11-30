@@ -208,16 +208,17 @@ public final class NexoraGenerator extends Normal {
         }
 
         // Layered fountain, with a shallow pool, rim and illuminated center.
+        // A real 2x2 water basin: keep every source block intact instead of
+        // replacing the pool with glowstone. The raised spout sits above it.
         for(int x=7;x<=8;x++)for(int z=7;z<=8;z++){
             chunk.setBlockId(x,y,z,B_STONE_BRICKS);
             chunk.setBlockId(x,y+1,z,STILL_WATER);
         }
         for(int[] p:new int[][]{{6,7},{6,8},{9,7},{9,8},{7,6},{8,6},{7,9},{8,9}})
             chunk.setBlockId(p[0],y,p[1],B_MOSSY_COBBLESTONE);
-        chunk.setBlockId(7,y+1,7,B_GLOWSTONE);
-        chunk.setBlockId(8,y+1,8,B_GLOWSTONE);
-        chunk.setBlockId(7,y+2,7,B_STONE_BRICKS);
-        chunk.setBlockId(8,y+2,8,B_STONE_BRICKS);
+        chunk.setBlockId(7,y+2,7,B_GLOWSTONE);
+        chunk.setBlockId(7,y+3,7,B_STONE_BRICKS);
+        chunk.setBlockId(8,y+2,8,B_SLAB);
 
         // Four tall plaza lamps and smaller lights at the market entrances.
         for(int[] p:new int[][]{{5,5},{10,5},{5,10},{10,10}}){
