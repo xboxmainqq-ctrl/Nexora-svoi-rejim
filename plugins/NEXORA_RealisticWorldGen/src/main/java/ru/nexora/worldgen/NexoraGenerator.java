@@ -83,9 +83,39 @@ public final class NexoraGenerator extends Normal {
             if(biome==BIOME_DESERT||biome==BIOME_BEACH||climate>0.40||y>=t.snowLine(baseX+x,baseZ+z))continue;
             long h=decorationHash(baseX+x,y,baseZ+z,seed^0x464C4F5745525353L);
             int roll=(int)((h&Long.MAX_VALUE)%100L);
-            if(roll<11)chunk.setBlockId(x,y+1,z,(h&0x100L)==0?37:38);
-            else if(biome==BIOME_FOREST&&roll<16)
+            if(roll<11){
+                int flower=(h&0x100L)==0?37:38;
+                chunk.setBlockId(x,y+1,z,flower);
+                // A few nearby flowers turn isolated specks into natural-looking patches.
+                if((h&0x700L)==0x300L){
+                    int[][] offsets={{1,0},{-1,0},{0,1},{0,-1}};
+                    for(int[] offset:offsets){
+                        int px=x+offset[0],pz=z+offset[1];
+                        if(px<1||px>14||pz<1||pz>14)continue;
+                        int py=surfaceHeights[pz*16+px];
+                        if(chunk.getBlockId(px,py,pz)==GRASS&&chunk.getBlockId(px,py+1,pz)==AIR
+                                &&Math.abs(py-y)<=1)
+                            chunk.setBlockId(px,py+1,pz,flower);
+                    }
+                }
+            }else if(biome==BIOME_FOREST&&roll<16)
                 chunk.setBlockId(x,y+1,z,(h&0x200L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
+        }
+
+        // Low leaf shrubs break up empty forest floors without replacing trees.
+        long shrubHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x53485255425F4E58L);
+        int shrubs=1+(int)((shrubHash>>>7)&1L);
+        for(int n=0;n<shrubs;n++){
+            long h=decorationHash(baseX+n*29,1,baseZ-n*41,seed^0x425553485F4E4558L);
+            int x=2+(int)((h>>>9)&0x7fffffffL)%12;
+            int z=2+(int)((h>>>25)&0x7fffffffL)%12;
+            int y=surfaceHeights[z*16+x],biome=chunk.getBiomeId(x,z);
+            if(chunk.getBlockId(x,y,z)!=GRASS||y+3>=hi)continue;
+            double climate=t.climate(baseX+x,baseZ+z);
+            if((biome!=BIOME_FOREST&&biome!=BIOME_PLAINS)||climate>0.34
+                    ||y>=t.snowLine(baseX+x,baseZ+z))continue;
+            if((h&Long.MAX_VALUE)%100L>=(biome==BIOME_FOREST?82:28))continue;
+            placeSurfaceBush(chunk,x,y+1,z,h,hi);
         }
 
         // Several deterministic tree candidates per chunk; forest biomes are denser.
@@ -112,6 +142,20 @@ public final class NexoraGenerator extends Normal {
                     level=false;
             }
             if(level)placeSurfaceTree(chunk,x,y+1,z,h,hi);
+        }
+    }
+
+
+    /** Small irregular leaf clusters add undergrowth while leaving ground cover walkable. */
+    private void placeSurfaceBush(BaseFullChunk chunk,int x,int baseY,int z,long hash,int hi){
+        int[][] leaves={{0,0,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1},
+                {0,1,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1}};
+        for(int i=0;i<leaves.length;i++){
+            int[] p=leaves[i];
+            if(i>0&&((hash>>>(i*3%48))&3L)==0L)continue;
+            int px=x+p[0],py=baseY+p[1],pz=z+p[2];
+            if(px<1||px>14||pz<1||pz>14||py>=hi)continue;
+            if(chunk.getBlockId(px,py,pz)==AIR)chunk.setBlockId(px,py,pz,18);
         }
     }
 
