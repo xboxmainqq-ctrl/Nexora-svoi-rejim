@@ -137,13 +137,6 @@ public final class NexoraTerrain {
         return ((h>>>11)*0x1.0p-52)-1.0;
     }
     private static double lerp(double a,double b,double t){return a+(b-a)*t;}
-    static double noise(double x,double z,long seed){return noise2D(x,z,seed);}
-    private static double noise2D(double x,double z,long seed){
-        int x0=floor(x),z0=floor(z);double fx=x-x0,fz=z-z0,u=quintic(fx),v=quintic(fz);
-        double n00=grad(x0,z0,seed,fx,fz),n10=grad(x0+1,z0,seed,fx-1.0,fz);
-        double n01=grad(x0,z0+1,seed,fx,fz-1.0),n11=grad(x0+1,z0+1,seed,fx-1.0,fz-1.0);
-        double a=n00+(n10-n00)*u,b=n01+(n11-n01)*u;return (a+(b-a)*v)*1.41421356;
-    }
     private static final double[] GX=new double[16],GZ=new double[16];
     static {for(int i=0;i<16;i++){double a=i*(Math.PI*2.0/16.0);GX[i]=Math.cos(a);GZ[i]=Math.sin(a);}}
     private static double grad(int ix,int iz,long seed,double dx,double dz){int g=(int)(hash(ix,iz,seed)>>>60);return GX[g]*dx+GZ[g]*dz;}
