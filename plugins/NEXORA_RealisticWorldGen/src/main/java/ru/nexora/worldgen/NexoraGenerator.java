@@ -91,8 +91,8 @@ public final class NexoraGenerator extends Normal {
         int type=roll==0?1:(roll<=2?2:(roll<=7?3:0));
         if(type==0)return;
         int y=22+(int)((hash>>>9)&15L);
-        int minX=type==2?4:2,maxX=type==2?11:13;
-        int minZ=type==3?5:(type==2?4:2),maxZ=type==3?10:(type==2?11:13);
+        int minX=type==1?1:(type==2?4:2),maxX=type==1?14:(type==2?11:13);
+        int minZ=type==1?1:(type==3?5:(type==2?4:2)),maxZ=type==1?14:(type==3?10:(type==2?11:13));
         if(y<lo+10||y+7>=hi)return;
         double dx=(chunkX<<4)+8-64.0,dz=(chunkZ<<4)+8-64.0;
         if(dx*dx+dz*dz<110.0*110.0)return;
@@ -119,128 +119,150 @@ public final class NexoraGenerator extends Normal {
         }
     }
 
-    /** A compact 3D-inspired underground settlement: four cottages, plaza, fountain and gardens. */
+    /**
+     * Expanded underground village: four larger homes, four market stalls,
+     * a central fountain, paved square, crop beds, gardens and lanterns.
+     * The whole settlement stays inside one chunk for safe deterministic generation.
+     */
     private void buildUndergroundVillage(BaseFullChunk chunk,int minX,int maxX,int minZ,int maxZ,int y){
-        // Lay out the entire village as a walkable square with a stone border.
         for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++){
             boolean border=x==minX||x==maxX||z==minZ||z==maxZ;
             chunk.setBlockId(x,y,z,border?B_COBBLESTONE:
-                    (((x+z)%4==0)?B_MOSSY_COBBLESTONE:B_STONE_BRICKS));
-            chunk.setBlockId(x,y+1,z,AIR);
-            chunk.setBlockId(x,y+2,z,AIR);
-            chunk.setBlockId(x,y+3,z,AIR);
-            chunk.setBlockId(x,y+4,z,AIR);
-            chunk.setBlockId(x,y+5,z,AIR);
+                    (((x+z)%5==0)?B_MOSSY_COBBLESTONE:B_STONE_BRICKS));
+            for(int h=1;h<=5;h++)chunk.setBlockId(x,y+h,z,AIR);
         }
 
-        // Four individual cottages with different furnishings.
-        buildVillageHouse(chunk,2,2,y,1);
-        buildVillageHouse(chunk,9,2,y,2);
-        buildVillageHouse(chunk,2,9,y,3);
+        // Four roomy 5x5 cottages, each with its own roof, windows and furniture.
+        buildVillageHouse(chunk,1,1,y,1);
+        buildVillageHouse(chunk,9,1,y,2);
+        buildVillageHouse(chunk,1,9,y,3);
         buildVillageHouse(chunk,9,9,y,4);
 
-        // Short paved approaches through the three-block gaps between cottages.
+        // Four covered market stalls fill the north, south, east and west lanes.
+        buildVillageStall(chunk,6,2,y,0);
+        buildVillageStall(chunk,6,10,y,1);
+        buildVillageStall(chunk,2,6,y,2);
+        buildVillageStall(chunk,10,6,y,3);
+
+        // Broad cross-shaped streets and a patterned central plaza.
         for(int n=0;n<3;n++){
-            chunk.setBlockId(6+n,y,7,B_COBBLESTONE);
-            chunk.setBlockId(6+n,y,8,B_COBBLESTONE);
-            chunk.setBlockId(7,y,6+n,B_COBBLESTONE);
-            chunk.setBlockId(8,y,6+n,B_COBBLESTONE);
+            for(int z=1;z<=14;z++)chunk.setBlockId(6+n,y,z,B_COBBLESTONE);
+            for(int x=1;x<=14;x++)chunk.setBlockId(x,y,6+n,B_COBBLESTONE);
         }
-        // Decorative central fountain with a raised rim and a water basin.
+        for(int x=6;x<=8;x++)for(int z=6;z<=8;z++)
+            chunk.setBlockId(x,y,z,((x+z)%2==0)?B_MOSSY_COBBLESTONE:B_STONE_BRICKS);
+
+        // Central four-basin fountain. The glowstone crown is also the locate marker.
         for(int x=7;x<=8;x++)for(int z=7;z<=8;z++){
             chunk.setBlockId(x,y,z,B_COBBLESTONE);
             chunk.setBlockId(x,y+1,z,STILL_WATER);
         }
         for(int[] p:new int[][]{{6,7},{9,7},{6,8},{9,8},{7,6},{8,6},{7,9},{8,9}})
             chunk.setBlockId(p[0],y+1,p[1],B_MOSSY_COBBLESTONE);
-        for(int[] p:new int[][]{{6,6},{9,6},{6,9},{9,9}}){
-            chunk.setBlockId(p[0],y+1,p[1],B_FENCE);
-            chunk.setBlockId(p[0],y+2,p[1],B_GLOWSTONE);
-        }
         chunk.setBlockId(7,y+2,7,B_STONE_BRICKS);
         chunk.setBlockId(8,y+2,8,B_STONE_BRICKS);
-        chunk.setBlockId(7,y+3,7,B_GLOWSTONE);
         chunk.setBlockId(8,y+3,8,B_GLOWSTONE);
+        chunk.setBlockId(7,y+3,7,B_GLOWSTONE);
 
-        // A flower-and-mushroom garden fits in the northern gap between the cottages.
-        for(int x=6;x<=7;x++)for(int z=3;z<=4;z++){
-            chunk.setBlockId(x,y,z,B_MYCELIUM);
-            chunk.setBlockId(x,y+1,z,((x+z)%2==0)?37:38);
-        }
-        chunk.setBlockId(8,y,3,B_MYCELIUM);
-        chunk.setBlockId(8,y+1,3,B_BROWN_MUSHROOM);
-        chunk.setBlockId(8,y,4,B_MYCELIUM);
-        chunk.setBlockId(8,y+1,4,B_RED_MUSHROOM);
-        // Street lamps, flower planters and leafy corner accents.
-        for(int[] p:new int[][]{{6,4},{9,4},{6,11},{9,11}}){
+        // Four lamp posts at the plaza corners and two entrance lanterns.
+        for(int[] p:new int[][]{{5,5},{9,5},{5,9},{9,9},{7,1},{7,14}}){
             chunk.setBlockId(p[0],y+1,p[1],B_FENCE);
-            chunk.setBlockId(p[0],y+2,p[1],B_GLOWSTONE);
+            chunk.setBlockId(p[0],y+2,p[1],B_FENCE);
+            chunk.setBlockId(p[0],y+3,p[1],B_GLOWSTONE);
         }
-        for(int[] p:new int[][]{{5,5},{10,5},{5,10},{10,10}}){
+
+        // Two irrigated crop beds, compost corner and a small mushroom garden.
+        for(int x=2;x<=4;x++)for(int z=6;z<=8;z++){
+            chunk.setBlockId(x,y,z,B_FARMLAND);
+            chunk.setBlockId(x,y+1,z,((x+z)%3==0)?B_WHEAT:AIR);
+        }
+        chunk.setBlockId(3,y,7,STILL_WATER);
+        for(int x=11;x<=13;x++)for(int z=6;z<=8;z++){
+            chunk.setBlockId(x,y,z,B_MYCELIUM);
+            chunk.setBlockId(x,y+1,z,((x+z)%2==0)?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
+        }
+
+        // Decorative flower beds, shrubs and an arched village gate.
+        for(int[] p:new int[][]{{5,2},{5,4},{9,2},{9,4},{5,10},{5,12},{9,10},{9,12}}){
             chunk.setBlockId(p[0],y,p[1],B_MOSSY_COBBLESTONE);
             chunk.setBlockId(p[0],y+1,p[1],(p[0]+p[1])%2==0?37:38);
-            chunk.setBlockId(p[0]+(p[0]<8?1:-1),y+1,p[1],18);
         }
-        // Small overhead stone arch marks the village entrance.
-        for(int x=7;x<=8;x++){
-            chunk.setBlockId(x,y+3,2,B_STONE_BRICKS);
-            chunk.setBlockId(x,y+4,2,B_GLOWSTONE);
+        for(int x=6;x<=8;x++){
+            chunk.setBlockId(x,y+4,1,B_STONE_BRICKS);
+            chunk.setBlockId(x,y+5,1,B_GLOWSTONE);
         }
+        chunk.setBlockId(7,y+1,14,B_COBBLESTONE);
+        chunk.setBlockId(7,y+2,14,B_COBBLESTONE);
     }
 
-    /** A timber-and-stone cottage with a peaked roof, glass windows and a furnished interior. */
+    /** Larger timber-and-stone 5x5 cottage with a peaked roof and furnished rooms. */
     private void buildVillageHouse(BaseFullChunk chunk,int x1,int z1,int y,int house){
-        int doorX=x1+1;
-        boolean doorSouth=house==1||house==2;
-        int doorZ=doorSouth?z1+3:z1;
-        for(int x=x1;x<x1+4;x++)for(int z=z1;z<z1+4;z++){
+        int doorX=x1+2;
+        int doorZ=(house==1||house==2)?z1+4:z1;
+        for(int x=x1;x<x1+5;x++)for(int z=z1;z<z1+5;z++){
             chunk.setBlockId(x,y,z,B_PLANKS);
-            boolean edge=x==x1||x==x1+3||z==z1||z==z1+3;
-            for(int h=1;h<=3;h++){
-                boolean doorway=(x==doorX&&z==doorZ);
+            boolean edge=x==x1||x==x1+4||z==z1||z==z1+4;
+            for(int h=1;h<=4;h++){
+                boolean doorway=x==doorX&&z==doorZ;
                 if(!edge||doorway){chunk.setBlockId(x,y+h,z,AIR);continue;}
-                boolean corner=(x==x1||x==x1+3)&&(z==z1||z==z1+3);
+                boolean corner=(x==x1||x==x1+4)&&(z==z1||z==z1+4);
                 int wall=corner?B_LOG:B_STONE_BRICKS;
-                if(h==2&&!corner&&((x==x1||x==x1+3)&&(z==z1+1||z==z1+2)
-                        ||(z==z1||z==z1+3)&&(x==x1+1||x==x1+2)))wall=B_GLASS;
+                if(h==2&&!corner)wall=B_GLASS;
                 chunk.setBlockId(x,y+h,z,wall);
             }
         }
-        // Timber eaves and a raised roof ridge create a clear house silhouette.
-        for(int x=x1-1;x<=x1+4;x++){
-            chunk.setBlockId(x,y+4,z1-1,B_PLANKS);
-            chunk.setBlockId(x,y+4,z1+4,B_PLANKS);
+        // Overhanging eaves and a raised ridge make the cottages visibly taller.
+        for(int x=x1-1;x<=x1+5;x++){
+            chunk.setBlockId(x,y+5,z1-1,B_PLANKS);
+            chunk.setBlockId(x,y+5,z1+5,B_PLANKS);
         }
-        for(int z=z1;z<z1+4;z++){
-            chunk.setBlockId(x1-1,y+4,z,B_STAIRS);
-            chunk.setBlockId(x1+4,y+4,z,B_STAIRS);
+        for(int z=z1;z<z1+5;z++){
+            chunk.setBlockId(x1-1,y+5,z,B_STAIRS);
+            chunk.setBlockId(x1+5,y+5,z,B_STAIRS);
         }
-        for(int x=x1;x<x1+4;x++)for(int z=z1;z<z1+4;z++)
-            chunk.setBlockId(x,y+4,z,(x==x1||x==x1+3||z==z1||z==z1+3)?B_PLANKS:B_SLAB);
-        for(int x=x1+1;x<=x1+2;x++){
-            chunk.setBlockId(x,y+5,z1+1,B_SLAB);
-            chunk.setBlockId(x,y+5,z1+2,B_SLAB);
+        for(int x=x1;x<x1+5;x++)for(int z=z1;z<z1+5;z++)
+            chunk.setBlockId(x,y+5,z,(x==x1||x==x1+4||z==z1||z==z1+4)?B_PLANKS:B_SLAB);
+        for(int x=x1+1;x<=x1+3;x++){
+            chunk.setBlockId(x,y+6,z1+1,B_SLAB);
+            chunk.setBlockId(x,y+6,z1+2,B_SLAB);
+            chunk.setBlockId(x,y+6,z1+3,B_SLAB);
         }
-        chunk.setBlockId(x1+1,y+5,z1+1,B_LOG);
-        chunk.setBlockId(x1+2,y+5,z1+2,B_LOG);
+        chunk.setBlockId(x1+2,y+6,z1+2,B_LOG);
 
-        // Door porch and warm interior lighting.
-        chunk.setBlockId(doorX,y,doorZ, B_COBBLESTONE);
-        chunk.setBlockId(doorX,y+1,doorZ, AIR);
-        chunk.setBlockId(doorX-1,y+1,doorZ, B_FENCE);
-        chunk.setBlockId(doorX+1,y+1,doorZ, B_FENCE);
-        chunk.setBlockId(doorX,y+2,doorZ, B_GLOWSTONE);
-        int cx=x1+1,cz=z1+1;
-        chunk.setBlockId(cx,y+1,cz,B_CHEST);
-        chunk.setBlockId(cx+1,y+1,cz,B_CRAFTING);
-        chunk.setBlockId(cx,y+1,cz+1,B_FURNACE);
-        chunk.setBlockId(x1+2,y+1,z1+2,B_BOOKSHELF);
+        // Porch canopy, warm ceiling lamp and a complete furniture set.
+        chunk.setBlockId(doorX,y,doorZ,B_COBBLESTONE);
+        chunk.setBlockId(doorX-1,y+1,doorZ,B_FENCE);
+        chunk.setBlockId(doorX+1,y+1,doorZ,B_FENCE);
+        chunk.setBlockId(doorX,y+2,doorZ,B_GLOWSTONE);
+        chunk.setBlockId(x1+1,y+1,z1+1,B_CHEST);
+        chunk.setBlockId(x1+3,y+1,z1+1,B_CRAFTING);
+        chunk.setBlockId(x1+1,y+1,z1+3,B_FURNACE);
+        chunk.setBlockId(x1+3,y+1,z1+3,B_BOOKSHELF);
         chunk.setBlockId(x1+2,y+3,z1+2,B_GLOWSTONE);
-        // A simple table and a barrel-like storage corner.
-        chunk.setBlockId(x1+1,y+1,z1+2,B_FENCE);
-        chunk.setBlockId(x1+1,y+2,z1+2,B_SLAB);
-        if(house==2||house==4)chunk.setBlockId(x1+2,y+1,z1+1,B_CHEST);
-        if(house==3)chunk.setBlockId(x1+2,y+1,z1+1,37);
+        chunk.setBlockId(x1+2,y+1,z1+2,B_FENCE);
+        chunk.setBlockId(x1+2,y+2,z1+2,B_SLAB);
+        if(house==2||house==4)chunk.setBlockId(x1+3,y+1,z1+2,B_CHEST);
+    }
+
+    /** Small roofed trading booth with a counter, lantern and a real storage chest. */
+    private void buildVillageStall(BaseFullChunk chunk,int x1,int z1,int y,int stall){
+        for(int x=x1;x<x1+3;x++)for(int z=z1;z<z1+3;z++){
+            chunk.setBlockId(x,y,z,B_PLANKS);
+            chunk.setBlockId(x,y+1,z,AIR);
+            chunk.setBlockId(x,y+2,z,AIR);
+            chunk.setBlockId(x,y+3,z,AIR);
+        }
+        for(int[] p:new int[][]{{x1,z1},{x1+2,z1},{x1,z1+2},{x1+2,z1+2}}){
+            chunk.setBlockId(p[0],y+1,p[1],B_FENCE);
+            chunk.setBlockId(p[0],y+2,p[1],B_FENCE);
+        }
+        for(int x=x1-1;x<=x1+3;x++)for(int z=z1-1;z<=z1+3;z++)
+            if(x>=1&&x<=14&&z>=1&&z<=14)
+                chunk.setBlockId(x,y+3,z,((x+z+stall)%2==0)?B_PLANKS:B_SLAB);
+        chunk.setBlockId(x1+1,y+1,z1+1,B_CHEST);
+        chunk.setBlockId(x1+1,y+1,z1,B_COBBLESTONE);
+        chunk.setBlockId(x1+1,y+2,z1,B_SLAB);
+        chunk.setBlockId(x1+1,y+2,z1+1,B_GLOWSTONE);
     }
 
     /** A compact buried shrine with pillars, an altar and a lit central chamber. */
