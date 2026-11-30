@@ -128,8 +128,10 @@ final class MenuInventory extends BaseInventory {
 
     private void decorate() {
         Item frame = Item.get(160, 7, 1).setCustomName("§8✦");
-        for (int slot = 0; slot < 27; slot++) {
-            if (slot < 9 || slot > 17 || slot % 9 == 0 || slot % 9 == 8) setItem(slot, frame.clone());
+        for (int slot = 0; slot < 54; slot++) {
+            if (slot < 9 || slot >= 45 || slot % 9 == 0 || slot % 9 == 8) {
+                setItem(slot, frame.clone());
+            }
         }
         setItem(4, named(399, "§6§lNEXORA", "§7" + pageLabel(), "§8Выбери нужный пункт"));
     }
