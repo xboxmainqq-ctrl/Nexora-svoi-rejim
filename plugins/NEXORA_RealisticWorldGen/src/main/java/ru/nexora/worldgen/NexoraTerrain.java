@@ -82,7 +82,7 @@ public final class NexoraTerrain {
 
     /** True for winding tunnels, side passages or chambers at this block coordinate. */
     public boolean isCave(int x,int y,int z) {
-        if(y<12||y>210)return false;
+        if(y<6||y>220)return false;
         // Reuse the chamber fields as low-frequency domain warps: no extra noise passes.
         double room=noise3D(x*0.012,y*0.016,z*0.012,sCaveRoom);
         double grand=noise3D(x*0.0075,y*0.010,z*0.0075,sCaveGrand);
@@ -101,7 +101,7 @@ public final class NexoraTerrain {
 
     /** True inside deterministic water pockets in large underground chambers. */
     public boolean isUndergroundLake(int x,int y,int z) {
-        if(y<12||y>46)return false;
+        if(y<6||y>52)return false;
         double room=noise3D(x*0.012,y*0.016,z*0.012,sCaveRoom);
         double roomDetail=noise3D(x*0.026+113.0,y*0.031+47.0,z*0.026-29.0,sCaveB);
         double basin=noise3D(x*0.010+61.0,y*0.014-23.0,z*0.010+17.0,sCaveLake);
