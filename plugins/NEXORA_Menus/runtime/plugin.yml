@@ -1,0 +1,15 @@
+name: NEXORA_Menus
+main: ru.nexora.menus.NexoraMenus
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Chest-style interactive menus for NEXORA"
+commands:
+  menu:
+    description: Open the NEXORA main menu
+    usage: "/menu"
+    aliases: ["menus"]
+permissions:
+  nexora.menus.use:
+    description: Open NEXORA menus
+    default: true
