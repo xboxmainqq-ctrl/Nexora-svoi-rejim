@@ -5,7 +5,7 @@ import cn.nukkit.level.generator.Normal;
 import java.util.Map;
 import java.util.logging.Logger;
 
-/** Applies the deterministic NEXORA terrain model after native chunk generation. */
+/** Applies deterministic NEXORA terrain and underground caves after native chunk generation. */
 public final class NexoraGenerator extends Normal {
     private static final Logger LOG=Logger.getLogger("NEXORA-WorldGen");
     private static final int SEA=NexoraTerrain.SEA_LEVEL,GRID=18;
@@ -37,6 +37,7 @@ public final class NexoraGenerator extends Normal {
         if(!rangeKnown)detectBuildRange(chunk);
         final NexoraTerrain t=terrain;final int lo=minY,hi=maxY,baseX=chunkX<<4,baseZ=chunkZ<<4;
         double[] heights=new double[GRID*GRID],rivers=new double[GRID*GRID],lakes=new double[GRID*GRID],sample=new double[NexoraTerrain.OUT_COUNT];
+        int[] surfaceHeights=new int[256];
         for(int gz=0;gz<GRID;gz++)for(int gx=0;gx<GRID;gx++){
             t.sample(baseX+gx-1,baseZ+gz-1,sample);
             heights[gz*GRID+gx]=sample[NexoraTerrain.OUT_HEIGHT];
@@ -48,7 +49,26 @@ public final class NexoraGenerator extends Normal {
             double slopeX=(heights[idx+1]-heights[idx-1])*0.5,slopeZ=(heights[idx+GRID]-heights[idx-GRID])*0.5;
             double slope=Math.sqrt(slopeX*slopeX+slopeZ*slopeZ);
             int target=(int)Math.round(heights[idx]);target=Math.max(lo+5,Math.min(hi-4,target));
+            surfaceHeights[z*16+x]=target;
             shapeColumn(chunk,t,x,z,baseX+x,baseZ+z,target,slope,rivers[idx],lakes[idx],lo,hi);
+        }
+        carveCaves(chunk,t,baseX,baseZ,surfaceHeights,lo);
+    }
+
+    private void carveCaves(BaseFullChunk chunk,NexoraTerrain t,int baseX,int baseZ,int[] surfaceHeights,int lo){
+        for(int z=0;z<16;z++)for(int x=0;x<16;x++){
+            int wx=baseX+x,wz=baseZ+z;
+            int target=surfaceHeights[z*16+x];
+            double dx=wx-64.0,dz=wz-64.0;
+            if(dx*dx+dz*dz<110.0*110.0)continue;
+            int bottom=Math.max(lo+8,12),top=target-6;
+            for(int y=bottom;y<top;y++){
+                if(!t.isCave(wx,y,wz))continue;
+                int id=chunk.getBlockId(x,y,z);
+                if(id==STONE||id==DIRT||id==GRASS||id==B_SAND||id==B_GRAVEL||id==B_CLAY){
+                    chunk.setBlockId(x,y,z,AIR);
+                }
+            }
         }
     }
 

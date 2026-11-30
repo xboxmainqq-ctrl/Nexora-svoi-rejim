@@ -2,11 +2,10 @@ package ru.nexora.worldgen;
 
 /**
  * Stateless terrain model of the NEXORA world: continents, deep oceans,
- * mountain ranges, valleys and river corridors.
+ * mountain ranges, valleys, rivers and deterministic underground cave systems.
  *
- * <p>This class has no Nukkit dependencies. Every value is a pure function of
- * (seed, x, z), so neighbouring chunks always agree with each other (no seams)
- * and the same instance can be used from any generator thread.
+ * <p>Every value is a pure function of seed and coordinates, so neighbouring
+ * chunks always agree and cave tunnels do not stop at chunk borders.
  */
 public final class NexoraTerrain {
     public static final int SEA_LEVEL = 62;
@@ -35,10 +34,12 @@ public final class NexoraTerrain {
     }
 
     private final long sCont,sEros,sRange,sRidge,sValley,sRiver,sWarpA,sWarpB,sHill,sFine,sSeabed,sPatch,sSnow,sLake;
+    private final long sCaveA,sCaveB,sCaveRoom;
     public NexoraTerrain(long seed) {
         sCont=mix(seed,1);sEros=mix(seed,2);sRange=mix(seed,3);sRidge=mix(seed,4);
         sValley=mix(seed,5);sRiver=mix(seed,6);sWarpA=mix(seed,7);sWarpB=mix(seed,8);
         sHill=mix(seed,9);sFine=mix(seed,10);sSeabed=mix(seed,11);sPatch=mix(seed,12);sSnow=mix(seed,13);sLake=mix(seed,14);
+        sCaveA=mix(seed,15);sCaveB=mix(seed,16);sCaveRoom=mix(seed,17);
     }
 
     public void sample(int x,int z,double[] out) {
@@ -79,6 +80,18 @@ public final class NexoraTerrain {
         out[OUT_HEIGHT]=h;out[OUT_RIVER]=channel;out[OUT_MOUNTAIN]=mountainW;out[OUT_CONTINENT]=c;out[OUT_LAKE]=lake;
     }
 
+    /** True for a deterministic cave tunnel or chamber at this block coordinate. */
+    public boolean isCave(int x,int y,int z) {
+        if(y<12||y>210)return false;
+        double a=noise3D(x*0.034,y*0.043,z*0.034,sCaveA);
+        double b=noise3D(x*0.034+37.2,y*0.043-19.4,z*0.034+81.6,sCaveB);
+        boolean tunnel=Math.abs(a)<0.075&&Math.abs(b)<0.115;
+        double room=noise3D(x*0.012,y*0.016,z*0.012,sCaveRoom);
+        double roomDetail=noise3D(x*0.026+113.0,y*0.031+47.0,z*0.026-29.0,sCaveB);
+        boolean chamber=room>0.48&&roomDetail>-0.28;
+        return tunnel||chamber;
+    }
+
     public double snowLine(int x,int z){return 172.0+22.0*fbm(x/170.0,z/170.0,sSnow,3);}
     public double patch(int x,int z){return fbm(x/34.0,z/34.0,sPatch,2);}
     static final double CONT_GAIN=1.55,CONT_OFFSET=0.02,MASK_LO=-0.06,MASK_HI=0.20,RIVER_WIDTH=0.017;
@@ -107,6 +120,23 @@ public final class NexoraTerrain {
         double n01=grad(x0,z0+1,seed,fx,fz-1.0),n11=grad(x0+1,z0+1,seed,fx-1.0,fz-1.0);
         double a=n00+(n10-n00)*u,b=n01+(n11-n01)*u;return (a+(b-a)*v)*1.41421356;
     }
+    private static double noise3D(double x,double y,double z,long seed){
+        int x0=floor(x),y0=floor(y),z0=floor(z);
+        double fx=quintic(x-x0),fy=quintic(y-y0),fz=quintic(z-z0);
+        double c000=value(x0,y0,z0,seed),c100=value(x0+1,y0,z0,seed);
+        double c010=value(x0,y0+1,z0,seed),c110=value(x0+1,y0+1,z0,seed);
+        double c001=value(x0,y0,z0+1,seed),c101=value(x0+1,y0,z0+1,seed);
+        double c011=value(x0,y0+1,z0+1,seed),c111=value(x0+1,y0+1,z0+1,seed);
+        double x00=lerp(c000,c100,fx),x10=lerp(c010,c110,fx);
+        double x01=lerp(c001,c101,fx),x11=lerp(c011,c111,fx);
+        return lerp(lerp(x00,x10,fy),lerp(x01,x11,fy),fz);
+    }
+    private static double value(int x,int y,int z,long seed){
+        long h=seed+x*0x9E3779B97F4A7C15L+y*0xC2B2AE3D27D4EB4FL+z*0x165667B19E3779F9L;
+        h=(h^(h>>>30))*0xBF58476D1CE4E5B9L;h=(h^(h>>>27))*0x94D049BB133111EBL;h^=h>>>31;
+        return ((h>>>11)*0x1.0p-52)-1.0;
+    }
+    private static double lerp(double a,double b,double t){return a+(b-a)*t;}
     private static final double[] GX=new double[16],GZ=new double[16];
     static {for(int i=0;i<16;i++){double a=i*(Math.PI*2.0/16.0);GX[i]=Math.cos(a);GZ[i]=Math.sin(a);}}
     private static double grad(int ix,int iz,long seed,double dx,double dz){int g=(int)(hash(ix,iz,seed)>>>60);return GX[g]*dx+GZ[g]*dz;}
