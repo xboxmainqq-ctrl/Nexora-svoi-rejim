@@ -171,16 +171,15 @@ public final class NexoraGenerator extends Normal {
             chunk.setBlockId(p[0],y+3,p[1],B_GLOWSTONE);
         }
 
-        // Two irrigated crop beds, compost corner and a small mushroom garden.
-        for(int x=2;x<=4;x++)for(int z=6;z<=8;z++){
-            chunk.setBlockId(x,y,z,B_FARMLAND);
-            chunk.setBlockId(x,y+1,z,((x+z)%3==0)?B_WHEAT:AIR);
+        // Four compact planters beside the square, kept clear of the market stalls.
+        for(int[] p:new int[][]{{5,6},{5,8},{9,6},{9,8}}){
+            chunk.setBlockId(p[0],y,p[1],B_MOSSY_COBBLESTONE);
+            chunk.setBlockId(p[0],y+1,p[1],(p[0]+p[1])%2==0?37:38);
         }
-        chunk.setBlockId(3,y,7,STILL_WATER);
-        for(int x=11;x<=13;x++)for(int z=6;z<=8;z++){
-            chunk.setBlockId(x,y,z,B_MYCELIUM);
-            chunk.setBlockId(x,y+1,z,((x+z)%2==0)?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
-        }
+        chunk.setBlockId(5,y,7,B_MYCELIUM);
+        chunk.setBlockId(5,y+1,7,B_BROWN_MUSHROOM);
+        chunk.setBlockId(9,y,7,B_MYCELIUM);
+        chunk.setBlockId(9,y+1,7,B_RED_MUSHROOM);
 
         // Decorative flower beds, shrubs and an arched village gate.
         for(int[] p:new int[][]{{5,2},{5,4},{9,2},{9,4},{5,10},{5,12},{9,10},{9,12}}){
