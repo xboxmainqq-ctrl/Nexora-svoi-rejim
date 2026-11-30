@@ -183,8 +183,6 @@ public final class NexoraGenerator extends Normal {
         // Covered market booths occupy the middle of each outer side.
         buildVillageStall(chunk,6,1,y,0);
         buildVillageStall(chunk,6,12,y,1);
-        buildVillageStall(chunk,1,6,y,2);
-        buildVillageStall(chunk,12,6,y,3);
 
         // Two enclosed growing plots, with irrigation channels and crop rows.
         buildVillageFarm(chunk,1,6,y);
@@ -272,18 +270,7 @@ public final class NexoraGenerator extends Normal {
             }
         }
 
-        // Two halves of the wooden door are kept in the wall opening.
-        if(facing==0||facing==3){
-            int z=facing==0?z1+3:z1;
-            chunk.setBlockId(doorX,y+1,z,64);
-            chunk.setBlockId(doorX,y+2,z,64);
-        }else{
-            int x=facing==1?x1:x1+3;
-            chunk.setBlockId(x,y+1,doorZ,64);
-            chunk.setBlockId(x,y+2,doorZ,64);
-        }
-
-        // A stepped roof, ridge beam and stone chimney.
+        // The doorway remains open so players can enter without door metadata quirks.\n\n        // A stepped roof, ridge beam and stone chimney.
         for(int x=x1-1;x<=x1+4;x++){
             chunk.setBlockId(x,y+4,z1-1,B_STAIRS);
             chunk.setBlockId(x,y+4,z1+4,B_STAIRS);
