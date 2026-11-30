@@ -277,29 +277,66 @@ public final class NexoraGenerator extends Normal {
             }
         }
 
-        // The doorway remains open so players can enter without door metadata quirks.\n\n        // A stepped roof, ridge beam and stone chimney.
+        // Open doorway avoids legacy door metadata differences between Nukkit forks.
+
+        // Four roof silhouettes: alternating ridge direction and material accents.
+        int roof=(facing==0)?B_PLANKS:(facing==1?B_COBBLESTONE:(facing==2?B_MOSSY_COBBLESTONE:B_LOG));
         for(int x=x1-1;x<=x1+4;x++){
             chunk.setBlockId(x,y+4,z1-1,B_STAIRS);
             chunk.setBlockId(x,y+4,z1+4,B_STAIRS);
         }
         for(int z=z1;z<z1+4;z++){
-            chunk.setBlockId(x1-1,y+4,z,B_STAIRS);
-            chunk.setBlockId(x1+4,y+4,z,B_STAIRS);
+            chunk.setBlockId(x1-1,y+4,z, B_STAIRS);
+            chunk.setBlockId(x1+4,y+4,z, B_STAIRS);
+        }
+        // Raised roof shoulders make the cottages visibly pitched instead of flat.
+        if((facing&1)==0){
+            for(int x=x1;x<x1+4;x++){
+                chunk.setBlockId(x,y+5,z1,roof);
+                chunk.setBlockId(x,y+5,z1+3,roof);
+            }
+            for(int x=x1+1;x<=x1+2;x++)chunk.setBlockId(x,y+6,z1+1,B_SLAB);
+            for(int x=x1+1;x<=x1+2;x++)chunk.setBlockId(x,y+6,z1+2,B_SLAB);
+        }else{
+            for(int z=z1;z<z1+4;z++){
+                chunk.setBlockId(x1,y+5,z,roof);
+                chunk.setBlockId(x1+3,y+5,z,roof);
+            }
+            for(int z=z1+1;z<=z1+2;z++)chunk.setBlockId(x1+1,y+6,z,B_SLAB);
+            for(int z=z1+1;z<=z1+2;z++)chunk.setBlockId(x1+2,y+6,z,B_SLAB);
         }
         for(int x=x1;x<x1+4;x++)for(int z=z1;z<z1+4;z++)
-            chunk.setBlockId(x,y+4,z,(x==x1||x==x1+3||z==z1||z==z1+3)?B_PLANKS:B_SLAB);
-        for(int x=x1+1;x<=x1+2;x++)chunk.setBlockId(x,y+5,z1+1,B_LOG);
+            if(chunk.getBlockId(x,y+4,z)==AIR)chunk.setBlockId(x,y+4,z,roof);
+
+        // Chimney with a dark opening and a small stone cap.
         int chimneyX=x1+3,chimneyZ=z1+1;
         chunk.setBlockId(chimneyX,y+4,chimneyZ,B_STONE_BRICKS);
         chunk.setBlockId(chimneyX,y+5,chimneyZ,B_COBBLESTONE);
+        chunk.setBlockId(chimneyX,y+6,chimneyZ,B_MOSSY_COBBLESTONE);
 
-        // Useful interiors differ slightly between homes.
+        // Interior roles vary: workshop, library, store room and mushroom cottage.
         chunk.setBlockId(x1+1,y+1,z1+1,B_CHEST);
         chunk.setBlockId(x1+2,y+1,z1+1,B_CRAFTING);
         chunk.setBlockId(x1+1,y+1,z1+2,B_FURNACE);
         chunk.setBlockId(x1+2,y+1,z1+2,B_BOOKSHELF);
         chunk.setBlockId(x1+1,y+3,z1+1,B_GLOWSTONE);
-        if((facing&1)==1)chunk.setBlockId(x1+2,y+1,z1+2,B_CHEST);
+        if(facing==1){
+            chunk.setBlockId(x1+1,y+1,z1+2,26); // bed
+            chunk.setBlockId(x1+2,y+1,z1+1,47);
+        }else if(facing==2){
+            chunk.setBlockId(x1+1,y+1,z1+1,47);
+            chunk.setBlockId(x1+2,y+1,z1+2,47);
+            chunk.setBlockId(x1+2,y+2,z1+1,B_TORCH);
+        }else if(facing==3){
+            chunk.setBlockId(x1+1,y+1,z1+2,B_BROWN_MUSHROOM);
+            chunk.setBlockId(x1+2,y+1,z1+2,B_RED_MUSHROOM);
+            chunk.setBlockId(x1+2,y+1,z1+1,26);
+        }
+        // A small table and a colored floor runner add lived-in detail.
+        chunk.setBlockId(x1+1,y+1,z1+1,B_FENCE);
+        chunk.setBlockId(x1+1,y+2,z1+1,B_SLAB);
+        for(int n=0;n<3;n++)chunk.setBlockId(x1+1+n,y,z1+2,35);
+
         // Small entrance step and a pair of flower pots represented by flowers.
         int sx=facing==1?x1-1:(facing==2?x1+4:doorX);
         int sz=facing==0?z1+4:(facing==3?z1-1:doorZ);
