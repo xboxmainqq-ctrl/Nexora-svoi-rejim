@@ -66,7 +66,7 @@ public final class NexoraGenerator extends Normal {
                 if(!t.isCave(wx,y,wz))continue;
                 int id=chunk.getBlockId(x,y,z);
                 if(id==STONE||id==DIRT||id==GRASS||id==B_SAND||id==B_GRAVEL||id==B_CLAY){
-                    chunk.setBlockId(x,y,z,t.isUndergroundLake(wx,y,wz)?STILL_WATER:AIR);
+                    chunk.setBlockId(x,y,z,(t.isUndergroundLake(wx,y,wz)||t.isUndergroundWaterfall(wx,y,wz))?STILL_WATER:AIR);
                 }
             }
         }
