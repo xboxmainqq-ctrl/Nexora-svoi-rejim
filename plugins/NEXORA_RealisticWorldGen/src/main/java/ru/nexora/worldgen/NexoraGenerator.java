@@ -13,7 +13,7 @@ public final class NexoraGenerator extends Normal {
             B_BROWN_MUSHROOM=39,B_RED_MUSHROOM=40,B_GLOWSTONE=89,B_MYCELIUM=110,B_QUARTZ=155,
             B_COBBLESTONE=4,B_PLANKS=5,B_MOSSY_COBBLESTONE=48,B_TORCH=50,B_FENCE=85,
             B_STONE_BRICKS=98,B_RAIL=66,B_LOG=17,B_GLASS=20,B_CHEST=54,
-            B_CRAFTING=58,B_FURNACE=61,B_STAIRS=53,B_LADDER=65;
+            B_CRAFTING=58,B_FURNACE=61,B_STAIRS=53,B_LADDER=65,B_COBWEB=30,B_BOOKSHELF=47,B_IRON_BARS=101;
     private static final int BIOME_OCEAN=0,BIOME_PLAINS=1,BIOME_DESERT=2,BIOME_HILLS=3,
             BIOME_FOREST=4,BIOME_RIVER=7,BIOME_LAKE=10,BIOME_BEACH=16,BIOME_DESERT_HILLS=17,BIOME_DEEP_OCEAN=24;
     private NexoraTerrain terrain;
@@ -140,6 +140,14 @@ public final class NexoraGenerator extends Normal {
         chunk.setBlockId(10,y+4,8,B_TORCH);
         chunk.setBlockId(8,y+4,6,B_TORCH);
         chunk.setBlockId(8,y+4,10,B_TORCH);
+        // A tiny underground mushroom garden and shelves make the settlement feel lived in.
+        for(int x=5;x<=6;x++)for(int z=10;z<=11;z++)chunk.setBlockId(x,y,z,B_MYCELIUM);
+        chunk.setBlockId(5,y+1,10,B_BROWN_MUSHROOM);
+        chunk.setBlockId(6,y+1,11,B_RED_MUSHROOM);
+        chunk.setBlockId(3,y+1,6,B_BOOKSHELF);
+        chunk.setBlockId(12,y+1,6,B_BOOKSHELF);
+        chunk.setBlockId(3,y+1,10,B_FENCE);
+        chunk.setBlockId(12,y+1,10,B_FENCE);
     }
 
     /** A compact buried shrine with pillars, an altar and a lit central chamber. */
@@ -167,6 +175,17 @@ public final class NexoraGenerator extends Normal {
         }
         chunk.setBlockId(8,y+4,5,B_TORCH);
         chunk.setBlockId(8,y+4,10,B_TORCH);
+        // A barred relic alcove and fractured-looking side details.
+        for(int h=1;h<=3;h++){
+            chunk.setBlockId(6,y+h,8,B_IRON_BARS);
+            chunk.setBlockId(10,y+h,8,B_IRON_BARS);
+        }
+        chunk.setBlockId(5,y+1,8,B_MOSSY_COBBLESTONE);
+        chunk.setBlockId(11,y+1,8,B_MOSSY_COBBLESTONE);
+        chunk.setBlockId(5,y+2,8,B_QUARTZ);
+        chunk.setBlockId(11,y+2,8,B_QUARTZ);
+        chunk.setBlockId(6,y+4,6,B_COBWEB);
+        chunk.setBlockId(10,y+4,10,B_COBWEB);
     }
 
     /** A short abandoned mine with timber frames and a central rail line. */
@@ -195,6 +214,12 @@ public final class NexoraGenerator extends Normal {
             }
         }
         for(int x=5;x<=6;x++)for(int z=7;z<=8;z++)chunk.setBlockId(x,y+1,z,B_GRAVEL);
+        // Cobwebs and a broken support frame sell the abandoned look.
+        chunk.setBlockId(5,y+3,6,B_COBWEB);
+        chunk.setBlockId(10,y+3,9,B_COBWEB);
+        chunk.setBlockId(8,y+2,5,B_COBWEB);
+        chunk.setBlockId(7,y+1,9,B_CHEST);
+        chunk.setBlockId(9,y+1,9,B_FURNACE);
         chunk.setBlockId(3,y+2,7,B_TORCH);
         chunk.setBlockId(12,y+2,7,B_TORCH);
     }
