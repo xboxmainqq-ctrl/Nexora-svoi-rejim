@@ -53,6 +53,7 @@ public final class NexoraGenerator extends Normal {
             shapeColumn(chunk,t,x,z,baseX+x,baseZ+z,target,slope,rivers[idx],lakes[idx],lo,hi);
         }
         carveCaves(chunk,t,baseX,baseZ,surfaceHeights,lo);
+        decorateCaves(chunk,baseX,baseZ,surfaceHeights,lo);
     }
 
     private void carveCaves(BaseFullChunk chunk,NexoraTerrain t,int baseX,int baseZ,int[] surfaceHeights,int lo){
@@ -70,6 +71,44 @@ public final class NexoraGenerator extends Normal {
                 }
             }
         }
+    }
+
+    /** Adds sparse, seed-stable stone formations only inside already-open cave air. */
+    private void decorateCaves(BaseFullChunk chunk,int baseX,int baseZ,int[] surfaceHeights,int lo){
+        for(int z=0;z<16;z++)for(int x=0;x<16;x++){
+            int wx=baseX+x,wz=baseZ+z,target=surfaceHeights[z*16+x];
+            double dx=wx-64.0,dz=wz-64.0;
+            if(dx*dx+dz*dz<110.0*110.0)continue;
+            int bottom=Math.max(lo+9,13),top=target-7;
+            for(int y=bottom;y<top;y++){
+                if(chunk.getBlockId(x,y,z)!=AIR)continue;
+                int above=chunk.getBlockId(x,y+1,z),below=chunk.getBlockId(x,y-1,z);
+                long ceilingHash=decorationHash(wx,y,wz,0x51A7L);
+                long floorHash=decorationHash(wx,y,wz,0x7B31L);
+                if(above==STONE&&ceilingHash%1000L<13L){
+                    int length=1+(int)((ceilingHash>>>12)&3L);
+                    for(int n=0;n<length&&y-n>=bottom;n++){
+                        if(chunk.getBlockId(x,y-n,z)!=AIR)break;
+                        chunk.setBlockId(x,y-n,z,STONE);
+                    }
+                }else if(below==STONE&&floorHash%1000L<10L
+                        &&chunk.getBlockId(x,y-2,z)!=STONE){
+                    int length=1+(int)((floorHash>>>12)&2L);
+                    for(int n=0;n<length&&y+n<top;n++){
+                        if(chunk.getBlockId(x,y+n,z)!=AIR)break;
+                        chunk.setBlockId(x,y+n,z,STONE);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Coordinate hash keeps cave decorations identical across chunk borders and reloads. */
+    private static long decorationHash(int x,int y,int z,long salt){
+        long h=salt+x*0x9E3779B97F4A7C15L+y*0xC2B2AE3D27D4EB4FL+z*0x165667B19E3779F9L;
+        h=(h^(h>>>30))*0xBF58476D1CE4E5B9L;
+        h=(h^(h>>>27))*0x94D049BB133111EBL;
+        return h^(h>>>31);
     }
 
     private void shapeColumn(BaseFullChunk chunk,NexoraTerrain t,int x,int z,int wx,int wz,
