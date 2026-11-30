@@ -53,7 +53,7 @@ public final class StructureLootListener implements Listener {
         if (type == 1) {
             // Four cottage caches and four market-stall supply chests.
             return (x == 2 || x == 10) && (z == 2 || z == 10)
-                    || (x == 12 && (z == 2 || z == 10))
+                    || (x == 12 && (z == 3 || z == 11))
                     || (x == 7 && (z == 3 || z == 11))
                     || ((x == 3 || x == 11) && z == 7);
         }
