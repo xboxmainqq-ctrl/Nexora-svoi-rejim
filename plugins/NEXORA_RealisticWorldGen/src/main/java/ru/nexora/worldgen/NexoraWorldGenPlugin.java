@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 public final class NexoraWorldGenPlugin extends PluginBase {
@@ -154,7 +155,9 @@ public final class NexoraWorldGenPlugin extends PluginBase {
 
                 // Nukkit refuses to unload a level while players are still inside it.
                 // Move everyone to the default world's safe spawn before unloading.
-                for (Player player : loaded.getPlayers().values()) {
+                // Teleporting removes a player from the source level's player map.
+                // Iterate over a snapshot to avoid ConcurrentModificationException.
+                for (Player player : new ArrayList<>(loaded.getPlayers().values())) {
                     if (!player.teleport(defaultLevel.getSafeSpawn())) {
                         sender.sendMessage("§cCould not move all players out of the world. Nothing was deleted.");
                         return;
