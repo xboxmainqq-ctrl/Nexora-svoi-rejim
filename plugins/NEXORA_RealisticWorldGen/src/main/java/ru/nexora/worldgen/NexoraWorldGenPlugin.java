@@ -4,6 +4,7 @@ import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.level.Level;
+import cn.nukkit.level.Position;
 import cn.nukkit.level.generator.Generator;
 import cn.nukkit.plugin.PluginBase;
 
@@ -22,6 +23,7 @@ public final class NexoraWorldGenPlugin extends PluginBase {
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(new StructureLootListener(), this);
+        registerLocateCommand();
         if (!Generator.addGenerator(NexoraGenerator.class, "nexora", Generator.TYPE_INFINITE)) {
             getLogger().warning("Generator name 'nexora' is already registered; keeping the existing registration.");
         }
@@ -123,6 +125,69 @@ public final class NexoraWorldGenPlugin extends PluginBase {
         });
         getLogger().info("NEXORA Realistic WorldGen enabled. Generator: nexora");
     }
+
+    private void registerLocateCommand() {
+        cn.nukkit.command.CommandMap map = getServer().getCommandMap();
+        Command previous = map.getCommand("locate");
+        if (previous != null) map.unregister(previous);
+        map.register("nexora", new Command("locate", "Locate NEXORA underground structures", "/locate <village|shrine|mine> or /locate tp <type>") {
+            { setPermission("nexora.worldgen.locate"); }
+            @Override public boolean execute(CommandSender sender, String label, String[] args) {
+                boolean tp = args.length > 0 && args[0].equalsIgnoreCase("tp");
+                int at = tp ? 1 : 0;
+                if (args.length <= at) {
+                    if (previous != null) return previous.execute(sender, label, args);
+                    sender.sendMessage("§eUsage: /locate <village|shrine|mine> or /locate tp <type>"); return true;
+                }
+                int type = parseStructureType(args[at]);
+                if (type == 0) { if (previous != null) return previous.execute(sender, label, args); sender.sendMessage("§cUnknown structure. Use village, shrine or mine."); return true; }
+                if (!(sender instanceof Player player)) { sender.sendMessage("§cThis command can only be used in-game."); return true; }
+                LocatedStructure found = findStructure(player.getLevel(), player.getFloorX() >> 4, player.getFloorZ() >> 4, type);
+                if (found == null) { sender.sendMessage("§cNo matching NEXORA structure found within 64 chunks."); return true; }
+                int x = (found.chunkX << 4) + 8, z = (found.chunkZ << 4) + 8;
+                String name = structureName(type);
+                if (tp) { player.teleport(new Position(x + 0.5, found.y + 7, z + 0.5, player.getLevel())); sender.sendMessage("§aTeleported to §f" + name + " §aat §f" + x + " " + (found.y + 7) + " " + z); }
+                else { sender.sendMessage("§6" + name + "§e: §f" + x + " " + found.y + " " + z); sender.sendMessage("§7Teleport: §f/locate tp " + args[at]); }
+                return true;
+            }
+        });
+    }
+    private static int parseStructureType(String s) {
+        if (s.equalsIgnoreCase("village") || s.equalsIgnoreCase("underground_village") || s.equalsIgnoreCase("nexora_village")) return 1;
+        if (s.equalsIgnoreCase("shrine") || s.equalsIgnoreCase("ancient_shrine") || s.equalsIgnoreCase("nexora_shrine")) return 2;
+        if (s.equalsIgnoreCase("mine") || s.equalsIgnoreCase("abandoned_mine") || s.equalsIgnoreCase("nexora_mine")) return 3;
+        return 0;
+    }
+    private static String structureName(int t) { return t == 1 ? "Underground Village" : t == 2 ? "Ancient Shrine" : "Abandoned Mine"; }
+    private static LocatedStructure findStructure(Level level, int ox, int oz, int wanted) {
+        long seed = level.getSeed();
+        for (int radius = 0; radius <= 64; radius++) {
+            LocatedStructure best = null; long bestDistance = Long.MAX_VALUE;
+            for (int dz = -radius; dz <= radius; dz++) for (int dx = -radius; dx <= radius; dx++) {
+                if (radius > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                int cx = ox + dx, cz = oz + dz; long hash = structureHash(cx, cz, seed);
+                int roll = (int)((hash & Long.MAX_VALUE) % 240L); int type = roll == 0 ? 1 : (roll <= 2 ? 2 : (roll <= 7 ? 3 : 0));
+                if (type != wanted) continue;
+                int y = 22 + (int)((hash >>> 9) & 15L); long dist = (long)dx * dx + (long)dz * dz;
+                if (dist >= bestDistance) continue;
+                cn.nukkit.level.format.generic.BaseFullChunk chunk = level.getChunk(cx, cz, true);
+                if (chunk == null || !hasMarker(chunk, type, y)) continue;
+                best = new LocatedStructure(cx, cz, y); bestDistance = dist;
+            }
+            if (best != null) return best;
+        }
+        return null;
+    }
+    private static boolean hasMarker(cn.nukkit.level.format.generic.BaseFullChunk c, int t, int y) {
+        if (t == 1) return c.getBlockId(8,y+5,8)==89 && c.getBlockId(8,y+1,8)==9;
+        if (t == 2) return c.getBlockId(8,y+3,8)==155 && c.getBlockId(8,y+2,8)==89;
+        return c.getBlockId(8,y+1,8)==66 && c.getBlockId(7,y+1,9)==54;
+    }
+    private static long structureHash(int x, int z, long seed) {
+        long h = seed ^ 0x6A09E667F3BCC909L; h += x * 0x9E3779B97F4A7C15L + z * 0x165667B19E3779F9L;
+        h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L; h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL; return h ^ (h >>> 31);
+    }
+    private static final class LocatedStructure { final int chunkX, chunkZ, y; LocatedStructure(int x,int z,int y) { this.chunkX=x; this.chunkZ=z; this.y=y; } }
 
     private void deleteWorld(CommandSender sender, String worldName) {
         Level defaultLevel = getServer().getDefaultLevel();
