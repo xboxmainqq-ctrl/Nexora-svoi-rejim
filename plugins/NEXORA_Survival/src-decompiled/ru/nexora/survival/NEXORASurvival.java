@@ -135,6 +135,10 @@ extends PluginBase {
         return this.social;
     }
 
+    KitModule kits() {
+        return this.kits;
+    }
+
     RankBridge rankBridge() {
         return this.rankBridge;
     }
