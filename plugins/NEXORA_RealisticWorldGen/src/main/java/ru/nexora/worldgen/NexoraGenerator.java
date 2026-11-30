@@ -139,16 +139,12 @@ public final class NexoraGenerator extends Normal {
         buildVillageHouse(chunk,2,9,y,3);
         buildVillageHouse(chunk,9,9,y,4);
 
-        // Four paved lanes form a cross and connect the front doors to the fountain.
+        // Short paved approaches through the three-block gaps between cottages.
         for(int n=0;n<3;n++){
-            for(int x=6;x<=9;x++){
-                chunk.setBlockId(x,y,5+n,B_COBBLESTONE);
-                chunk.setBlockId(x,y,8+n,B_COBBLESTONE);
-            }
-            for(int z=6;z<=9;z++){
-                chunk.setBlockId(5+n,y,z,B_COBBLESTONE);
-                chunk.setBlockId(8+n,y,z,B_COBBLESTONE);
-            }
+            chunk.setBlockId(6+n,y,7,B_COBBLESTONE);
+            chunk.setBlockId(6+n,y,8,B_COBBLESTONE);
+            chunk.setBlockId(7,y,6+n,B_COBBLESTONE);
+            chunk.setBlockId(8,y,6+n,B_COBBLESTONE);
         }
         // Decorative central fountain with a raised rim and a water basin.
         for(int x=7;x<=8;x++)for(int z=7;z<=8;z++){
@@ -166,20 +162,15 @@ public final class NexoraGenerator extends Normal {
         chunk.setBlockId(7,y+3,7,B_GLOWSTONE);
         chunk.setBlockId(8,y+3,8,B_GLOWSTONE);
 
-        // Two small cultivated beds and a mushroom corner.
-        for(int x=5;x<=6;x++)for(int z=10;z<=11;z++){
-            chunk.setBlockId(x,y,z,B_FARMLAND);
-            chunk.setBlockId(x,y+1,z,B_WHEAT);
+        // A flower-and-mushroom garden fits in the northern gap between the cottages.
+        for(int x=6;x<=7;x++)for(int z=3;z<=4;z++){
+            chunk.setBlockId(x,y,z,B_MYCELIUM);
+            chunk.setBlockId(x,y+1,z,((x+z)%2==0)?37:38);
         }
-        chunk.setBlockId(4,y,10,B_MYCELIUM);
-        chunk.setBlockId(4,y+1,10,B_BROWN_MUSHROOM);
-        chunk.setBlockId(4,y,11,B_MYCELIUM);
-        chunk.setBlockId(4,y+1,11,B_RED_MUSHROOM);
-        chunk.setBlockId(11,y,6,B_MYCELIUM);
-        chunk.setBlockId(11,y+1,6,B_BROWN_MUSHROOM);
-        chunk.setBlockId(12,y,6,B_MYCELIUM);
-        chunk.setBlockId(12,y+1,6,B_RED_MUSHROOM);
-
+        chunk.setBlockId(8,y,3,B_MYCELIUM);
+        chunk.setBlockId(8,y+1,3,B_BROWN_MUSHROOM);
+        chunk.setBlockId(8,y,4,B_MYCELIUM);
+        chunk.setBlockId(8,y+1,4,B_RED_MUSHROOM);
         // Street lamps, flower planters and leafy corner accents.
         for(int[] p:new int[][]{{6,4},{9,4},{6,11},{9,11}}){
             chunk.setBlockId(p[0],y+1,p[1],B_FENCE);
@@ -235,7 +226,7 @@ public final class NexoraGenerator extends Normal {
 
         // Door porch and warm interior lighting.
         chunk.setBlockId(doorX,y,doorZ, B_COBBLESTONE);
-        chunk.setBlockId(doorX,y+1,doorZ, B_AIR);
+        chunk.setBlockId(doorX,y+1,doorZ, AIR);
         chunk.setBlockId(doorX-1,y+1,doorZ, B_FENCE);
         chunk.setBlockId(doorX+1,y+1,doorZ, B_FENCE);
         chunk.setBlockId(doorX,y+2,doorZ, B_GLOWSTONE);
