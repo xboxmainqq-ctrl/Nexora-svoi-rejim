@@ -83,22 +83,11 @@ public final class NexoraGenerator extends Normal {
             if(biome==BIOME_DESERT||biome==BIOME_BEACH||climate>0.40||y>=t.snowLine(baseX+x,baseZ+z))continue;
             long h=decorationHash(baseX+x,y,baseZ+z,seed^0x464C4F5745525353L);
             int roll=(int)((h&Long.MAX_VALUE)%100L);
-            if(roll<15){
+            if(roll<2){
                 int flower=(h&0x100L)==0?37:38;
                 chunk.setBlockId(x,y+1,z,flower);
-                // A few nearby flowers turn isolated specks into natural-looking patches.
-                if((h&0x700L)==0x300L){
-                    int[][] offsets={{1,0},{-1,0},{0,1},{0,-1}};
-                    for(int[] offset:offsets){
-                        int px=x+offset[0],pz=z+offset[1];
-                        if(px<1||px>14||pz<1||pz>14)continue;
-                        int py=surfaceHeights[pz*16+px];
-                        if(chunk.getBlockId(px,py,pz)==GRASS&&chunk.getBlockId(px,py+1,pz)==AIR
-                                &&Math.abs(py-y)<=1)
-                            chunk.setBlockId(px,py+1,pz,flower);
-                    }
-                }
-            }else if(biome==BIOME_FOREST&&roll<25){
+            }
+            if(biome==BIOME_FOREST&&roll>=2&&roll<12){
                 int mushroom=(h&0x200L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM;
                 chunk.setBlockId(x,y+1,z,mushroom);
                 // A minority of forest mushrooms grow in tiny, irregular groups.
@@ -118,30 +107,30 @@ public final class NexoraGenerator extends Normal {
             }
         }
 
-        // Meadow and woodland flower patches: clustered blooms look more natural
-        // than a uniform scatter and are kept off steep, wet and snowy ground.
+        // Small, occasional flower groups, similar to vanilla surface decoration.
+        // Only one compact patch is attempted per chunk; most grass remains clear.
         long bloomHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x424C4F4F4D504154L);
-        for(int patch=0;patch<3;patch++){
-            long ph=decorationHash(baseX+patch*43,2,baseZ-patch*31,bloomHash);
-            int cx=2+(int)((ph>>>7)&0x7fffffffL)%12;
-            int cz=2+(int)((ph>>>23)&0x7fffffffL)%12;
+        if((bloomHash&3L)==0L){
+            int cx=2+(int)((bloomHash>>>7)&0x7fffffffL)%12;
+            int cz=2+(int)((bloomHash>>>23)&0x7fffffffL)%12;
             int centerY=surfaceHeights[cz*16+cx];
             int centerBiome=chunk.getBiomeId(cx,cz);
-            if((centerBiome!=BIOME_FOREST&&centerBiome!=BIOME_PLAINS)
-                    ||chunk.getBlockId(cx,centerY,cz)!=GRASS)continue;
-            for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){
-                if(dx*dx+dz*dz>8||((ph+dx*13L+dz*19L)&3L)==0L)continue;
-                int px=cx+dx,pz=cz+dz;
-                if(px<1||px>14||pz<1||pz>14)continue;
-                int py=surfaceHeights[pz*16+px];
-                int pb=chunk.getBiomeId(px,pz);
-                if((pb!=BIOME_FOREST&&pb!=BIOME_PLAINS)||Math.abs(py-centerY)>1
-                        ||chunk.getBlockId(px,py,pz)!=GRASS||chunk.getBlockId(px,py+1,pz)!=AIR
-                        ||py+1>=hi||py>=t.snowLine(baseX+px,baseZ+pz)
-                        ||t.climate(baseX+px,baseZ+pz)>0.38)continue;
-                long flowerHash=decorationHash(baseX+px,py,baseZ+pz,ph^0x57494C44464C4FL);
-                if((flowerHash&3L)==0L)continue;
-                chunk.setBlockId(px,py+1,pz,(flowerHash&0x100L)==0?37:38);
+            if((centerBiome==BIOME_FOREST||centerBiome==BIOME_PLAINS)
+                    &&chunk.getBlockId(cx,centerY,cz)==GRASS){
+                for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){
+                    if(dx==0&&dz==0)continue;
+                    int px=cx+dx,pz=cz+dz;
+                    if(px<1||px>14||pz<1||pz>14)continue;
+                    int py=surfaceHeights[pz*16+px];
+                    int pb=chunk.getBiomeId(px,pz);
+                    if((pb!=BIOME_FOREST&&pb!=BIOME_PLAINS)||Math.abs(py-centerY)>1
+                            ||chunk.getBlockId(px,py,pz)!=GRASS||chunk.getBlockId(px,py+1,pz)!=AIR
+                            ||py+1>=hi||py>=t.snowLine(baseX+px,baseZ+pz)
+                            ||t.climate(baseX+px,baseZ+pz)>0.38)continue;
+                    long flowerHash=decorationHash(baseX+px,py,baseZ+pz,bloomHash);
+                    if((flowerHash&3L)==0L)
+                        chunk.setBlockId(px,py+1,pz,(flowerHash&0x100L)==0?37:38);
+                }
             }
         }
 
@@ -172,10 +161,6 @@ public final class NexoraGenerator extends Normal {
             int shrubRoll=(int)((edgeHash&Long.MAX_VALUE)%100L);
             int shrubChance=riverBank?(biome==BIOME_FOREST?25:13):(biome==BIOME_FOREST?15:7);
             if(shrubRoll<shrubChance)placeSurfaceBush(chunk,x,y+1,z,edgeHash,hi);
-            int flowerRoll=(int)(((edgeHash>>>17)&0x7fffffffL)%100L);
-            int flowerChance=riverBank?22:16;
-            if(flowerRoll<flowerChance&&chunk.getBlockId(x,y+1,z)==AIR)
-                chunk.setBlockId(x,y+1,z,(edgeHash&0x400L)==0?37:38);
         }
 
         // Low leaf shrubs break up empty forest floors without replacing trees.
