@@ -77,7 +77,8 @@ public final class NexoraMenus extends PluginBase implements Listener {
             player.removeWindow(menu);
             getServer().getScheduler().scheduleDelayedTask(this, () -> {
                 if (!player.isOnline()) return;
-                if ("__close".equals(entry.command())) return;\n                if (entry.page() != null) {
+                if ("__close".equals(entry.command())) return;
+                if (entry.page() != null) {
                     openMenu(player, entry.page());
                 } else if (entry.command() != null && !entry.command().isBlank()) {
                     getServer().dispatchCommand(player, entry.command());
