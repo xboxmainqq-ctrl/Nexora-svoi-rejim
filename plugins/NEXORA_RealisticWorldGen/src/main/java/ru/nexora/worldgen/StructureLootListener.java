@@ -55,7 +55,8 @@ public final class StructureLootListener implements Listener {
         if (type == 2) {
             return (x == 5 || x == 10) && z == 8;
         }
-        return (x == 7 && z == 9) || (x == 4 && (z == 6 || z == 9))\n                || ((x == 6 || x == 10) && (z == 6 || z == 9));
+        return (x == 7 && z == 9) || (x == 4 && (z == 6 || z == 9))
+                || ((x == 6 || x == 10) && (z == 6 || z == 9));
     }
 
     private static int structureType(long seed, int chunkX, int chunkZ) {
