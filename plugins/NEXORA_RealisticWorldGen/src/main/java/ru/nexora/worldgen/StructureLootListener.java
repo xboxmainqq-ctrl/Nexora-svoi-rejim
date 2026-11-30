@@ -20,6 +20,7 @@ public final class StructureLootListener implements Listener {
 
     @EventHandler
     public void onChestOpen(PlayerInteractEvent event) {
+        if (event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
         if (event.getBlock() == null || event.getBlock().getId() != 54) return;
         Level level = event.getPlayer().getLevel();
         int x = event.getBlock().getFloorX();
