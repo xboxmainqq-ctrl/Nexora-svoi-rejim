@@ -165,7 +165,7 @@ public final class NexoraGenerator extends Normal {
         int type=(int)((hash>>>18)&3L);
         if(type==3)type=1;
         int trunk=type==0?4+(int)((hash>>>12)&1L)
-                :(type==1?6+(int)((hash>>>12)&1L:5+(int)((hash>>>12)&1L);
+                :(type==1?6+(int)((hash>>>12)&1L):5+(int)((hash>>>12)&1L));
         if(baseY+trunk+4>=hi)return;
         for(int n=0;n<trunk;n++)if(chunk.getBlockId(x,baseY+n,z)!=AIR)return;
         for(int n=0;n<trunk;n++)chunk.setBlockId(x,baseY+n,z,B_LOG);
@@ -208,7 +208,7 @@ public final class NexoraGenerator extends Normal {
     }
 
     private void placeLeafIfAir(BaseFullChunk chunk,int x,int y,int z,int hi){
-        if(x<1||x>14||z<1||z>14||y<0||y>=hi)return;
+        if(x<1||x>14||z<1||z>14||y< -64||y>=hi)return;
         if(chunk.getBlockId(x,y,z)==AIR)chunk.setBlockId(x,y,z,18);
     }
 
