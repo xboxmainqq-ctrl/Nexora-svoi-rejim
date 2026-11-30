@@ -34,12 +34,12 @@ public final class NexoraTerrain {
     }
 
     private final long sCont,sEros,sRange,sRidge,sValley,sRiver,sWarpA,sWarpB,sHill,sFine,sSeabed,sPatch,sSnow,sLake;
-    private final long sCaveA,sCaveB,sCaveRoom,sCaveLake;
+    private final long sCaveA,sCaveB,sCaveRoom,sCaveLake,sCaveGrand,sCaveFall;
     public NexoraTerrain(long seed) {
         sCont=mix(seed,1);sEros=mix(seed,2);sRange=mix(seed,3);sRidge=mix(seed,4);
         sValley=mix(seed,5);sRiver=mix(seed,6);sWarpA=mix(seed,7);sWarpB=mix(seed,8);
         sHill=mix(seed,9);sFine=mix(seed,10);sSeabed=mix(seed,11);sPatch=mix(seed,12);sSnow=mix(seed,13);sLake=mix(seed,14);
-        sCaveA=mix(seed,15);sCaveB=mix(seed,16);sCaveRoom=mix(seed,17);sCaveLake=mix(seed,18);
+        sCaveA=mix(seed,15);sCaveB=mix(seed,16);sCaveRoom=mix(seed,17);sCaveLake=mix(seed,18);sCaveGrand=mix(seed,19);sCaveFall=mix(seed,20);
     }
 
     public void sample(int x,int z,double[] out) {
@@ -89,7 +89,10 @@ public final class NexoraTerrain {
         double room=noise3D(x*0.012,y*0.016,z*0.012,sCaveRoom);
         double roomDetail=noise3D(x*0.026+113.0,y*0.031+47.0,z*0.026-29.0,sCaveB);
         boolean chamber=room>0.48&&roomDetail>-0.28;
-        return tunnel||chamber;
+        double grand=noise3D(x*0.0075,y*0.010,z*0.0075,sCaveGrand);
+        double grandDetail=noise3D(x*0.015+71.0,y*0.020-33.0,z*0.015-51.0,sCaveB);
+        boolean grandChamber=grand>0.56&&grandDetail>-0.20;
+        return tunnel||chamber||grandChamber;
     }
 
     /** True inside deterministic water pockets in large underground chambers. */
@@ -99,6 +102,17 @@ public final class NexoraTerrain {
         double roomDetail=noise3D(x*0.026+113.0,y*0.031+47.0,z*0.026-29.0,sCaveB);
         double basin=noise3D(x*0.010+61.0,y*0.014-23.0,z*0.010+17.0,sCaveLake);
         return room>0.48&&roomDetail>-0.28&&basin>-0.18;
+    }
+
+    /** Narrow vertical water columns in selected large chambers, forming underground falls. */
+    public boolean isUndergroundWaterfall(int x,int y,int z) {
+        if(y<18||y>54)return false;
+        double grand=noise3D(x*0.0075,y*0.010,z*0.0075,sCaveGrand);
+        double detail=noise3D(x*0.015+71.0,y*0.020-33.0,z*0.015-51.0,sCaveB);
+        if(grand<=0.56||detail<=-0.20)return false;
+        double column=noise(x*0.045+13.0,z*0.045-29.0,sCaveFall);
+        double branch=noise(x*0.045-47.0,z*0.045+61.0,sCaveFall^0x5DEECE66DL);
+        return column>0.78&&branch>0.05;
     }
 
     public double snowLine(int x,int z){return 172.0+22.0*fbm(x/170.0,z/170.0,sSnow,3);}
