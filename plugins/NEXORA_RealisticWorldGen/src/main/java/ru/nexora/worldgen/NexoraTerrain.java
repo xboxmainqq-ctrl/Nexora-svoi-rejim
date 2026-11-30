@@ -125,9 +125,9 @@ public final class NexoraTerrain {
      */
     public int undergroundBiome(int x,int y,int z) {
         if(y<14||y>58)return 0;
-        double grand=noise3D(x*0.0075,y*0.010,z*0.0075,sCaveGrand);
-        if(grand>0.56)return 3;
+        // One extra 3D noise sample per decorated cave block; keep this pass lightweight.
         double region=noise3D(x*0.0085+29.0,y*0.012+11.0,z*0.0085-43.0,sCaveBiome);
+        if(region>0.72)return 3;
         if(region>0.28)return 1;
         if(region<-0.30)return 2;
         return 0;
