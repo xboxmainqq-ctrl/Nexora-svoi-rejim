@@ -98,8 +98,24 @@ public final class NexoraGenerator extends Normal {
                             chunk.setBlockId(px,py+1,pz,flower);
                     }
                 }
-            }else if(biome==BIOME_FOREST&&roll<21)
-                chunk.setBlockId(x,y+1,z,(h&0x200L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
+            }else if(biome==BIOME_FOREST&&roll<25){
+                int mushroom=(h&0x200L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM;
+                chunk.setBlockId(x,y+1,z,mushroom);
+                // A minority of forest mushrooms grow in tiny, irregular groups.
+                if(((h>>>13)&3L)==0L){
+                    int[][] offsets={{1,0},{-1,0},{0,1},{0,-1}};
+                    int[] offset=offsets[(int)((h>>>21)&3L)];
+                    int mx=x+offset[0],mz=z+offset[1];
+                    if(mx>=1&&mx<=14&&mz>=1&&mz<=14){
+                        int my=surfaceHeights[mz*16+mx];
+                        if(chunk.getBiomeId(mx,mz)==BIOME_FOREST
+                                &&chunk.getBlockId(mx,my,mz)==GRASS
+                                &&chunk.getBlockId(mx,my+1,mz)==AIR
+                                &&Math.abs(my-y)<=1)
+                            chunk.setBlockId(mx,my+1,mz,mushroom);
+                    }
+                }
+            }
         }
 
         // Meadow and woodland flower patches: clustered blooms look more natural
@@ -164,7 +180,7 @@ public final class NexoraGenerator extends Normal {
 
         // Low leaf shrubs break up empty forest floors without replacing trees.
         long shrubHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x53485255425F4E58L);
-        int shrubs=2+(int)((shrubHash>>>7)&1L);
+        int shrubs=3+(int)((shrubHash>>>7)&1L);
         for(int n=0;n<shrubs;n++){
             long h=decorationHash(baseX+n*29,1,baseZ-n*41,seed^0x425553485F4E4558L);
             int x=2+(int)((h>>>9)&0x7fffffffL)%12;
@@ -174,7 +190,7 @@ public final class NexoraGenerator extends Normal {
             double climate=t.climate(baseX+x,baseZ+z);
             if((biome!=BIOME_FOREST&&biome!=BIOME_PLAINS)||climate>0.34
                     ||y>=t.snowLine(baseX+x,baseZ+z))continue;
-            if((h&Long.MAX_VALUE)%100L>=(biome==BIOME_FOREST?88:36))continue;
+            if((h&Long.MAX_VALUE)%100L>=(biome==BIOME_FOREST?91:36))continue;
             placeSurfaceBush(chunk,x,y+1,z,h,hi);
         }
 
