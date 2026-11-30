@@ -79,25 +79,26 @@ public final class NexoraGenerator extends Normal {
             int wx=baseX+x,wz=baseZ+z,target=surfaceHeights[z*16+x];
             double dx=wx-64.0,dz=wz-64.0;
             if(dx*dx+dz*dz<110.0*110.0)continue;
-            int bottom=Math.max(lo+9,13),top=target-7;
+            int bottom=Math.max(lo+9,13),top=target-7,floorFormationUntil=bottom-1;
             for(int y=bottom;y<top;y++){
                 if(chunk.getBlockId(x,y,z)!=AIR)continue;
                 int above=chunk.getBlockId(x,y+1,z),below=chunk.getBlockId(x,y-1,z);
                 long ceilingHash=decorationHash(wx,y,wz,0x51A7L);
                 long floorHash=decorationHash(wx,y,wz,0x7B31L);
-                if(above==STONE&&ceilingHash%1000L<13L){
+                if(above==STONE&&(ceilingHash&Long.MAX_VALUE)%1000L<13L){
                     int length=1+(int)((ceilingHash>>>12)&3L);
                     for(int n=0;n<length&&y-n>=bottom;n++){
                         if(chunk.getBlockId(x,y-n,z)!=AIR)break;
                         chunk.setBlockId(x,y-n,z,STONE);
                     }
-                }else if(below==STONE&&floorHash%1000L<10L
-                        &&chunk.getBlockId(x,y-2,z)!=STONE){
+                }else if(below==STONE&&y>floorFormationUntil
+                        &&(floorHash&Long.MAX_VALUE)%1000L<10L){
                     int length=1+(int)((floorHash>>>12)&2L);
                     for(int n=0;n<length&&y+n<top;n++){
                         if(chunk.getBlockId(x,y+n,z)!=AIR)break;
                         chunk.setBlockId(x,y+n,z,STONE);
                     }
+                    floorFormationUntil=y+length-1;
                 }
             }
         }
