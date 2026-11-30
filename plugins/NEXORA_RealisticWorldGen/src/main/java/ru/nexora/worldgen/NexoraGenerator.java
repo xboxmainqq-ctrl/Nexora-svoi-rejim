@@ -252,6 +252,20 @@ public final class NexoraGenerator extends Normal {
             chunk.setBlockId(p[0],y+1,p[1],B_GLOWSTONE);
         }
 
+        // Cave-edge buttresses frame the settlement without taking space from homes,
+        // farms, market stalls or the southern entrance.
+        int[][] supports={{0,5},{0,10},{15,5},{15,10},{5,0},{10,0},{5,15},{10,15}};
+        for(int[] p:supports){
+            int sx=p[0],sz=p[1];
+            chunk.setBlockId(sx,y,sz,B_MOSSY_COBBLESTONE);
+            chunk.setBlockId(sx,y+1,sz,B_COBBLESTONE);
+            chunk.setBlockId(sx,y+2,sz,B_MOSSY_COBBLESTONE);
+            chunk.setBlockId(sx,y+3,sz,B_GLOWSTONE);
+            chunk.setBlockId(sx,y+4,sz,B_STONE_BRICKS);
+            // A short ceiling collar makes each support feel anchored into the cavern.
+            chunk.setBlockId(sx,y+5,sz,B_MOSSY_COBBLESTONE);
+        }
+
         // A clearly marked arched gateway at the south side of the settlement.
         for(int x=6;x<=9;x++){
             chunk.setBlockId(x,y+4,14,B_STONE_BRICKS);
