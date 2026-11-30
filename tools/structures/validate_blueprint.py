@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 MAX_DIMENSION = 16
-MAX_BLOCKS = 250_000
+MAX_BLOCKS = 4096
 
 
 def validate(path):
