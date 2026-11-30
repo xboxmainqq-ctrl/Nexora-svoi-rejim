@@ -209,7 +209,7 @@ public final class NexoraGenerator extends Normal {
 
         // Several deterministic tree candidates per chunk; forest biomes are denser.
         long chunkHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x545245455F43414EL);
-        int candidates=3+(int)((chunkHash>>>5)&1L);
+        int candidates=4+(int)((chunkHash>>>5)&1L);
         for(int n=0;n<candidates;n++){
             long h=decorationHash(baseX+n*37,0,baseZ-n*53,seed^0x4152424F525F4E58L);
             int x=2+(int)((h>>>8)&0x7fffffffL)%12;
@@ -283,7 +283,6 @@ public final class NexoraGenerator extends Normal {
         // Three silhouettes: broad oak-like crowns, tall narrow crowns and
         // layered conifers. Shape is selected per tree for a less repetitive forest.
         int type=(int)((hash>>>18)&3L);
-        if(type==3)type=1;
         int trunk=type==0?4+(int)((hash>>>12)&1L)
                 :(type==1?6+(int)((hash>>>12)&1L):5+(int)((hash>>>12)&1L));
         if(baseY+trunk+4>=hi)return;
@@ -313,7 +312,7 @@ public final class NexoraGenerator extends Normal {
                     placeLeafIfAir(chunk,x+dx,crownY+layer,z+dz,hi);
                 }
             }
-        }else{
+        }else if(type==2){
             // Tiered conifer profile: broad lower boughs taper toward the top.
             for(int layer=-4;layer<=2;layer++){
                 int radius=layer<=-3?2:(layer<=0?1:0);
@@ -324,6 +323,18 @@ public final class NexoraGenerator extends Normal {
                     placeLeafIfAir(chunk,x+dx,crownY+layer,z+dz,hi);
                 }
             }
+        }else{
+            // Occasional mature broadleaf: a larger, layered crown creates
+            // overlapping woodland canopies without making every tree identical.
+            for(int layer=-2;layer<=2;layer++){
+                int radius=layer==2?1:(layer== -2?2:3);
+                for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
+                    if(Math.abs(dx)==radius&&Math.abs(dz)==radius
+                            &&((hash+dx*19L+dz*23L+layer)&3L)!=0L)continue;
+                    placeLeafIfAir(chunk,x+dx,crownY+layer,z+dz,hi);
+                }
+            }
+            placeLeafIfAir(chunk,x,crownY+3,z,hi);
         }
     }
 
