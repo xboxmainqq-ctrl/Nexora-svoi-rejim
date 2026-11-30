@@ -165,8 +165,8 @@ public final class NexoraWorldGenPlugin extends PluginBase {
                 String name = structureName(type);
                 if (tp) {
                     // Place the player inside the chamber, not above its solid stone roof.
-                    int localX = type == 1 ? 6 : (type == 2 ? 6 : 7);
-                    int localZ = type == 1 ? 8 : 7;
+                    int localX = type == 1 ? 5 : (type == 2 ? 6 : 7);
+                    int localZ = type == 1 ? 7 : 7;
                     double tx = (found.chunkX << 4) + localX + 0.5;
                     double tz = (found.chunkZ << 4) + localZ + 0.5;
                     double ty = found.y + (type == 1 ? 2.0 : 1.0);
