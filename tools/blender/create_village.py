@@ -18,7 +18,7 @@ COBBLE, MOSS, GLOW, FENCE, STAIRS, SLAB = 4, 48, 89, 85, 53, 44
 CHEST, CRAFTING, FURNACE, BOOKSHELF = 54, 58, 61, 47
 FLOWER_RED, FLOWER_YELLOW, LEAVES = 38, 37, 18
 PALETTE = {
-    "air": AIR, "stone": STONE, "cobblestone": COBBLE, "planks": PLANKS,
+    "air": AIR, "stone": STONE, "still_water": 9, "cobblestone": COBBLE, "planks": PLANKS,
     "log": LOG, "glass": GLASS, "mossy_cobblestone": MOSS, "glowstone": GLOW,
     "fence": FENCE, "stairs": STAIRS, "slab": SLAB, "chest": CHEST,
     "crafting_table": CRAFTING, "furnace": FURNACE, "bookshelf": BOOKSHELF,
