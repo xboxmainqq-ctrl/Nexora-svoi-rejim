@@ -21,4 +21,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate sample blueprints
-        run: python tools/structures/validate_blueprint.py
+        run: python tools/structures/validate_blueprint.py tools/structures/sample_cottage.json plugins/NEXORA_RealisticWorldGen/src/main/resources/structures/village_blueprint.json
