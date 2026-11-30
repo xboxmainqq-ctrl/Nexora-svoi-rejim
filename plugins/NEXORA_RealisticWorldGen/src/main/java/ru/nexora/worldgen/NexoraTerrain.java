@@ -34,12 +34,12 @@ public final class NexoraTerrain {
     }
 
     private final long sCont,sEros,sRange,sRidge,sValley,sRiver,sWarpA,sWarpB,sHill,sFine,sSeabed,sPatch,sSnow,sLake;
-    private final long sCaveA,sCaveB,sCaveRoom,sCaveLake,sCaveGrand,sCaveFall;
+    private final long sCaveA,sCaveB,sCaveRoom,sCaveLake,sCaveGrand,sCaveFall,sClimate;
     public NexoraTerrain(long seed) {
         sCont=mix(seed,1);sEros=mix(seed,2);sRange=mix(seed,3);sRidge=mix(seed,4);
         sValley=mix(seed,5);sRiver=mix(seed,6);sWarpA=mix(seed,7);sWarpB=mix(seed,8);
         sHill=mix(seed,9);sFine=mix(seed,10);sSeabed=mix(seed,11);sPatch=mix(seed,12);sSnow=mix(seed,13);sLake=mix(seed,14);
-        sCaveA=mix(seed,15);sCaveB=mix(seed,16);sCaveRoom=mix(seed,17);sCaveLake=mix(seed,18);sCaveGrand=mix(seed,19);sCaveFall=mix(seed,20);
+        sCaveA=mix(seed,15);sCaveB=mix(seed,16);sCaveRoom=mix(seed,17);sCaveLake=mix(seed,18);sCaveGrand=mix(seed,19);sCaveFall=mix(seed,20);sClimate=mix(seed,21);
     }
 
     public void sample(int x,int z,double[] out) {
@@ -116,6 +116,8 @@ public final class NexoraTerrain {
     }
 
     public double snowLine(int x,int z){return 172.0+22.0*fbm(x/170.0,z/170.0,sSnow,3);}
+    /** Broad climate zones used to form large, seed-stable dry regions. */
+    public double climate(int x,int z){return fbm(x/1450.0+23.7,z/1450.0-57.2,sClimate,4);}
     public double patch(int x,int z){return fbm(x/34.0,z/34.0,sPatch,2);}
     static final double CONT_GAIN=1.55,CONT_OFFSET=0.02,MASK_LO=-0.06,MASK_HI=0.20,RIVER_WIDTH=0.017;
 
