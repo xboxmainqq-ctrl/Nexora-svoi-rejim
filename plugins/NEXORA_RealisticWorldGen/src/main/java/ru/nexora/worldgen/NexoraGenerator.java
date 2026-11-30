@@ -102,6 +102,33 @@ public final class NexoraGenerator extends Normal {
                 chunk.setBlockId(x,y+1,z,(h&0x200L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
         }
 
+        // Meadow and woodland flower patches: clustered blooms look more natural
+        // than a uniform scatter and are kept off steep, wet and snowy ground.
+        long bloomHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x424C4F4F4D504154L);
+        for(int patch=0;patch<2;patch++){
+            long ph=decorationHash(baseX+patch*43,2,baseZ-patch*31,bloomHash);
+            int cx=2+(int)((ph>>>7)&0x7fffffffL)%12;
+            int cz=2+(int)((ph>>>23)&0x7fffffffL)%12;
+            int centerY=surfaceHeights[cz*16+cx];
+            int centerBiome=chunk.getBiomeId(cx,cz);
+            if((centerBiome!=BIOME_FOREST&&centerBiome!=BIOME_PLAINS)
+                    ||chunk.getBlockId(cx,centerY,cz)!=GRASS)continue;
+            for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){
+                if(dx*dx+dz*dz>5||((ph+dx*13L+dz*19L)&3L)==0L)continue;
+                int px=cx+dx,pz=cz+dz;
+                if(px<1||px>14||pz<1||pz>14)continue;
+                int py=surfaceHeights[pz*16+px];
+                int pb=chunk.getBiomeId(px,pz);
+                if((pb!=BIOME_FOREST&&pb!=BIOME_PLAINS)||Math.abs(py-centerY)>1
+                        ||chunk.getBlockId(px,py,pz)!=GRASS||chunk.getBlockId(px,py+1,pz)!=AIR
+                        ||py+1>=hi||py>=t.snowLine(baseX+px,baseZ+pz)
+                        ||t.climate(baseX+px,baseZ+pz)>0.38)continue;
+                long flowerHash=decorationHash(baseX+px,py,baseZ+pz,ph^0x57494C44464C4FL);
+                if((flowerHash&3L)==0L)continue;
+                chunk.setBlockId(px,py+1,pz,(flowerHash&0x100L)==0?37:38);
+            }
+        }
+
         // Low leaf shrubs break up empty forest floors without replacing trees.
         long shrubHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x53485255425F4E58L);
         int shrubs=2+(int)((shrubHash>>>7)&1L);
