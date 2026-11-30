@@ -18,11 +18,7 @@ import java.util.Random;
 public final class StructureLootListener implements Listener {
     private static final String LOOT_MARKER = "NEXORA_RELIC_CACHE";
 
-    private final NexoraWorldGenPlugin plugin;
-
-    public StructureLootListener(NexoraWorldGenPlugin plugin) {
-        this.plugin = plugin;
-    }
+    public StructureLootListener() {}
 
     @EventHandler
     public void onChestOpen(PlayerInteractEvent event) {
