@@ -60,11 +60,78 @@ public final class NexoraGenerator extends Normal {
             surfaceHeights[z*16+x]=target;
             shapeColumn(chunk,t,x,z,baseX+x,baseZ+z,target,slope,rivers[idx],lakes[idx],lo,hi);
         }
+        decorateSurface(chunk,t,baseX,baseZ,surfaceHeights,lo,hi,seed);
         carveCaves(chunk,t,baseX,baseZ,surfaceHeights,lo);
         generateUndergroundStructure(chunk,seed,chunkX,chunkZ,surfaceHeights,lo,hi);
         placeCustomBlueprints(chunk,seed,chunkX,chunkZ,surfaceHeights,lo,hi);
         decorateCaves(chunk,baseX,baseZ,surfaceHeights,lo);
         decorateWaterEdges(chunk,baseX,baseZ,surfaceHeights,lo);
+    }
+
+    /**
+     * Adds a richer, seed-stable surface layer. Trees stay inside their own
+     * chunk, so generation order cannot leave half a canopy at chunk borders.
+     */
+    private void decorateSurface(BaseFullChunk chunk,NexoraTerrain t,int baseX,int baseZ,
+            int[] surfaceHeights,int lo,int hi,long seed){
+        // Scatter flowering plants over natural grassland; avoid beaches, snow and dry biomes.
+        for(int z=1;z<15;z++)for(int x=1;x<15;x++){
+            int y=surfaceHeights[z*16+x],ground=chunk.getBlockId(x,y,z);
+            if(ground!=GRASS||y+1>=hi||chunk.getBlockId(x,y+1,z)!=AIR)continue;
+            int biome=chunk.getBiomeId(x,z);
+            double climate=t.climate(baseX+x,baseZ+z);
+            if(biome==BIOME_DESERT||biome==BIOME_BEACH||climate>0.40||y>=t.snowLine(baseX+x,baseZ+z))continue;
+            long h=decorationHash(baseX+x,y,baseZ+z,seed^0x464C4F5745525353L);
+            int roll=(int)((h&Long.MAX_VALUE)%100L);
+            if(roll<11)chunk.setBlockId(x,y+1,z,(h&0x100L)==0?37:38);
+            else if(biome==BIOME_FOREST&&roll<16)
+                chunk.setBlockId(x,y+1,z,(h&0x200L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
+        }
+
+        // Several deterministic tree candidates per chunk; forest biomes are denser.
+        long chunkHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x545245455F43414EL);
+        int candidates=2+(int)((chunkHash>>>5)&1L);
+        for(int n=0;n<candidates;n++){
+            long h=decorationHash(baseX+n*37,0,baseZ-n*53,seed^0x4152424F525F4E58L);
+            int x=2+(int)((h>>>8)&0x7fffffffL)%12;
+            int z=2+(int)((h>>>24)&0x7fffffffL)%12;
+            int y=surfaceHeights[z*16+x];
+            int ground=chunk.getBlockId(x,y,z),biome=chunk.getBiomeId(x,z);
+            if(ground!=GRASS||y+9>=hi||y<lo+2)continue;
+            double climate=t.climate(baseX+x,baseZ+z);
+            if(biome==BIOME_DESERT||biome==BIOME_BEACH||biome==BIOME_HILLS
+                    ||climate>0.34||y>=t.snowLine(baseX+x,baseZ+z))continue;
+            int chance=biome==BIOME_FOREST?88:52;
+            if((h&Long.MAX_VALUE)%100L>=chance)continue;
+            boolean level=true;
+            for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){
+                int px=x+dx,pz=z+dz;
+                if(px<1||px>14||pz<1||pz>14||Math.abs(surfaceHeights[pz*16+px]-y)>2)
+                    level=false;
+                if(px>=0&&px<16&&pz>=0&&pz<16&&chunk.getBlockId(px,y+1,pz)!=AIR)
+                    level=false;
+            }
+            if(level)placeSurfaceTree(chunk,x,y+1,z,h,hi);
+        }
+    }
+
+    private void placeSurfaceTree(BaseFullChunk chunk,int x,int baseY,int z,long hash,int hi){
+        int trunk=4+(int)((hash>>>12)&1L);
+        if(baseY+trunk+3>=hi)return;
+        for(int n=0;n<trunk;n++)if(chunk.getBlockId(x,baseY+n,z)!=AIR)return;
+        for(int n=0;n<trunk;n++)chunk.setBlockId(x,baseY+n,z,B_LOG);
+        int crownY=baseY+trunk-1;
+        for(int layer=-2;layer<=1;layer++){
+            int radius=layer==1?1:2;
+            for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
+                if(Math.abs(dx)==radius&&Math.abs(dz)==radius&&((hash+dx*13L+dz*7L)&3L)!=0L)continue;
+                int px=x+dx,pz=z+dz,py=crownY+layer;
+                if(px<1||px>14||pz<1||pz>14||py>=hi)continue;
+                if(chunk.getBlockId(px,py,pz)==AIR)chunk.setBlockId(px,py,pz,18);
+            }
+        }
+        if(crownY+2<hi&&chunk.getBlockId(x,crownY+2,z)==AIR)
+            chunk.setBlockId(x,crownY+2,z,18);
     }
 
     /**
