@@ -12,7 +12,8 @@ public final class NexoraGenerator extends Normal {
     private static final int B_BEDROCK=7,B_SAND=12,B_GRAVEL=13,B_SNOW=80,B_CLAY=82,
             B_BROWN_MUSHROOM=39,B_RED_MUSHROOM=40,B_GLOWSTONE=89,B_MYCELIUM=110,B_QUARTZ=155,
             B_COBBLESTONE=4,B_PLANKS=5,B_MOSSY_COBBLESTONE=48,B_TORCH=50,B_FENCE=85,
-            B_STONE_BRICKS=98,B_RAIL=66;
+            B_STONE_BRICKS=98,B_RAIL=66,B_LOG=17,B_GLASS=20,B_CHEST=54,
+            B_CRAFTING=58,B_FURNACE=61,B_STAIRS=53,B_LADDER=65;
     private static final int BIOME_OCEAN=0,BIOME_PLAINS=1,BIOME_DESERT=2,BIOME_HILLS=3,
             BIOME_FOREST=4,BIOME_RIVER=7,BIOME_LAKE=10,BIOME_BEACH=16,BIOME_DESERT_HILLS=17,BIOME_DEEP_OCEAN=24;
     private NexoraTerrain terrain;
@@ -100,6 +101,7 @@ public final class NexoraGenerator extends Normal {
         if(type==1)buildUndergroundVillage(chunk,minX,maxX,minZ,maxZ,y);
         else if(type==2)buildAncientShrine(chunk,minX,maxX,minZ,maxZ,y);
         else buildAbandonedMine(chunk,minX,maxX,minZ,maxZ,y);
+        connectStructureToNearbyCave(chunk,minX,maxX,minZ,maxZ,y,surfaceHeights,lo,hi);
     }
 
     /** Four small dwellings around a shared underground square and a tiny well. */
@@ -119,15 +121,25 @@ public final class NexoraGenerator extends Normal {
             if((x==minX+1||x==maxX-1)&&(z==minZ+1||z==maxZ-1))
                 for(int h=1;h<=3;h++)chunk.setBlockId(x,y+h,z,B_PLANKS);
         }
+        // Four furnished homes around a shared plaza.
+        for(int[] p:new int[][]{{4,4},{10,4},{4,10},{10,10}}){
+            int x=p[0],z=p[1];
+            chunk.setBlockId(x,y+1,z,B_CHEST);
+            chunk.setBlockId(x+((x<8)?1:-1),y+1,z,B_CRAFTING);
+            chunk.setBlockId(x,y+1,z+((z<8)?1:-1),B_FURNACE);
+            chunk.setBlockId(x,y+2,z,B_GLOWSTONE);
+        }
         // A shallow communal well in the central square.
         for(int x=7;x<=9;x++)for(int z=7;z<=9;z++)
             if(x==7||x==9||z==7||z==9)chunk.setBlockId(x,y,z,B_COBBLESTONE);
         chunk.setBlockId(8,y+1,8,STILL_WATER);
         chunk.setBlockId(8,y+5,8,B_GLOWSTONE);
-        chunk.setBlockId(5,y+4,5,B_TORCH);
-        chunk.setBlockId(10,y+4,5,B_TORCH);
-        chunk.setBlockId(5,y+4,10,B_TORCH);
-        chunk.setBlockId(10,y+4,10,B_TORCH);
+        for(int[] p:new int[][]{{3,3},{12,3},{3,12},{12,12}})
+            for(int h=1;h<=3;h++)chunk.setBlockId(p[0],y+h,p[1],B_LOG);
+        chunk.setBlockId(6,y+4,8,B_TORCH);
+        chunk.setBlockId(10,y+4,8,B_TORCH);
+        chunk.setBlockId(8,y+4,6,B_TORCH);
+        chunk.setBlockId(8,y+4,10,B_TORCH);
     }
 
     /** A compact buried shrine with pillars, an altar and a lit central chamber. */
@@ -139,11 +151,22 @@ public final class NexoraGenerator extends Normal {
             for(int h=1;h<=4;h++)chunk.setBlockId(x,y+h,z,edge?B_STONE_BRICKS:AIR);
         }
         int[][] pillars={{5,5},{10,5},{5,10},{10,10}};
-        for(int[] p:pillars)for(int h=1;h<=4;h++)chunk.setBlockId(p[0],y+h,p[1],B_COBBLESTONE);
-        chunk.setBlockId(8,y,8,B_GLOWSTONE);
+        for(int[] p:pillars){
+            for(int h=1;h<=4;h++)chunk.setBlockId(p[0],y+h,p[1],B_COBBLESTONE);
+            chunk.setBlockId(p[0],y+4,p[1],B_GLOWSTONE);
+        }
+        // Raised altar, ring of cracked-looking mossy blocks and relic display.
+        for(int x=7;x<=9;x++)for(int z=7;z<=9;z++)
+            chunk.setBlockId(x,y,z,(x==8&&z==8)?B_GLOWSTONE:B_MOSSY_COBBLESTONE);
         chunk.setBlockId(8,y+1,8,B_STONE_BRICKS);
         chunk.setBlockId(8,y+2,8,B_GLOWSTONE);
-        chunk.setBlockId(8,y+4,8,B_TORCH);
+        chunk.setBlockId(8,y+3,8,B_QUARTZ);
+        for(int x=5;x<=10;x+=5){
+            chunk.setBlockId(x,y+1,8,B_CHEST);
+            chunk.setBlockId(x,y+2,8,B_TORCH);
+        }
+        chunk.setBlockId(8,y+4,5,B_TORCH);
+        chunk.setBlockId(8,y+4,10,B_TORCH);
     }
 
     /** A short abandoned mine with timber frames and a central rail line. */
@@ -156,16 +179,67 @@ public final class NexoraGenerator extends Normal {
         }
         for(int x=minX+1;x<maxX;x++){
             if((x-minX)%4==1){
-                chunk.setBlockId(x,y+1,minZ+1,B_PLANKS);
-                chunk.setBlockId(x,y+1,maxZ-1,B_PLANKS);
-                chunk.setBlockId(x,y+3,minZ+1,B_PLANKS);
-                chunk.setBlockId(x,y+3,maxZ-1,B_PLANKS);
+                chunk.setBlockId(x,y+1,minZ+1,B_LOG);
+                chunk.setBlockId(x,y+1,maxZ-1,B_LOG);
+                chunk.setBlockId(x,y+3,minZ+1,B_LOG);
+                chunk.setBlockId(x,y+3,maxZ-1,B_LOG);
                 for(int z=minZ+1;z<maxZ;z++)chunk.setBlockId(x,y+3,z,B_PLANKS);
             }
             chunk.setBlockId(x,y+1,8,B_RAIL);
         }
+        // Side alcoves, supply crates and a small collapsed section.
+        for(int z=minZ+1;z<maxZ;z++){
+            if(z%3==0){
+                chunk.setBlockId(4,y+1,z,B_CHEST);
+                chunk.setBlockId(11,y+1,z,B_FURNACE);
+            }
+        }
+        for(int x=5;x<=6;x++)for(int z=7;z<=8;z++)chunk.setBlockId(x,y+1,z,B_GRAVEL);
         chunk.setBlockId(3,y+2,7,B_TORCH);
         chunk.setBlockId(12,y+2,7,B_TORCH);
+    }
+
+    /**
+     * Opens a short, supported access tunnel only when it reaches an existing cave.
+     * This keeps structures discoverable without creating a shaft to the surface.
+     */
+    private void connectStructureToNearbyCave(BaseFullChunk chunk,int minX,int maxX,int minZ,int maxZ,
+            int y,int[] surfaceHeights,int lo,int hi){
+        int midX=(minX+maxX)/2,midZ=(minZ+maxZ)/2;
+        int[][] dirs={{0,-1},{1,0},{0,1},{-1,0}};
+        int bestDir=-1,bestDistance=Integer.MAX_VALUE,bestY=y;
+        for(int d=0;d<dirs.length;d++){
+            int dx=dirs[d][0],dz=dirs[d][1];
+            int start=dx<0?minX-1:(dx>0?maxX+1:midX);
+            int startZ=dz<0?minZ-1:(dz>0?maxZ+1:midZ);
+            for(int distance=1;distance<=7;distance++){
+                int x=start+dx*(distance-1),z=startZ+dz*(distance-1);
+                if(x<1||x>14||z<1||z>14)break;
+                boolean open=true;
+                for(int h=1;h<=3;h++)if(chunk.getBlockId(x,y+h,z)!=AIR)open=false;
+                if(open&&surfaceHeights[z*16+x]>=y+9&&distance<bestDistance){
+                    bestDir=d;bestDistance=distance;bestY=y;
+                    break;
+                }
+            }
+        }
+        if(bestDir<0)return;
+        int dx=dirs[bestDir][0],dz=dirs[bestDir][1];
+        int x=dx<0?minX-1:(dx>0?maxX+1:midX);
+        int z=dz<0?minZ-1:(dz>0?maxZ+1:midZ);
+        // Open a doorway in the structure wall and continue to the nearby cave pocket.
+        int wallX=dx<0?minX:(dx>0?maxX:midX);
+        int wallZ=dz<0?minZ:(dz>0?maxZ:midZ);
+        for(int h=1;h<=3;h++)chunk.setBlockId(wallX,y+h,wallZ,AIR);
+        for(int step=0;step<bestDistance;step++){
+            int tx=x+dx*step,tz=z+dz*step;
+            if(tx<1||tx>14||tz<1||tz>14)break;
+            if(surfaceHeights[tz*16+tx]<bestY+9)break;
+            chunk.setBlockId(tx,y, tz,B_COBBLESTONE);
+            for(int h=1;h<=3;h++)chunk.setBlockId(tx,y+h,tz,AIR);
+            chunk.setBlockId(tx,y+4,tz,B_STONE_BRICKS);
+            if(step%3==1)chunk.setBlockId(tx,y+3,tz,B_TORCH);
+        }
     }
 
     /** Adds sparse, seed-stable stone formations only inside already-open cave air. */
