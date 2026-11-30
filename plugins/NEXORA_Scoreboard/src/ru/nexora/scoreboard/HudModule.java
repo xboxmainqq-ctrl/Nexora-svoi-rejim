@@ -109,14 +109,14 @@ final class HudModule implements Listener {
     /**
      * Scoreboard title. Two styles, chosen by "title-style" in config.yml:
      * "image" (default) - the NEXORA wordmark with a smooth RGB gradient and two sparkles, drawn as
-     * glyphs U+F810..F817 (page F8) of the NEXORA_HUD_Icons resource pack (needs the pack on the client);
+     * glyphs U+E010..E017 (page E0) of the NEXORA_HUD_Icons resource pack (needs the pack on the client);
      * "text" - the server name painted letter by letter with the 16 standard colour codes, works
      * without any pack (Bedrock text has no hex colours).
      */
     private String buildTitle() {
         if ("image".equalsIgnoreCase(cfg().getString("title-style", "image"))) {
             // sparkle, N E X O R A, sparkle
-            return "§r\uF816 \uF810\uF811\uF812\uF813\uF814\uF815 \uF817";
+            return "§r\uE016 \uE010\uE011\uE012\uE013\uE014\uE015 \uE017";
         }
         String name = cfg().getString("server-name", "NEXORA");
         List<String> palette = cfg().getStringList("title-gradient");

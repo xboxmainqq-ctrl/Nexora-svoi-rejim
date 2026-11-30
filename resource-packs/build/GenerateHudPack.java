@@ -12,9 +12,9 @@ public class GenerateHudPack {
     BufferedImage atlas=new BufferedImage(512,512,BufferedImage.TYPE_INT_ARGB);
     Graphics2D root=atlas.createGraphics();
     root.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-    // One glyph page, F8 (U+F800..U+F8FF). Pages E2 and E3..F7 are taken by the Beasts / clan / rank packs,
-    // so the HUD must not use them. Row 0 = icons U+F800..F808, row 1 = wordmark U+F810..F817
-    // (N E X O R A with a smooth RGB gradient, then two sparkles).
+    // One glyph page, E0 (U+E000..U+E0FF). The other NEXORA packs use E2 (Beasts), E3..F7 (clan prefixes, rank
+    // letters) and F8 (rank letters spill into it), so only E0/E1 are free. Row 0 = icons U+E000..E008,
+    // row 1 = wordmark U+E010..E017 (N E X O R A with a smooth RGB gradient, then two sparkles).
     for(int i=0;i<9;i++) draw(root,i);
     for(int i=0;i<8;i++) drawWord(root,i,16+i);
     root.dispose();
@@ -35,16 +35,16 @@ public class GenerateHudPack {
     g.dispose();
 
     String manifest="""
-    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки, эмблема и градиентное название NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,3,0],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,3,0]}]}
+    {"format_version":2,"header":{"name":"NEXORA HUD Icons","description":"Цветные значки, эмблема и градиентное название NEXORA для скорборда","uuid":"f1a15a3a-5645-4f8c-81c4-685fd767a47b","version":[1,4,0],"min_engine_version":[1,20,0]},"modules":[{"type":"resources","uuid":"5db14b88-aa9d-4be6-a476-b92c5e349f44","version":[1,4,0]}]}
     """;
-    String readme="NEXORA HUD Icons v1.3.0\nOne glyph page, font/glyph_F8.png (256x256, 16x16 cells of 16x16 pixels). It does not touch pages E2..F7, which the Beasts, clan and rank packs use.\nU+F800 player, F801 rank, F802 coins, F803 NexCoins, F804 kills, F805 deaths, F806 combat, F807 online, F808 NEXORA emblem.\nU+F810..F815 gradient wordmark N E X O R A, F816 left sparkle, F817 right sparkle.\nActivate this resource pack in Minecraft Bedrock. Remove older versions (1.1.x/1.2.x) first: they used page E2/E3.\n";
+    String readme="NEXORA HUD Icons v1.4.0\nOne glyph page, font/glyph_E0.png (256x256, 16x16 cells of 16x16 pixels). It does not touch pages E2..F8, which the Beasts, clan and rank packs use.\nU+E000 player, E001 rank, E002 coins, E003 NexCoins, E004 kills, E005 deaths, E006 combat, E007 online, E008 NEXORA emblem.\nU+E010..E015 gradient wordmark N E X O R A, E016 left sparkle, E017 right sparkle.\nActivate this resource pack in Minecraft Bedrock. Remove older versions (1.1.x-1.3.x) first: they used pages E2, E3 and F8.\n";
     Path out=Path.of("resource-packs/NEXORA_HUD_Icons.mcpack");
     Files.createDirectories(out.getParent());
     try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(out))){
       put(z,"manifest.json",manifest.getBytes(StandardCharsets.UTF_8));
       put(z,"README.txt",readme.getBytes(StandardCharsets.UTF_8));
       // Bedrock glyph pages are 256x256 (16x16 cells of 16px). The art is drawn at 2x and averaged down, which keeps edges smooth.
-      putPng(z,"pack_icon.png",icon); putPng(z,"font/glyph_F8.png",half(atlas));
+      putPng(z,"pack_icon.png",icon); putPng(z,"font/glyph_E0.png",half(atlas));
     }
     System.out.println("Generated "+out+" ("+Files.size(out)+" bytes)");
   }
