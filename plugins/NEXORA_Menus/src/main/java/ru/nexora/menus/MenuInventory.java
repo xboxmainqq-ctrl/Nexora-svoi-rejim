@@ -35,7 +35,7 @@ final class MenuInventory extends BaseInventory {
     private final Map<Player, Vector3> fakeChestPositions = new ConcurrentHashMap<>();
 
     MenuInventory(NexoraMenus plugin, Page page) {
-        super(null, InventoryType.CHEST);
+        super(null, InventoryType.DOUBLE_CHEST);
         this.plugin = plugin;
         this.page = page;
         decorate();
@@ -68,7 +68,7 @@ final class MenuInventory extends BaseInventory {
                 addPage(19, 54, "§6§lМои дома", "§7Список и создание домов", Page.HOMES);
                 addPage(21, 298, "§e§lНаборы", "§7Донатный и ежедневный наборы", Page.KITS);
                 addPage(23, 266, "§6§lБаланс", "§7Монеты и перевод", Page.BALANCE);
-                add(22, named(145, "§8Закрыть", "§7Закрыть меню"), Entry.command("__close"));
+                add(49, named(145, "§8Закрыть", "§7Закрыть меню"), Entry.command("__close"));
             }
             case KITS -> {
                 addCommand(10, 399, "§6§lДонат-набор", "§7Получить донат-набор", "kit donate");
@@ -104,7 +104,7 @@ final class MenuInventory extends BaseInventory {
             }
         }
 
-        if (page != Page.MAIN) {\n            add(22, named(262, "§e← Назад", "§7Вернуться в главное меню"), Entry.page(Page.MAIN));\n        }
+        if (page != Page.MAIN) {\n            add(49, named(262, "§e← Назад", "§7Вернуться в главное меню"), Entry.page(Page.MAIN));\n        }
     }
 
     private void addPage(int slot, int id, String name, String lore, Page target) {
