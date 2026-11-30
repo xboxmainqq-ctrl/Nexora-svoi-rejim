@@ -9,7 +9,7 @@ import java.util.logging.Logger;
 public final class NexoraGenerator extends Normal {
     private static final Logger LOG=Logger.getLogger("NEXORA-WorldGen");
     private static final int SEA=NexoraTerrain.SEA_LEVEL,GRID=18;
-    private static final int B_BEDROCK=7,B_SAND=12,B_GRAVEL=13,B_SNOW=80,B_CLAY=82;
+    private static final int B_BEDROCK=7,B_SAND=12,B_GRAVEL=13,B_SNOW=80,B_CLAY=82,\n            B_BROWN_MUSHROOM=39,B_RED_MUSHROOM=40,B_GLOWSTONE=89,B_MYCELIUM=110,B_QUARTZ=155;
     private static final int BIOME_OCEAN=0,BIOME_PLAINS=1,BIOME_DESERT=2,BIOME_HILLS=3,
             BIOME_FOREST=4,BIOME_RIVER=7,BIOME_LAKE=10,BIOME_BEACH=16,BIOME_DESERT_HILLS=17,BIOME_DEEP_OCEAN=24;
     private NexoraTerrain terrain;
@@ -85,15 +85,27 @@ public final class NexoraGenerator extends Normal {
                 int above=chunk.getBlockId(x,y+1,z),below=chunk.getBlockId(x,y-1,z);
                 long ceilingHash=decorationHash(wx,y,wz,0x51A7L);
                 long floorHash=decorationHash(wx,y,wz,0x7B31L);
-                if(above==STONE&&(ceilingHash&Long.MAX_VALUE)%1000L<13L){
-                    int length=1+(int)((ceilingHash>>>12)%3L);
+                int caveBiome=terrainBiome(wx,y,wz);
+                if(caveBiome==1&&below==STONE&&(floorHash&Long.MAX_VALUE)%1000L<95L){
+                    chunk.setBlockId(x,y-1,z,B_MYCELIUM);
+                    if((floorHash>>>9&0x7FFL)==17L)chunk.setBlockId(x,y,z,((floorHash>>>22)&1L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
+                }else if(caveBiome==2){
+                    if(below==STONE&&(floorHash&Long.MAX_VALUE)%1000L<24L)
+                        chunk.setBlockId(x,y-1,z,(floorHash&31L)==0?B_GLOWSTONE:B_QUARTZ);
+                    else if(above==STONE&&(ceilingHash&Long.MAX_VALUE)%1000L<18L)
+                        chunk.setBlockId(x,y+1,z,(ceilingHash&63L)==0?B_GLOWSTONE:B_QUARTZ);
+                }
+                int ceilingChance=caveBiome==3?24:13;
+                int floorChance=caveBiome==3?20:10;
+                if(above==STONE&&(ceilingHash&Long.MAX_VALUE)%1000L<ceilingChance){
+                    int length=1+(int)((ceilingHash>>>12)% (caveBiome==3?4L:3L));
                     for(int n=0;n<length&&y-n>=bottom;n++){
                         if(chunk.getBlockId(x,y-n,z)!=AIR)break;
                         chunk.setBlockId(x,y-n,z,STONE);
                     }
                 }else if(below==STONE&&y>floorFormationUntil
-                        &&(floorHash&Long.MAX_VALUE)%1000L<10L){
-                    int length=1+(int)((floorHash>>>12)%3L);
+                        &&(floorHash&Long.MAX_VALUE)%1000L<floorChance){
+                    int length=1+(int)((floorHash>>>12)% (caveBiome==3?4L:3L));
                     for(int n=0;n<length&&y+n<top;n++){
                         if(chunk.getBlockId(x,y+n,z)!=AIR)break;
                         chunk.setBlockId(x,y+n,z,STONE);
@@ -104,7 +116,7 @@ public final class NexoraGenerator extends Normal {
         }
     }
 
-    /** Coordinate hash keeps cave decorations identical across chunk borders and reloads. */
+    private int terrainBiome(int x,int y,int z){return terrain.undergroundBiome(x,y,z);}\n\n    /** Coordinate hash keeps cave decorations identical across chunk borders and reloads. */
     private static long decorationHash(int x,int y,int z,long salt){
         long h=salt+x*0x9E3779B97F4A7C15L+y*0xC2B2AE3D27D4EB4FL+z*0x165667B19E3779F9L;
         h=(h^(h>>>30))*0xBF58476D1CE4E5B9L;
