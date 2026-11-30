@@ -1,6 +1,8 @@
 package ru.nexora.worldgen;
 
 import cn.nukkit.level.format.generic.BaseFullChunk;
+import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.math.Vector3;
 import cn.nukkit.level.generator.Normal;
 import java.util.Map;
 import java.util.logging.Logger;
@@ -67,7 +69,7 @@ public final class NexoraGenerator extends Normal {
             int target=surfaceHeights[z*16+x];
             double dx=wx-64.0,dz=wz-64.0;
             if(dx*dx+dz*dz<110.0*110.0)continue;
-            int bottom=Math.max(lo+8,12),top=target-6;
+            int bottom=Math.max(lo+5,6),top=target-6;
             for(int y=bottom;y<top;y++){
                 if(!t.isCave(wx,y,wz))continue;
                 int id=chunk.getBlockId(x,y,z);
@@ -101,7 +103,21 @@ public final class NexoraGenerator extends Normal {
         if(type==1)buildUndergroundVillage(chunk,minX,maxX,minZ,maxZ,y);
         else if(type==2)buildAncientShrine(chunk,minX,maxX,minZ,maxZ,y);
         else buildAbandonedMine(chunk,minX,maxX,minZ,maxZ,y);
+        createStructureChests(chunk,chunkX,chunkZ,minX,maxX,minZ,maxZ,y);
         connectStructureToNearbyCave(chunk,minX,maxX,minZ,maxZ,y,surfaceHeights,lo,hi);
+    }
+
+    /** Creates real chest block entities; setting only block ID 54 produces decorative, unusable blocks. */
+    private void createStructureChests(BaseFullChunk chunk,int chunkX,int chunkZ,
+            int minX,int maxX,int minZ,int maxZ,int y){
+        for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++){
+            if(chunk.getBlockId(x,y+1,z)!=B_CHEST)continue;
+            Vector3 position=new Vector3((chunkX<<4)+x,y+1,(chunkZ<<4)+z);
+            if(chunk.getProvider().getLevel().getBlockEntity(position)!=null)continue;
+            BlockEntity blockEntity=BlockEntity.createBlockEntity(BlockEntity.CHEST,chunk,
+                    BlockEntity.getDefaultCompound(position,BlockEntity.CHEST));
+            if(blockEntity==null)LOG.warning("Could not create structure chest at "+position);
+        }
     }
 
     /** Four small dwellings around a shared underground square and a tiny well. */
