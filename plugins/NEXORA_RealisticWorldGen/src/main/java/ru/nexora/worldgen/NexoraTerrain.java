@@ -83,21 +83,18 @@ public final class NexoraTerrain {
     /** True for winding tunnels, side passages or chambers at this block coordinate. */
     public boolean isCave(int x,int y,int z) {
         if(y<12||y>210)return false;
-        // Low-frequency fields bend the tunnel coordinates, creating long winding routes
-        // without chunk-local random decisions or visible seams at chunk borders.
-        double warpA=noise3D(x*0.010+17.0,y*0.013-31.0,z*0.010+53.0,sCaveRoom);
-        double warpB=noise3D(x*0.010-67.0,y*0.013+23.0,z*0.010-11.0,sCaveGrand);
-        double wx=x+warpA*9.0,wy=y+warpB*6.0,wz=z-warpA*9.0;
+        // Reuse the chamber fields as low-frequency domain warps: no extra noise passes.
+        double room=noise3D(x*0.012,y*0.016,z*0.012,sCaveRoom);
+        double grand=noise3D(x*0.0075,y*0.010,z*0.0075,sCaveGrand);
+        double wx=x+room*9.0,wy=y+grand*6.0,wz=z-room*9.0;
         double a=noise3D(wx*0.034,wy*0.043,wz*0.034,sCaveA);
         double b=noise3D(wx*0.034+37.2,wy*0.043-19.4,wz*0.034+81.6,sCaveB);
-        double room=noise3D(x*0.012,y*0.016,z*0.012,sCaveRoom);
         double roomDetail=noise3D(x*0.026+113.0,y*0.031+47.0,z*0.026-29.0,sCaveB);
         boolean tunnel=Math.abs(a)<0.070&&Math.abs(b)<0.105;
         boolean chamber=room>0.48&&roomDetail>-0.28;
-        double grand=noise3D(x*0.0075,y*0.010,z*0.0075,sCaveGrand);
         double grandDetail=noise3D(x*0.015+71.0,y*0.020-33.0,z*0.015-51.0,sCaveB);
         boolean grandChamber=grand>0.56&&grandDetail>-0.20;
-        // A second, narrower threshold adds occasional branches off the main tunnel network.
+        // A narrower threshold adds occasional branches from the main tunnel network.
         boolean sidePassage=Math.abs(a)<0.040&&Math.abs(b)<0.155&&room>-0.12;
         return tunnel||sidePassage||chamber||grandChamber;
     }
