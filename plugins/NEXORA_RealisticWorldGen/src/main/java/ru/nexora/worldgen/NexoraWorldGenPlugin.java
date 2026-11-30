@@ -23,6 +23,7 @@ public final class NexoraWorldGenPlugin extends PluginBase {
 
     @Override
     public void onEnable() {
+        StructureBlueprintRegistry.load(this);
         getServer().getPluginManager().registerEvents(new StructureLootListener(), this);
         registerLocateCommand();
         registerCoordCommand();
