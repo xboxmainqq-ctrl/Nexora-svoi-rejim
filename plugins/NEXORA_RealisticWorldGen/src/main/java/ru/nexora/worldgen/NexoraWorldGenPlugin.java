@@ -4,6 +4,7 @@ import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.level.Level;
+import cn.nukkit.level.GameRule;
 import cn.nukkit.level.Position;
 import cn.nukkit.level.generator.Generator;
 import cn.nukkit.plugin.PluginBase;
@@ -128,19 +129,15 @@ public final class NexoraWorldGenPlugin extends PluginBase {
     }
 
     private void registerCoordCommand() {
-        getServer().getCommandMap().register("nexora", new Command("coord", "Show your current coordinates", "/coord") {
+        getServer().getCommandMap().register("nexora", new Command("coord", "Show coordinates like Minecraft", "/coord") {
             @Override public boolean execute(CommandSender sender, String label, String[] args) {
                 if (!(sender instanceof Player player)) {
                     sender.sendMessage("§cЭта команда доступна только игроку в игре.");
                     return true;
                 }
-                sender.sendMessage("§b§lВаши координаты:");
-                sender.sendMessage("§fX: §a" + String.format(java.util.Locale.US, "%.2f", player.getX())
-                        + " §fY: §a" + String.format(java.util.Locale.US, "%.2f", player.getY())
-                        + " §fZ: §a" + String.format(java.util.Locale.US, "%.2f", player.getZ()));
-                sender.sendMessage("§7Блок: §f" + player.getFloorX() + " "
-                        + player.getFloorY() + " " + player.getFloorZ());
-                sender.sendMessage("§7Мир: §f" + player.getLevel().getFolderName());
+                // Use Bedrock's native coordinate HUD instead of printing coordinates to chat.
+                // This is the same world gamerule used by vanilla Minecraft.
+                player.getLevel().getGameRules().setGameRule(GameRule.SHOW_COORDINATES, true);
                 return true;
             }
         });
@@ -163,7 +160,7 @@ public final class NexoraWorldGenPlugin extends PluginBase {
                 if (type == 0) { if (previous != null) return previous.execute(sender, label, args); sender.sendMessage("§cUnknown structure. Use village, shrine or mine."); return true; }
                 if (!(sender instanceof Player player)) { sender.sendMessage("§cThis command can only be used in-game."); return true; }
                 LocatedStructure found = findStructure(player.getLevel(), player.getFloorX() >> 4, player.getFloorZ() >> 4, type);
-                if (found == null) { sender.sendMessage("§cNo matching NEXORA structure found within 64 chunks."); return true; }
+                if (found == null) { sender.sendMessage("§cРядом не найдено подходящей структуры. Попробуй искать дальше от спавна или исследуй новые территории."); return true; }
                 int x = (found.chunkX << 4) + 8, z = (found.chunkZ << 4) + 8;
                 String name = structureName(type);
                 if (tp) {
@@ -193,7 +190,7 @@ public final class NexoraWorldGenPlugin extends PluginBase {
     private static String structureName(int t) { return t == 1 ? "Underground Village" : t == 2 ? "Ancient Shrine" : "Abandoned Mine"; }
     private static LocatedStructure findStructure(Level level, int ox, int oz, int wanted) {
         long seed = level.getSeed();
-        for (int radius = 0; radius <= 64; radius++) {
+        for (int radius = 0; radius <= 128; radius++) {
             LocatedStructure best = null; long bestDistance = Long.MAX_VALUE;
             for (int dz = -radius; dz <= radius; dz++) for (int dx = -radius; dx <= radius; dx++) {
                 if (radius > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
@@ -217,8 +214,13 @@ public final class NexoraWorldGenPlugin extends PluginBase {
         return c.getBlockId(8,y+1,8)==66 && c.getBlockId(7,y+1,9)==54;
     }
     private static long structureHash(int x, int z, long seed) {
-        long h = seed ^ 0x6A09E667F3BCC909L; h += x * 0x9E3779B97F4A7C15L + z * 0x165667B19E3779F9L;
-        h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L; h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL; return h ^ (h >>> 31);
+        // Must exactly match NexoraGenerator.decorationHash(x, 0, z, seed ^ salt).
+        long h = (seed ^ 0x6A09E667F3BCC909L)
+                + x * 0x9E3779B97F4A7C15L
+                + z * 0x165667B19E3779F9L;
+        h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
+        h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;
+        return h ^ (h >>> 31);
     }
     private static final class LocatedStructure { final int chunkX, chunkZ, y; LocatedStructure(int x,int z,int y) { this.chunkX=x; this.chunkZ=z; this.y=y; } }
 
