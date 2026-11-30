@@ -42,21 +42,29 @@ public final class NexoraMenus extends PluginBase implements Listener {
             return true;
         }
 
-        try {
-            MenuInventory menu = new MenuInventory(this, "§8✦ §6NEXORA §8| §0Меню");
-            int windowId = player.addWindow(menu);
-            if (windowId == -1) {
-                player.sendMessage("§cНе удалось открыть меню: сервер отклонил окно инвентаря.");
-                getLogger().warning("Не удалось открыть меню для игрока " + player.getName());
-            } else {
-                player.sendMessage("§aОткрываем меню NEXORA...");
-                getLogger().info("Запрошено открытие меню для " + player.getName()
-                        + ", windowId=" + windowId);
+        player.sendMessage("§aМеню NEXORA откроется через секунду...");
+        getLogger().info("Запланировано открытие меню для " + player.getName()
+                + " через 15 тиков (закрытие окна чата).");
+        getServer().getScheduler().scheduleDelayedTask(this, () -> {
+            if (!player.isOnline()) {
+                getLogger().info("Открытие меню отменено: игрок вышел до запуска.");
+                return;
             }
-        } catch (Throwable error) {
-            player.sendMessage("§cОшибка при открытии меню. Подробности записаны в консоль.");
-            getLogger().error("Ошибка открытия меню для " + player.getName(), error);
-        }
+            try {
+                MenuInventory menu = new MenuInventory(this, "§8✦ §6NEXORA §8| §0Меню");
+                int windowId = player.addWindow(menu);
+                if (windowId == -1) {
+                    player.sendMessage("§cНе удалось открыть меню: сервер отклонил окно инвентаря.");
+                    getLogger().warning("Не удалось открыть меню для игрока " + player.getName());
+                } else {
+                    getLogger().info("Запрошено открытие меню для " + player.getName()
+                            + ", windowId=" + windowId);
+                }
+            } catch (Throwable error) {
+                player.sendMessage("§cОшибка при открытии меню. Подробности записаны в консоль.");
+                getLogger().error("Ошибка открытия меню для " + player.getName(), error);
+            }
+        }, 15);
         return true;
     }
 
