@@ -4,7 +4,6 @@ import cn.nukkit.blockentity.BlockEntity;
 import cn.nukkit.blockentity.BlockEntityChest;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
-import cn.nukkit.event.block.BlockPlaceEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
@@ -61,7 +60,7 @@ public final class StructureLootListener implements Listener {
         if (type == 2) {
             return (x == 5 || x == 10) && z == 8;
         }
-        return (x == 7 && z == 9) || (x == 4 && (z == 6 || z == 9));
+        return (x == 7 && z == 9) || (x == 4 && (z == 6 || z == 9))\n                || ((x == 6 || x == 10) && (z == 6 || z == 9));
     }
 
     private static int structureType(long seed, int chunkX, int chunkZ) {
