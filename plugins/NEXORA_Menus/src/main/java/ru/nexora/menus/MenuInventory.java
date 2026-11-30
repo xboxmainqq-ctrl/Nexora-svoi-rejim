@@ -9,7 +9,7 @@ final class MenuInventory extends ContainerInventory {
         this(new MenuHolder(), title);
     }
     private MenuInventory(MenuHolder holder, String title) {
-        super(holder, InventoryType.CHEST, null, 27, title);
+        super(holder, InventoryType.CHEST, java.util.Map.of(), 27, title);
         holder.attach(this);
         decorate();
     }
