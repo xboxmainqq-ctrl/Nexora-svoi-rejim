@@ -12,7 +12,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Loads validated Blender-exported voxel blueprints from the plugin data folder. */
 final class StructureBlueprintRegistry {
@@ -52,10 +54,12 @@ final class StructureBlueprintRegistry {
 
     private static Blueprint parse(String json) {
         JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-        if (!"nexora-voxel-structure".equals(root.get("format").getAsString())
-                || root.get("version").getAsInt() != 1) {
+        if (!root.has("format") || !"nexora-voxel-structure".equals(root.get("format").getAsString())
+                || !root.has("version") || root.get("version").getAsInt() != 1) {
             throw new IllegalArgumentException("unsupported blueprint format/version");
         }
+        if (!root.has("name") || root.get("name").getAsString().isBlank())
+            throw new IllegalArgumentException("blueprint name is required");
         String name = root.get("name").getAsString().replaceAll("[^A-Za-z0-9_-]", "_");
         int[] size = triple(root.getAsJsonArray("size"), "size");
         int[] origin = triple(root.getAsJsonArray("origin"), "origin");
@@ -64,6 +68,20 @@ final class StructureBlueprintRegistry {
         for (int axis = 0; axis < 3; axis++)
             if (origin[axis] < 0 || origin[axis] >= size[axis])
                 throw new IllegalArgumentException("origin is outside blueprint bounds");
+
+        JsonObject palette = root.getAsJsonObject("palette");
+        if (palette == null || palette.size() == 0)
+            throw new IllegalArgumentException("palette must be a non-empty object");
+        Set<Integer> paletteIds = new HashSet<>();
+        for (var entry : palette.entrySet()) {
+            if (entry.getKey().isBlank() || !entry.getValue().isJsonPrimitive()
+                    || !entry.getValue().getAsJsonPrimitive().isNumber())
+                throw new IllegalArgumentException("palette entries must map names to numeric block IDs");
+            int id = entry.getValue().getAsInt();
+            if (id < 0 || id > 255)
+                throw new IllegalArgumentException("palette block IDs must be 0..255 for this Nukkit target");
+            paletteIds.add(id);
+        }
 
         JsonArray blocksJson = root.getAsJsonArray("blocks");
         if (blocksJson == null || blocksJson.isEmpty() || blocksJson.size() > 4096)
@@ -77,7 +95,8 @@ final class StructureBlueprintRegistry {
             int z=tuple.get(2).getAsInt(), id=tuple.get(3).getAsInt();
             if (x<0||x>=size[0]||y<0||y>=size[1]||z<0||z>=size[2])
                 throw new IllegalArgumentException("block coordinate outside blueprint bounds");
-            if (id<0||id>255) throw new IllegalArgumentException("block ID must be 0..255 for this Nukkit target");
+            if (!paletteIds.contains(id))
+                throw new IllegalArgumentException("block ID " + id + " is missing from palette");
             if (occupied[x][y][z]) throw new IllegalArgumentException("duplicate block coordinate");
             occupied[x][y][z]=true;
             blocks.add(new Block(x,y,z,id));
