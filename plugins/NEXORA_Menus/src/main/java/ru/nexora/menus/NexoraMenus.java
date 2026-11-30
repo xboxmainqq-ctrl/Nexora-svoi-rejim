@@ -16,98 +16,74 @@ public final class NexoraMenus extends PluginBase implements Listener {
     @SuppressWarnings("unchecked")
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
-
         PluginCommand<NexoraMenus> menuCommand =
                 (PluginCommand<NexoraMenus>) getCommand("menu");
         if (menuCommand == null) {
-            getLogger().error("Команда /menu не найдена в plugin.yml! Проверь содержимое JAR.");
+            getLogger().error("Команда /menu не найдена в plugin.yml!");
         } else {
             menuCommand.setExecutor(this);
             getLogger().info("Команда /menu успешно зарегистрирована.");
         }
-
-        getLogger().info("NEXORA_Menus 1.0.6 enabled.");
+        getLogger().info("NEXORA_Menus 1.0.7 enabled.");
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!command.getName().equalsIgnoreCase("menu")
                 && !label.equalsIgnoreCase("menu")
-                && !label.equalsIgnoreCase("menus")) {
-            return false;
-        }
-
+                && !label.equalsIgnoreCase("menus")) return false;
         if (!(sender instanceof Player player)) {
             sender.sendMessage("§cЭта команда доступна только игроку.");
             return true;
         }
-
         player.sendMessage("§aМеню NEXORA откроется через секунду...");
-        getLogger().info("Запланировано открытие меню для " + player.getName()
-                + " через 15 тиков (закрытие окна чата).");
         getServer().getScheduler().scheduleDelayedTask(this, () -> {
-            if (!player.isOnline()) {
-                getLogger().info("Открытие меню отменено: игрок вышел до запуска.");
-                return;
-            }
-            try {
-                MenuInventory menu = new MenuInventory(this, "§8✦ §6NEXORA §8| §0Меню");
-                int windowId = player.addWindow(menu);
-                if (windowId == -1) {
-                    player.sendMessage("§cНе удалось открыть меню: сервер отклонил окно инвентаря.");
-                    getLogger().warning("Не удалось открыть меню для игрока " + player.getName());
-                } else {
-                    getLogger().info("Запрошено открытие меню для " + player.getName()
-                            + ", windowId=" + windowId);
-                }
-            } catch (Throwable error) {
-                player.sendMessage("§cОшибка при открытии меню. Подробности записаны в консоль.");
-                getLogger().error("Ошибка открытия меню для " + player.getName(), error);
-            }
+            if (player.isOnline()) openMenu(player, MenuInventory.Page.MAIN);
         }, 15);
         return true;
+    }
+
+    void openMenu(Player player, MenuInventory.Page page) {
+        if (!player.isOnline()) return;
+        try {
+            MenuInventory inventory = new MenuInventory(this, page);
+            int windowId = player.addWindow(inventory);
+            if (windowId == -1) {
+                player.sendMessage("§cНе удалось открыть меню. Попробуй ещё раз.");
+                getLogger().warning("Не удалось открыть страницу " + page + " для " + player.getName());
+            } else {
+                getLogger().info("Открыта страница " + page + " для " + player.getName()
+                        + ", windowId=" + windowId);
+            }
+        } catch (Throwable error) {
+            player.sendMessage("§cОшибка открытия меню. Подробности в консоли.");
+            getLogger().error("Ошибка открытия страницы " + page + " для " + player.getName(), error);
+        }
     }
 
     @EventHandler
     public void onMenuClick(InventoryTransactionEvent event) {
         for (InventoryAction action : event.getTransaction().getActionList()) {
-            if (!(action instanceof SlotChangeAction slotAction)) {
-                continue;
-            }
-            if (!(slotAction.getInventory() instanceof MenuInventory)) {
-                continue;
-            }
+            if (!(action instanceof SlotChangeAction slotAction)
+                    || !(slotAction.getInventory() instanceof MenuInventory menu)) continue;
 
             event.setCancelled();
             Player player = event.getTransaction().getSource();
-            if (player == null) {
-                return;
-            }
+            if (player == null) return;
 
-            int slot = slotAction.getSlot();
-            if (slot == 22) {
-                player.removeWindow(slotAction.getInventory());
-                return;
-            }
+            MenuInventory.Entry entry = menu.getEntry(slotAction.getSlot());
+            if (entry == null) return;
 
-            String command = commandForSlot(slot);
-            if (command != null) {
-                getServer().dispatchCommand(player, command);
-            }
+            player.removeWindow(menu);
+            getServer().getScheduler().scheduleDelayedTask(this, () -> {
+                if (!player.isOnline()) return;
+                if (entry.page() != null) {
+                    openMenu(player, entry.page());
+                } else if (entry.command() != null && !entry.command().isBlank()) {
+                    getServer().dispatchCommand(player, entry.command());
+                }
+            }, 2);
             return;
         }
-    }
-
-    private String commandForSlot(int slot) {
-        return switch (slot) {
-            case 10 -> "warps";
-            case 12 -> "shop";
-            case 14 -> "clan";
-            case 16 -> "warps";
-            case 19 -> "homes";
-            case 21 -> "kit";
-            case 23 -> "balance";
-            default -> null;
-        };
     }
 }
