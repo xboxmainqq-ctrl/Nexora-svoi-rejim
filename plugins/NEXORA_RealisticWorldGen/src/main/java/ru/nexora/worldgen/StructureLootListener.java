@@ -16,8 +16,6 @@ import java.util.Random;
  * Loot is generated on first opening, when the chest block entity is available.
  */
 public final class StructureLootListener implements Listener {
-    private static final String LOOT_MARKER = "NEXORA_RELIC_CACHE";
-
     public StructureLootListener() {}
 
     @EventHandler
@@ -39,9 +37,10 @@ public final class StructureLootListener implements Listener {
 
         BlockEntity blockEntity = level.getBlockEntity(new Vector3(x, y, z));
         if (!(blockEntity instanceof BlockEntityChest chest)) return;
-        if (chest.hasName() && chest.getName().startsWith(LOOT_MARKER)) return;
+        if (chest.hasName()) return;
 
-        chest.setName(LOOT_MARKER + (type == 1 ? "_VILLAGE" : type == 2 ? "_SHRINE" : "_MINE"));
+        chest.setName(type == 1 ? "§6Тайник подземной деревни"
+                : type == 2 ? "§dРеликварий древнего святилища" : "§6Шахтный запас");
         Random random = new Random(level.getSeed() ^ ((long) x * 341873128712L)
                 ^ ((long) y * 132897987541L) ^ ((long) z * 42317861L));
         fillLoot(chest, type, random);
