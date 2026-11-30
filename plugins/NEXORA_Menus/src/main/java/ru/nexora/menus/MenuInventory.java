@@ -45,8 +45,12 @@ final class MenuInventory extends BaseInventory {
 
     @Override
     public void onOpen(Player player) {
+        plugin.getLogger().info("MenuInventory.onOpen вызван для " + player.getName());
         Vector3 position = getFakeChestPosition(player);
         fakeChestPositions.put(player, position);
+        plugin.getLogger().info("Фейковый сундук подготовлен для " + player.getName()
+                + " по координатам " + position.getFloorX() + ","
+                + position.getFloorY() + "," + position.getFloorZ());
 
         UpdateBlockPacket block = new UpdateBlockPacket();
         block.blockRuntimeId = GlobalBlockPalette.getOrCreateRuntimeId(
@@ -74,13 +78,24 @@ final class MenuInventory extends BaseInventory {
 
         // Важно: клиенту нужно дать время обработать фейковый блок.
         // Именно такой порядок использует FakeInventoriesMOT для Nukkit-MOT.
+        plugin.getLogger().info("Пакеты сундука отправлены; планирую открытие окна через 5 тиков для "
+                + player.getName());
         plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
-            if (!player.isOnline() || !fakeChestPositions.containsKey(player)) {
+            plugin.getLogger().info("Отложенная задача открытия меню запущена для " + player.getName());
+            if (!player.isOnline()) {
+                plugin.getLogger().warning("Открытие меню отменено: игрок уже не в сети.");
+                return;
+            }
+            if (!fakeChestPositions.containsKey(player)) {
+                plugin.getLogger().warning("Открытие меню отменено: позиция фейкового сундука уже удалена для "
+                        + player.getName());
                 return;
             }
 
             ContainerOpenPacket open = new ContainerOpenPacket();
             open.windowId = player.getWindowId(this);
+            plugin.getLogger().info("Отправляю ContainerOpenPacket игроку " + player.getName()
+                    + ", windowId=" + open.windowId);
             open.type = getType().getNetworkType();
             open.x = position.getFloorX();
             open.y = position.getFloorY();
@@ -89,6 +104,8 @@ final class MenuInventory extends BaseInventory {
 
             super.onOpen(player);
             sendContents(player);
+            plugin.getLogger().info("Окно меню зарегистрировано, содержимое отправлено для "
+                    + player.getName());
         }, 5);
     }
 
