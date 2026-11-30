@@ -104,7 +104,9 @@ final class MenuInventory extends BaseInventory {
             }
         }
 
-        if (page != Page.MAIN) {\n            add(49, named(262, "§e← Назад", "§7Вернуться в главное меню"), Entry.page(Page.MAIN));\n        }
+        if (page != Page.MAIN) {
+            add(49, named(262, "§e← Назад", "§7Вернуться в главное меню"), Entry.page(Page.MAIN));
+        }
     }
 
     private void addPage(int slot, int id, String name, String lore, Page target) {
