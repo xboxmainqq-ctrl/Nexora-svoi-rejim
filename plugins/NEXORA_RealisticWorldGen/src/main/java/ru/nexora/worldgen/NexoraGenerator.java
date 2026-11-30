@@ -83,7 +83,7 @@ public final class NexoraGenerator extends Normal {
             if(biome==BIOME_DESERT||biome==BIOME_BEACH||climate>0.40||y>=t.snowLine(baseX+x,baseZ+z))continue;
             long h=decorationHash(baseX+x,y,baseZ+z,seed^0x464C4F5745525353L);
             int roll=(int)((h&Long.MAX_VALUE)%100L);
-            if(roll<11){
+            if(roll<15){
                 int flower=(h&0x100L)==0?37:38;
                 chunk.setBlockId(x,y+1,z,flower);
                 // A few nearby flowers turn isolated specks into natural-looking patches.
@@ -98,13 +98,13 @@ public final class NexoraGenerator extends Normal {
                             chunk.setBlockId(px,py+1,pz,flower);
                     }
                 }
-            }else if(biome==BIOME_FOREST&&roll<16)
+            }else if(biome==BIOME_FOREST&&roll<21)
                 chunk.setBlockId(x,y+1,z,(h&0x200L)==0?B_BROWN_MUSHROOM:B_RED_MUSHROOM);
         }
 
         // Low leaf shrubs break up empty forest floors without replacing trees.
         long shrubHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x53485255425F4E58L);
-        int shrubs=1+(int)((shrubHash>>>7)&1L);
+        int shrubs=2+(int)((shrubHash>>>7)&1L);
         for(int n=0;n<shrubs;n++){
             long h=decorationHash(baseX+n*29,1,baseZ-n*41,seed^0x425553485F4E4558L);
             int x=2+(int)((h>>>9)&0x7fffffffL)%12;
@@ -114,13 +114,13 @@ public final class NexoraGenerator extends Normal {
             double climate=t.climate(baseX+x,baseZ+z);
             if((biome!=BIOME_FOREST&&biome!=BIOME_PLAINS)||climate>0.34
                     ||y>=t.snowLine(baseX+x,baseZ+z))continue;
-            if((h&Long.MAX_VALUE)%100L>=(biome==BIOME_FOREST?82:28))continue;
+            if((h&Long.MAX_VALUE)%100L>=(biome==BIOME_FOREST?88:36))continue;
             placeSurfaceBush(chunk,x,y+1,z,h,hi);
         }
 
         // Several deterministic tree candidates per chunk; forest biomes are denser.
         long chunkHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x545245455F43414EL);
-        int candidates=2+(int)((chunkHash>>>5)&1L);
+        int candidates=3+(int)((chunkHash>>>5)&1L);
         for(int n=0;n<candidates;n++){
             long h=decorationHash(baseX+n*37,0,baseZ-n*53,seed^0x4152424F525F4E58L);
             int x=2+(int)((h>>>8)&0x7fffffffL)%12;
@@ -131,7 +131,7 @@ public final class NexoraGenerator extends Normal {
             double climate=t.climate(baseX+x,baseZ+z);
             if(biome==BIOME_DESERT||biome==BIOME_BEACH||biome==BIOME_HILLS
                     ||climate>0.34||y>=t.snowLine(baseX+x,baseZ+z))continue;
-            int chance=biome==BIOME_FOREST?88:52;
+            int chance=biome==BIOME_FOREST?94:38;
             if((h&Long.MAX_VALUE)%100L>=chance)continue;
             boolean level=true;
             for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){
