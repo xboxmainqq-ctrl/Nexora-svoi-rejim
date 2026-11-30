@@ -118,6 +118,35 @@ public final class NexoraGenerator extends Normal {
             placeSurfaceBush(chunk,x,y+1,z,h,hi);
         }
 
+        // Small natural forest glades: suppress a few tree candidates in open,
+        // irregular patches rather than distributing trees as a uniform grid.
+        long gladeHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x474C4144455F4E58L);
+        int gladeX=3+(int)((gladeHash>>>8)&7L),gladeZ=3+(int)((gladeHash>>>16)&7L);
+        int gladeRadius=2+(int)((gladeHash>>>24)&1L);
+
+        // Old stumps and scattered leaf litter add age and variation to forests.
+        long deadwoodHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x44454144574F4F44L);
+        if((deadwoodHash&3L)==0L){
+            int sx=2+(int)((deadwoodHash>>>9)&0x7fffffffL)%12;
+            int sz=2+(int)((deadwoodHash>>>25)&0x7fffffffL)%12;
+            int sy=surfaceHeights[sz*16+sx],sb=chunk.getBiomeId(sx,sz);
+            if(sb==BIOME_FOREST&&chunk.getBlockId(sx,sy,sz)==GRASS
+                    &&chunk.getBlockId(sx,sy+1,sz)==AIR&&sy+2<hi){
+                chunk.setBlockId(sx,sy+1,sz,B_LOG);
+                if(((deadwoodHash>>>4)&1L)==0L&&chunk.getBlockId(sx,sy+2,sz)==AIR)
+                    chunk.setBlockId(sx,sy+2,sz,B_LOG);
+                for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){
+                    if(Math.abs(dx)+Math.abs(dz)>1)continue;
+                    int lx=sx+dx,lz=sz+dz;
+                    if(lx<1||lx>14||lz<1||lz>14)continue;
+                    int ly=surfaceHeights[lz*16+lx];
+                    if(chunk.getBlockId(lx,ly,lz)==GRASS&&chunk.getBlockId(lx,ly+1,lz)==AIR
+                            &&((deadwoodHash+dx*7L+dz*11L)&3L)==0L)
+                        chunk.setBlockId(lx,ly+1,lz,18);
+                }
+            }
+        }
+
         // Several deterministic tree candidates per chunk; forest biomes are denser.
         long chunkHash=decorationHash(baseX>>4,0,baseZ>>4,seed^0x545245455F43414EL);
         int candidates=3+(int)((chunkHash>>>5)&1L);
@@ -133,6 +162,10 @@ public final class NexoraGenerator extends Normal {
                     ||climate>0.34||y>=t.snowLine(baseX+x,baseZ+z))continue;
             int chance=biome==BIOME_FOREST?94:38;
             if((h&Long.MAX_VALUE)%100L>=chance)continue;
+            if(biome==BIOME_FOREST){
+                int gx=x-gladeX,gz=z-gladeZ;
+                if(gx*gx+gz*gz<=gladeRadius*gladeRadius)continue;
+            }
             boolean level=true;
             for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){
                 int px=x+dx,pz=z+dz;
