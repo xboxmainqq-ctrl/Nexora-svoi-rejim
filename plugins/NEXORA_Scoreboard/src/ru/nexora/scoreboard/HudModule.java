@@ -33,6 +33,10 @@ final class HudModule implements Listener {
             "online", "&a☻"
     );
 
+    /** First of the six NEXORA title glyphs (N E X O R A) in the NEXORA_Beasts_RP resource pack. */
+    private static final int TITLE_GLYPH_BASE = 0xF7F0;
+    private static final int TITLE_GLYPH_COUNT = 6;
+
     private static final List<String> DEFAULT_GRADIENT = List.of("&b", "&3", "&9", "&d", "&5");
 
     private final NEXORAScoreboard plugin;
@@ -108,15 +112,22 @@ final class HudModule implements Listener {
 
     /**
      * Scoreboard title. Two styles, chosen by "title-style" in config.yml:
-     * "image" (default) - the NEXORA wordmark with a smooth RGB gradient and two sparkles, drawn as
-     * glyphs U+E010..E017 (page E0) of the NEXORA_HUD_Icons resource pack (needs the pack on the client);
+     * "glyph" (default) - the NEXORA wordmark with a smooth RGB gradient, bold like the rank and clan
+     * prefixes. It is six glyphs U+F7F0..U+F7F5 (N E X O R A) from the NEXORA_Beasts_RP resource
+     * pack (version 1.0.6 or newer, generator make_hud_title_font.py), the same pack that already
+     * draws the ranks and clans;
      * "text" - the server name painted letter by letter with the 16 standard colour codes, works
      * without any pack (Bedrock text has no hex colours).
      */
     private String buildTitle() {
-        if ("image".equalsIgnoreCase(cfg().getString("title-style", "image"))) {
-            // sparkle, N E X O R A, sparkle
-            return "§r\uE016 \uE010\uE011\uE012\uE013\uE014\uE015 \uE017";
+        if (!"text".equalsIgnoreCase(cfg().getString("title-style", "glyph"))) {
+            StringBuilder glyphTitle = new StringBuilder("§r");
+            glyphTitle.append(color(cfg().getString("title-decor-left", "&b◆ ")));
+            for (int i = 0; i < TITLE_GLYPH_COUNT; i++) {
+                glyphTitle.appendCodePoint(TITLE_GLYPH_BASE + i);
+            }
+            glyphTitle.append(color(cfg().getString("title-decor-right", " &d◆")));
+            return glyphTitle.toString();
         }
         String name = cfg().getString("server-name", "NEXORA");
         List<String> palette = cfg().getStringList("title-gradient");
@@ -124,13 +135,13 @@ final class HudModule implements Listener {
             palette = DEFAULT_GRADIENT;
         }
         StringBuilder title = new StringBuilder("§r");
-        title.append(color(cfg().getString("title-decor-left", "&b✦ ")));
+        title.append(color(cfg().getString("title-decor-left", "&b◆ ")));
         int length = name.length();
         for (int i = 0; i < length; i++) {
             int index = length <= 1 ? 0 : Math.round(i * (palette.size() - 1) / (float) (length - 1));
             title.append(color(palette.get(index))).append(name.charAt(i));
         }
-        title.append(color(cfg().getString("title-decor-right", " &d✦")));
+        title.append(color(cfg().getString("title-decor-right", " &d◆")));
         return title.toString();
     }
 

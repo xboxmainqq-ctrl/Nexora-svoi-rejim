@@ -2,11 +2,11 @@
 # Colour codes can be written with '&' (for example &b = aqua, &6 = gold).
 
 # Title style:
-#   image - the NEXORA wordmark with a smooth RGB gradient (cyan -> violet) and two sparkles.
-#           It is a picture from the NEXORA_HUD_Icons resource pack (v1.4.0, glyph page E0), so the
-#           pack must be enabled on the client. Colours: resource-packs/build/GenerateHudPack.java.
+#   glyph - the NEXORA wordmark: bold letters with a smooth RGB gradient (cyan -> violet), drawn the
+#           same way as the rank and clan prefixes. The letters come from the NEXORA_Beasts_RP
+#           resource pack, version 1.0.6 or newer (glyphs U+F7F0..U+F7F5).
 #   text  - the server name below, coloured letter by letter. Works without any resource pack.
-title-style: "image"
+title-style: "glyph"
 
 # Used only when title-style is "text".
 server-name: "NEXORA"
@@ -15,19 +15,15 @@ server-name: "NEXORA"
 # Bedrock text has no hex colours, so only the 16 standard colour codes work here.
 title-gradient: ["&b", "&3", "&9", "&d", "&5"]
 
-# Small decorations around the title (title-style "text").
-title-decor-left: "&b✦ "
-title-decor-right: " &d✦"
+# Small decorations around the title (both styles).
+title-decor-left: "&b◆ "
+title-decor-right: " &d◆"
 
 # Thin line under the title.
 divider: "&8━━━━━━━━━━━━━━"
 
-# Icons at the start of each row. These are plain symbols and work without a resource pack.
-# To use the pictures from the NEXORA_HUD_Icons resource pack (v1.4.0) instead, put the pack
-# glyph into the value, written in YAML in double quotes with a backslash, the letter u and
-# the code: player E000, rank E001, coins E002, NexCoins E003, kills E004, deaths E005,
-# combat E006, online E007. The pack must then be enabled on the client.
-# Example:  coins: "\uE002"
+# Icons at the start of each row. Plain symbols that Bedrock draws itself, no resource pack needed.
+# Colour codes work here too (for example "&6$").
 icons:
   player: "&f☺"
   rank: "&e♛"
