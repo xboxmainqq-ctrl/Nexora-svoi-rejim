@@ -33,14 +33,19 @@ final class HudModule implements Listener {
             "online", "&a☻"
     );
 
-    /** First of the six NEXORA title glyphs (N E X O R A) in the NEXORA_Beasts_RP resource pack. */
-    private static final int TITLE_GLYPH_BASE = 0xF7F0;
-    private static final int TITLE_GLYPH_COUNT = 6;
-
     private static final List<String> DEFAULT_GRADIENT = List.of("&b", "&3", "&9", "&d", "&5");
+
+    /** Colours of the moving title, in the order they flow through the letters (a rainbow loop). */
+    private static final List<String> DEFAULT_WAVE = List.of("&c", "&6", "&e", "&a", "&b", "&9", "&d");
 
     private final NEXORAScoreboard plugin;
     private final Map<UUID, IScoreboard> boards = new HashMap<>();
+    /** Title each player's board was created with; the board is rebuilt when the title changes. */
+    private final Map<UUID, String> titles = new HashMap<>();
+    /** Last rows sent to each player, so the moving title can rebuild the board without asking other plugins again. */
+    private final Map<UUID, List<String>> lastLines = new HashMap<>();
+    /** Animation frame of the moving title. */
+    private long frame;
 
     HudModule(NEXORAScoreboard plugin) {
         this.plugin = plugin;
@@ -64,13 +69,7 @@ final class HudModule implements Listener {
 
     void show(Player player) {
         UUID id = player.getUniqueId();
-        IScoreboard board = boards.get(id);
-        if (board == null) {
-            String objective = "nexora_" + id.toString().replace("-", "");
-            board = new Scoreboard(objective, buildTitle(), "dummy", SortOrder.DESCENDING);
-            boards.put(id, board);
-            board.addViewer(player, DisplaySlot.SIDEBAR);
-        }
+        IScoreboard board = ensureBoard(player, buildTitle());
 
         int combatSeconds = number(callPlugin("NEXORA_PvP", "getCombatSeconds", id), 0);
         int kills = number(callPlugin("NEXORA_PvP", "getKills", id), 0);
@@ -94,7 +93,43 @@ final class HudModule implements Listener {
         }
         lines.add("§r" + icon("online") + " §7Онлайн §a" + online);
         java.util.Collections.reverse(lines);
+        lastLines.put(id, lines);
         board.setLines(lines);
+    }
+
+    /**
+     * Returns the player's board, creating it, or rebuilding it when the title changed. Nukkit's
+     * Scoreboard has no way to rename an existing board, so a new title means a new board.
+     */
+    private IScoreboard ensureBoard(Player player, String title) {
+        UUID id = player.getUniqueId();
+        IScoreboard board = boards.get(id);
+        if (board != null && title.equals(titles.get(id))) {
+            return board;
+        }
+        if (board != null) {
+            board.removeViewer(player, DisplaySlot.SIDEBAR);
+        }
+        String objective = "nexora_" + id.toString().replace("-", "");
+        board = new Scoreboard(objective, title, "dummy", SortOrder.DESCENDING);
+        boards.put(id, board);
+        titles.put(id, title);
+        board.addViewer(player, DisplaySlot.SIDEBAR);
+        return board;
+    }
+
+    /** One step of the moving title: shifts the colours and rebuilds the boards whose title changed. */
+    void animateTitles() {
+        frame++;
+        String title = buildTitle();
+        for (Player player : plugin.getServer().getOnlinePlayers().values()) {
+            UUID id = player.getUniqueId();
+            List<String> lines = lastLines.get(id);
+            if (lines == null || !boards.containsKey(id) || title.equals(titles.get(id))) {
+                continue;
+            }
+            ensureBoard(player, title).setLines(lines);
+        }
     }
 
     private Config cfg() {
@@ -111,37 +146,34 @@ final class HudModule implements Listener {
     }
 
     /**
-     * Scoreboard title. Two styles, chosen by "title-style" in config.yml:
-     * "glyph" (default) - the NEXORA wordmark with a smooth RGB gradient, bold like the rank and clan
-     * prefixes. It is six glyphs U+F7F0..U+F7F5 (N E X O R A) from the NEXORA_Beasts_RP resource
-     * pack (version 1.0.6 or newer, generator make_hud_title_font.py), the same pack that already
-     * draws the ranks and clans;
-     * "text" - the server name painted letter by letter with the 16 standard colour codes, works
-     * without any pack (Bedrock text has no hex colours).
+     * Scoreboard title, chosen by "title-style" in config.yml:
+     * "wave" (default) - bold NEXORA whose letters change colour all the time, so a rainbow seems to
+     * flow through the name; the colours rotate every "title-wave-ticks" ticks (see animateTitles);
+     * "text" - the same name with a fixed colour per letter ("title-gradient").
+     * Bedrock text has no hex colours, so both use the 16 standard colour codes.
      */
     private String buildTitle() {
-        if (!"text".equalsIgnoreCase(cfg().getString("title-style", "glyph"))) {
-            StringBuilder glyphTitle = new StringBuilder("§r");
-            glyphTitle.append(color(cfg().getString("title-decor-left", "&b◆ ")));
-            for (int i = 0; i < TITLE_GLYPH_COUNT; i++) {
-                glyphTitle.appendCodePoint(TITLE_GLYPH_BASE + i);
-            }
-            glyphTitle.append(color(cfg().getString("title-decor-right", " &d◆")));
-            return glyphTitle.toString();
-        }
-        String name = cfg().getString("server-name", "NEXORA");
-        List<String> palette = cfg().getStringList("title-gradient");
+        boolean animated = !"text".equalsIgnoreCase(cfg().getString("title-style", "wave"));
+        List<String> palette = cfg().getStringList(animated ? "title-wave" : "title-gradient");
         if (palette == null || palette.isEmpty()) {
-            palette = DEFAULT_GRADIENT;
+            palette = animated ? DEFAULT_WAVE : DEFAULT_GRADIENT;
         }
+        String bold = cfg().getBoolean("title-bold", true) ? "§l" : "";
+        String name = cfg().getString("server-name", "NEXORA");
         StringBuilder title = new StringBuilder("§r");
         title.append(color(cfg().getString("title-decor-left", "&b◆ ")));
         int length = name.length();
         for (int i = 0; i < length; i++) {
-            int index = length <= 1 ? 0 : Math.round(i * (palette.size() - 1) / (float) (length - 1));
-            title.append(color(palette.get(index))).append(name.charAt(i));
+            int index;
+            if (animated) {
+                // The colour of a letter moves one step along the palette with every frame.
+                index = (int) Math.floorMod((long) i - frame, (long) palette.size());
+            } else {
+                index = length <= 1 ? 0 : Math.round(i * (palette.size() - 1) / (float) (length - 1));
+            }
+            title.append(color(palette.get(index))).append(bold).append(name.charAt(i));
         }
-        title.append(color(cfg().getString("title-decor-right", " &d◆")));
+        title.append("§r").append(color(cfg().getString("title-decor-right", " &d◆")));
         return title.toString();
     }
 
@@ -228,6 +260,8 @@ final class HudModule implements Listener {
     }
 
     private void hide(Player player) {
+        titles.remove(player.getUniqueId());
+        lastLines.remove(player.getUniqueId());
         IScoreboard board = boards.remove(player.getUniqueId());
         if (board != null) {
             board.removeViewer(player, DisplaySlot.SIDEBAR);
@@ -239,5 +273,7 @@ final class HudModule implements Listener {
             hide(player);
         }
         boards.clear();
+        titles.clear();
+        lastLines.clear();
     }
 }
