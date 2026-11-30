@@ -9,6 +9,7 @@ import cn.nukkit.potion.Effect;
 import cn.nukkit.utils.ConfigSection;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -74,8 +75,12 @@ final class KitModule {
 
     boolean handle(CommandSender sender, String command, String[] args) {
         if (!command.equals("kit")) return false;
+        if (args.length > 0 && args[0].equalsIgnoreCase("give")) {
+            give(sender, args);
+            return true;
+        }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cКоманда доступна только игроку.");
+            sender.sendMessage("§cСписок и получение китов доступны только игроку. Выдать кит: /kit give <игрок> <кит>");
             return true;
         }
         if (args.length == 0) {
@@ -110,16 +115,29 @@ final class KitModule {
         return Math.max(0L, last + hours * 3_600_000L - System.currentTimeMillis());
     }
 
-    /** Sort order of the list: 0 ready, 1 cooling down, 2 already taken, 3 not available to the player. */
-    private int state(Player player, String id) {
+    /** Admins take any kit at any time: no cooldown, no "one time only", and nothing is recorded for them. */
+    private boolean bypass(Player player) {
+        return NEXORASurvival.isAdmin(player);
+    }
+
+    /** State as it would be for an ordinary player: 0 ready, 1 cooling down, 2 already taken, 3 no privilege. */
+    private int realState(Player player, String id) {
         if (!canUse(player, id)) return 3;
         long left = left(player.getUniqueId(), id);
         if (left < 0L) return 2;
         return left > 0L ? 1 : 0;
     }
 
+    /** Sort order of the list: 0 ready, 1 cooling down, 2 already taken, 3 not available to the player. */
+    private int state(Player player, String id) {
+        return bypass(player) ? 0 : realState(player, id);
+    }
+
     private String status(Player player, String id) {
-        switch (state(player, id)) {
+        if (bypass(player)) {
+            return realState(player, id) == 0 ? "§aМожно забрать" : "§aМожно забрать §7(админ, без КД)";
+        }
+        switch (realState(player, id)) {
             case 3:
                 return "§8Нужна привилегия";
             case 2:
@@ -201,51 +219,30 @@ final class KitModule {
 
     // ---------------------------------------------------------------- claiming
 
-    /**
-     * Gives a kit. With force the privilege check is skipped (used for the start kit on the first join).
-     * Returns true if the kit was given.
-     */
-    boolean claim(Player player, String id, boolean force) {
-        String path = "kits." + id;
-        if (!plugin.getConfig().exists(path + ".items")) {
-            player.sendMessage(NEXORASurvival.PREFIX + "§cТакого набора нет. Список: §e/kit");
-            return false;
-        }
-        if (!force && !canUse(player, id)) {
-            player.sendMessage(NEXORASurvival.PREFIX + "§cЭтот набор доступен только обладателям соответствующей привилегии.");
-            return false;
-        }
-        long left = left(player.getUniqueId(), id);
-        if (left < 0L) {
-            player.sendMessage(NEXORASurvival.PREFIX + "§7Этот набор можно получить только один раз, ты его уже забрал.");
-            return false;
-        }
-        if (left > 0L) {
-            player.sendMessage(NEXORASurvival.PREFIX + "§eНабор будет доступен через §f" + format(left) + "§e.");
-            return false;
-        }
+    /** What a delivery put into the player's hands. */
+    private record Delivery(int items, int dropped) {
+    }
 
+    /**
+     * Puts the items of a kit into the inventory (what does not fit drops at the player's feet) and applies
+     * its effects. Returns null if the kit has no valid items. Cooldowns are not touched here.
+     */
+    private Delivery deliver(Player target, String id) {
+        String path = "kits." + id;
         List<Item> items = new ArrayList<>();
         for (String raw : plugin.getConfig().getStringList(path + ".items")) {
             Entry entry = parse(raw, false);
             if (entry != null) items.add(entry.item());
         }
-        if (items.isEmpty()) {
-            player.sendMessage(NEXORASurvival.PREFIX + "§cВ наборе нет корректных предметов. Сообщи администрации.");
-            return false;
-        }
+        if (items.isEmpty()) return null;
 
         int dropped = 0;
         for (Item item : items) {
-            for (Item leftover : player.getInventory().addItem(new Item[]{item})) {
-                player.getLevel().dropItem((Vector3) player, leftover);
+            for (Item leftover : target.getInventory().addItem(new Item[]{item})) {
+                target.getLevel().dropItem((Vector3) target, leftover);
                 dropped += leftover.getCount();
             }
         }
-        store.cfg.set("players." + player.getUniqueId() + "." + id, System.currentTimeMillis());
-        store.touch();
-        store.flush();
-
         for (String perk : plugin.getConfig().getStringList(path + ".perk-effects")) {
             try {
                 String[] values = perk.split(":");
@@ -254,18 +251,111 @@ final class KitModule {
                 int amplifier = values.length > 2 ? Integer.parseInt(values[2].trim()) : 0;
                 Effect effect = Effect.getEffect(effectId);
                 if (effect != null && seconds > 0 && amplifier >= 0) {
-                    player.addEffect(effect.setDuration(seconds * 20).setAmplifier(amplifier));
+                    target.addEffect(effect.setDuration(seconds * 20).setAmplifier(amplifier));
                 }
             } catch (RuntimeException exception) {
                 plugin.getLogger().warning("Пропущен некорректный эффект набора " + id + ": " + perk);
             }
         }
+        return new Delivery(items.size(), dropped);
+    }
 
-        player.sendMessage(NEXORASurvival.PREFIX + "§aТы получил набор §f" + displayName(id) + "§a. Предметов: §f" + items.size() + "§a.");
-        if (dropped > 0) {
-            player.sendMessage(NEXORASurvival.PREFIX + "§eИнвентарь был полон, часть предметов (§f" + dropped + "§e) лежит у твоих ног.");
+    /**
+     * A player takes a kit. With force the privilege check is skipped (used for the start kit on the first
+     * join). Admins skip the cooldown too, and their claims are not recorded. Returns true if given.
+     */
+    boolean claim(Player player, String id, boolean force) {
+        if (!plugin.getConfig().exists("kits." + id + ".items")) {
+            player.sendMessage(NEXORASurvival.PREFIX + "§cТакого набора нет. Список: §e/kit");
+            return false;
+        }
+        boolean free = !force && bypass(player);
+        if (!free) {
+            if (!force && !canUse(player, id)) {
+                player.sendMessage(NEXORASurvival.PREFIX + "§cЭтот набор доступен только обладателям соответствующей привилегии.");
+                return false;
+            }
+            long left = left(player.getUniqueId(), id);
+            if (left < 0L) {
+                player.sendMessage(NEXORASurvival.PREFIX + "§7Этот набор можно получить только один раз, ты его уже забрал.");
+                return false;
+            }
+            if (left > 0L) {
+                player.sendMessage(NEXORASurvival.PREFIX + "§eНабор будет доступен через §f" + format(left) + "§e.");
+                return false;
+            }
+        }
+
+        Delivery delivery = deliver(player, id);
+        if (delivery == null) {
+            player.sendMessage(NEXORASurvival.PREFIX + "§cВ наборе нет корректных предметов. Сообщи администрации.");
+            return false;
+        }
+        if (!free) {
+            store.cfg.set("players." + player.getUniqueId() + "." + id, System.currentTimeMillis());
+            store.touch();
+            store.flush();
+        }
+
+        player.sendMessage(NEXORASurvival.PREFIX + "§aТы получил набор §f" + displayName(id) + "§a. Предметов: §f" + delivery.items() + "§a.");
+        if (delivery.dropped() > 0) {
+            player.sendMessage(NEXORASurvival.PREFIX + "§eИнвентарь был полон, часть предметов (§f" + delivery.dropped() + "§e) лежит у твоих ног.");
         }
         return true;
+    }
+
+    /**
+     * /kit give &lt;player&gt; &lt;kit&gt; - an admin hands a kit to an online player. The privilege and the
+     * cooldown of the receiver are ignored and not changed. Gamertags can contain spaces, so everything
+     * between "give" and the last word is the nickname.
+     */
+    private void give(CommandSender sender, String[] args) {
+        if (!NEXORASurvival.isAdmin(sender)) {
+            sender.sendMessage(NEXORASurvival.PREFIX + "§cВыдавать киты могут только администраторы.");
+            return;
+        }
+        if (args.length < 3) {
+            sender.sendMessage(NEXORASurvival.PREFIX + "§e/kit give <игрок> <кит>§7. Киты: §f" + String.join("§7, §f", kitIds()));
+            return;
+        }
+        String id = args[args.length - 1].toLowerCase(Locale.ROOT);
+        String nick = String.join(" ", Arrays.copyOfRange(args, 1, args.length - 1));
+        Player target = findPlayer(nick);
+        if (target == null) {
+            sender.sendMessage(NEXORASurvival.PREFIX + "§cИгрок §f" + nick + "§c не найден или не в сети. Укажи ник полностью.");
+            return;
+        }
+        if (!plugin.getConfig().exists("kits." + id + ".items")) {
+            sender.sendMessage(NEXORASurvival.PREFIX + "§cТакого набора нет. Киты: §f" + String.join("§7, §f", kitIds()));
+            return;
+        }
+        Delivery delivery = deliver(target, id);
+        if (delivery == null) {
+            sender.sendMessage(NEXORASurvival.PREFIX + "§cВ наборе нет корректных предметов, проверь config.yml.");
+            return;
+        }
+        sender.sendMessage(NEXORASurvival.PREFIX + "§aНабор §f" + displayName(id) + "§a выдан игроку §f" + target.getName()
+            + "§a. Предметов: §f" + delivery.items() + "§a." + (delivery.dropped() > 0 ? " §7Часть упала на землю: инвентарь полон." : ""));
+        if (target != sender) {
+            target.sendMessage(NEXORASurvival.PREFIX + "§aАдминистратор §f" + sender.getName() + "§a выдал тебе набор §f" + displayName(id) + "§a.");
+        }
+    }
+
+    /** Online player by nickname: the full name first (any case, "_" counts as a space), then a unique start of it. */
+    private Player findPlayer(String nick) {
+        String wanted = nick.trim().toLowerCase(Locale.ROOT).replace('_', ' ');
+        if (wanted.isEmpty()) return null;
+        Player partial = null;
+        int partialCount = 0;
+        for (Player online : plugin.getServer().getOnlinePlayers().values()) {
+            String name = online.getName().toLowerCase(Locale.ROOT).replace('_', ' ');
+            if (name.equals(wanted)) return online;
+            if (name.startsWith(wanted)) {
+                partial = online;
+                partialCount++;
+            }
+        }
+        return partialCount == 1 ? partial : null;
     }
 
     // ---------------------------------------------------------------- parsing

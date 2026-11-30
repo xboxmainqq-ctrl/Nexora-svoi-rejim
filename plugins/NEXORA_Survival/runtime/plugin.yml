@@ -58,7 +58,7 @@ commands:
     usage: "/tpdeny"
   kit:
     description: Receive a kit
-    usage: "/kit [name]"
+    usage: "/kit [name] | /kit give <player> <name> (admin)"
     aliases: ["kits"]
   kick:
     description: Kick a player (admin)
