@@ -2,6 +2,8 @@ package ru.nexora.worldgen;
 
 import cn.nukkit.level.format.generic.BaseFullChunk;
 import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.blockentity.BlockEntityChest;
+import cn.nukkit.item.Item;
 import cn.nukkit.math.Vector3;
 import cn.nukkit.level.generator.Normal;
 import java.util.Map;
@@ -140,19 +142,62 @@ public final class NexoraGenerator extends Normal {
         if(type==1)buildUndergroundVillage(chunk,minX,maxX,minZ,maxZ,y);
         else if(type==2)buildAncientShrine(chunk,minX,maxX,minZ,maxZ,y);
         else buildAbandonedMine(chunk,minX,maxX,minZ,maxZ,y);
-        createStructureChests(chunk,chunkX,chunkZ,minX,maxX,minZ,maxZ,y);
+        createStructureChests(chunk,chunkX,chunkZ,minX,maxX,minZ,maxZ,y,type,seed);
         connectStructureToNearbyCave(chunk,minX,maxX,minZ,maxZ,y,surfaceHeights,lo,hi);
     }
 
-    /** Creates real chest block entities; setting only block ID 54 produces decorative, unusable blocks. */
+    /** Creates usable chests and fills every one with seed-stable structure loot. */
     private void createStructureChests(BaseFullChunk chunk,int chunkX,int chunkZ,
-            int minX,int maxX,int minZ,int maxZ,int y){
+            int minX,int maxX,int minZ,int maxZ,int y,int structureType,long worldSeed){
         for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++){
             if(chunk.getBlockId(x,y+1,z)!=B_CHEST)continue;
             Vector3 position=new Vector3((chunkX<<4)+x,y+1,(chunkZ<<4)+z);
             BlockEntity blockEntity=BlockEntity.createBlockEntity(BlockEntity.CHEST,chunk,
                     BlockEntity.getDefaultCompound(position,BlockEntity.CHEST));
-            if(blockEntity==null)LOG.warning("Could not create structure chest at "+position);
+            if(blockEntity instanceof BlockEntityChest chest){
+                fillStructureLoot(chest,structureType,
+                        decorationHash((chunkX<<4)+x,y+1,(chunkZ<<4)+z,worldSeed^0x4C4F4F545F4E4558L));
+            }else{
+                LOG.warning("Could not create usable structure chest at "+position);
+            }
+        }
+    }
+
+    /**
+     * Each chest gets a compact, deterministic loot roll. Village supplies are
+     * modest, the shrine is valuable, and abandoned-mine caches focus on mining gear.
+     */
+    private void fillStructureLoot(BlockEntityChest chest,int structureType,long lootSeed){
+        java.util.Random random=new java.util.Random(lootSeed);
+        int stacks=5+random.nextInt(4);
+        for(int slot=0;slot<stacks;slot++){
+            int roll=random.nextInt(100),id,count,meta=0;
+            if(structureType==1){
+                if(roll<24){id=297;count=2+random.nextInt(5);}              // bread
+                else if(roll<43){id=296;count=4+random.nextInt(9);}         // wheat
+                else if(roll<58){id=295;count=3+random.nextInt(8);}         // seeds
+                else if(roll<74){id=263;count=2+random.nextInt(5);}         // coal
+                else if(roll<88){id=39+random.nextInt(2);count=1+random.nextInt(4);} // mushrooms
+                else if(roll<97){id=265;count=1+random.nextInt(3);}         // iron
+                else{id=388;count=1;}                                      // rare emerald
+            }else if(structureType==2){
+                if(roll<22){id=266;count=2+random.nextInt(5);}              // gold
+                else if(roll<42){id=265;count=2+random.nextInt(5);}         // iron
+                else if(roll<58){id=351;meta=4;count=4+random.nextInt(9);}  // lapis
+                else if(roll<73){id=331;count=3+random.nextInt(9);}         // redstone
+                else if(roll<86){id=264;count=1+random.nextInt(2);}         // diamond
+                else if(roll<96){id=388;count=1+random.nextInt(2);}         // emerald
+                else{id=322;count=1;}                                      // golden apple
+            }else{
+                if(roll<25){id=263;count=4+random.nextInt(9);}              // coal
+                else if(roll<45){id=265;count=2+random.nextInt(5);}         // iron
+                else if(roll<60){id=66;count=4+random.nextInt(9);}          // rails
+                else if(roll<75){id=50;count=4+random.nextInt(9);}          // torches
+                else if(roll<87){id=331;count=3+random.nextInt(7);}         // redstone
+                else if(roll<96){id=257;count=1;}                          // iron pickaxe
+                else{id=266;count=1+random.nextInt(2);}                     // gold
+            }
+            chest.getInventory().addItem(Item.get(id,meta,count));
         }
     }
 
