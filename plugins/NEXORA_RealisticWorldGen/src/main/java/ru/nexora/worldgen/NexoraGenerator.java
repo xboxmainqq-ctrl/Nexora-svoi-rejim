@@ -276,7 +276,7 @@ public final class NexoraGenerator extends Normal {
         }
     }
 
-    /** A 4x4 timber cottage with a stone plinth, real two-block wooden door and chimney. */
+    /** A 4x4 timber cottage with a stone plinth, clear entrance and chimney. */
     private void buildVillageHouse(BaseFullChunk chunk,int x1,int z1,int y,int facing){
         int doorX=x1+1,doorZ=z1+1;
         for(int x=x1;x<x1+4;x++)for(int z=z1;z<z1+4;z++){
@@ -345,10 +345,12 @@ public final class NexoraGenerator extends Normal {
             chunk.setBlockId(x1+1,y+1,z1+2,B_FURNACE);
             chunk.setBlockId(x1+2,y+1,z1+2,B_BOOKSHELF);
         }else if(facing==1){
-            chunk.setBlockId(x1+1,y+1,z1+1,26); // simple bed block
+            // A two-block wool sleeping nook is safe on legacy servers where
+            // single-block bed placement would create an invalid bed entity.
+            chunk.setBlockId(x1+1,y+1,z1+1,35);
+            chunk.setBlockId(x1+1,y+1,z1+2,35);
             chunk.setBlockId(x1+2,y+1,z1+1,B_BOOKSHELF);
             chunk.setBlockId(x1+2,y+1,z1+2,B_CHEST);
-            chunk.setBlockId(x1+1,y+2,z1+2,B_TORCH);
         }else if(facing==2){
             chunk.setBlockId(x1+1,y+1,z1+1,B_BOOKSHELF);
             chunk.setBlockId(x1+2,y+1,z1+1,B_BOOKSHELF);
@@ -368,7 +370,11 @@ public final class NexoraGenerator extends Normal {
         int sz=facing==0?z1+4:(facing==3?z1-1:doorZ);
         if(sx>=1&&sx<=14&&sz>=1&&sz<=14){
             chunk.setBlockId(sx,y,sz,B_MOSSY_COBBLESTONE);
-            if(sx+1<=14)chunk.setBlockId(sx+1,y+1,sz,37);
+            // Put the flower beside the step, never in the doorway itself.
+            int flowerX=sx+(facing==0||facing==3?1:0);
+            int flowerZ=sz+(facing==1||facing==2?1:0);
+            if(flowerX>=1&&flowerX<=14&&flowerZ>=1&&flowerZ<=14)
+                chunk.setBlockId(flowerX,y+1,flowerZ,37);
         }
     }
 
