@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-MAX_DIMENSION = 128
+MAX_DIMENSION = 16
 MAX_BLOCKS = 250_000
 
 
@@ -27,6 +27,13 @@ def validate(path):
     elif any(v < 1 or v > MAX_DIMENSION for v in size):
         errors.append(f"each size dimension must be between 1 and {MAX_DIMENSION}")
 
+    origin = data.get("origin")
+    if not isinstance(origin, list) or len(origin) != 3 or any(type(v) is not int for v in origin):
+        errors.append("origin must be three integers [x, y, z]")
+    elif isinstance(size, list) and len(size) == 3 and all(type(v) is int for v in size):
+        if any(origin[i] < 0 or origin[i] >= size[i] for i in range(3)):
+            errors.append("origin must be inside the blueprint bounds")
+
     palette = data.get("palette")
     if not isinstance(palette, dict) or not palette:
         errors.append("palette must be a non-empty object")
@@ -35,8 +42,8 @@ def validate(path):
         for name, block_id in palette.items():
             if not isinstance(name, str) or not name:
                 errors.append("palette names must be non-empty strings")
-            if type(block_id) is not int or not 0 <= block_id <= 65535:
-                errors.append(f"palette entry {name!r} must map to a block ID from 0 to 65535")
+            if type(block_id) is not int or not 0 <= block_id <= 255:
+                errors.append(f"palette entry {name!r} must map to a block ID from 0 to 255")
 
     blocks = data.get("blocks")
     if not isinstance(blocks, list):
