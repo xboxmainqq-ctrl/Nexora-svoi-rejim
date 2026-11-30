@@ -304,7 +304,7 @@ public final class NexoraGenerator extends Normal {
         int sx=facing==1?x1-1:(facing==2?x1+4:doorX);
         int sz=facing==0?z1+4:(facing==3?z1-1:doorZ);
         if(sx>=1&&sx<=14&&sz>=1&&sz<=14){
-            chunk.setBlockId(sx,y,B_MOSSY_COBBLESTONE);
+            chunk.setBlockId(sx,y,sz,B_MOSSY_COBBLESTONE);
             if(sx+1<=14)chunk.setBlockId(sx+1,y+1,sz,37);
         }
     }
