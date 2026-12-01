@@ -7,6 +7,8 @@ import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
+import cn.nukkit.item.Item;
+import cn.nukkit.level.GameRule;
 import cn.nukkit.utils.BossBarColor;
 import cn.nukkit.utils.DummyBossBar;
 import java.io.File;
@@ -124,6 +126,7 @@ final class CombatModule implements Listener {
         Player player = event.getPlayer();
         UUID id = player.getUniqueId();
         if (this.isTagged(id)) {
+            this.applyCombatLogoutPenalty(player);
             this.increment(id, "deaths");
             UUID opponentId = this.combatOpponent.get(id);
             if (opponentId != null && !opponentId.equals(id)) {
@@ -143,6 +146,34 @@ final class CombatModule implements Listener {
         this.taggedUntil.remove(id);
         this.lastDamager.remove(id);
         this.hideCombatBar(id);
+    }
+
+    /**
+     * Apply the inventory part of a normal death while the quitting player is
+     * still attached to the world. PlayerQuitEvent is too late to run the
+     * server's normal death pipeline, so mirror its keep-inventory and
+     * entity-drops game rules here.
+     */
+    private void applyCombatLogoutPenalty(Player player) {
+        if (player.getLevel() == null
+                || player.getLevel().getGameRules().getBoolean(GameRule.KEEP_INVENTORY)) {
+            return;
+        }
+
+        if (player.getLevel().getGameRules().getBoolean(GameRule.DO_ENTITY_DROPS)) {
+            for (Item item : player.getDrops()) {
+                if (item != null && !item.isNull()) {
+                    player.getLevel().dropItem(player, item.clone(), null, true, 40);
+                }
+            }
+        }
+
+        if (player.getInventory() != null) {
+            player.getInventory().clearAll();
+        }
+        if (player.getUIInventory() != null) {
+            player.getUIInventory().clearAll();
+        }
     }
 
     void tick() {
