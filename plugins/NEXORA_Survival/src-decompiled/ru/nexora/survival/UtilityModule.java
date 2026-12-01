@@ -283,7 +283,12 @@ final class UtilityModule implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        onlineSince.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
+        Player player = event.getPlayer();
+        onlineSince.put(player.getUniqueId(), System.currentTimeMillis());
+        // Keep a name -> UUID index so /ignore also works when the target is offline.
+        store.cfg.set("known." + player.getName().toLowerCase(Locale.ROOT), player.getUniqueId().toString());
+        store.touch();
+        store.flush();
     }
 
     private void privateMessage(CommandSender sender, String[] args) {
@@ -361,18 +366,21 @@ final class UtilityModule implements Listener {
             from.sendMessage(PREFIX + "§e/ignore <игрок>");
             return;
         }
-        Player target = find(args[0]);
+        String targetName = args[0];
+        Player target = find(targetName);
         UUID targetId = target == null ? null : target.getUniqueId();
         if (targetId == null) {
-            for (Player online : plugin.getServer().getOnlinePlayers().values()) {
-                if (online.getName().equalsIgnoreCase(args[0])) {
-                    targetId = online.getUniqueId();
-                    break;
+            String knownId = store.cfg.getString("known." + targetName.toLowerCase(Locale.ROOT), "");
+            if (!knownId.isEmpty()) {
+                try {
+                    targetId = UUID.fromString(knownId);
+                } catch (IllegalArgumentException ignored) {
+                    targetId = null;
                 }
             }
         }
         if (targetId == null) {
-            from.sendMessage(PREFIX + "§cУкажи игрока, который сейчас в сети.");
+            from.sendMessage(PREFIX + "§cИгрок не найден. Он должен хотя бы один раз зайти на сервер.");
             return;
         }
         if (targetId.equals(from.getUniqueId())) {
@@ -385,8 +393,8 @@ final class UtilityModule implements Listener {
         store.touch();
         store.flush();
         from.sendMessage(PREFIX + (nowIgnored
-                ? "§aЛичные сообщения игрока §f" + args[0] + " §aтеперь скрыты."
-                : "§aИгрок §f" + args[0] + " §aбольше не игнорируется."));
+                ? "§aЛичные сообщения игрока §f" + targetName + " §aтеперь скрыты, даже когда он не в сети."
+                : "§aИгрок §f" + targetName + " §aбольше не игнорируется."));
     }
 
     private boolean isIgnoring(Player target, UUID sender) {
