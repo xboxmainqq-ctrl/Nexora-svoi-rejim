@@ -133,6 +133,12 @@ commands:
   rules:
     description: Show server rules
     usage: "/rules"
+  ping:
+    description: Show network latency
+    usage: "/ping [player]"
+  near:
+    description: Show nearby players
+    usage: "/near [radius]"
   gear:
     description: Give NEXORA equipment (admin)
     usage: "/gear give <player> <id>"
