@@ -91,6 +91,29 @@ commands:
   shop:
     description: Open the NEXORA coin shop (sections, purchases)
     usage: "/shop"
+  msg:
+    description: Send a private message
+    usage: "/msg <player> <message>"
+    aliases: ["tell", "w", "whisper"]
+  reply:
+    description: Reply to the last private message
+    usage: "/reply <message>"
+    aliases: ["r"]
+  ignore:
+    description: Toggle private messages from a player
+    usage: "/ignore <player>"
+  afk:
+    description: Toggle your AFK status
+    usage: "/afk"
+  back:
+    description: Return to your previous location or death point
+    usage: "/back"
+  heal:
+    description: Restore health
+    usage: "/heal [player]"
+  feed:
+    description: Restore hunger
+    usage: "/feed [player]"
   gear:
     description: Give NEXORA equipment (admin)
     usage: "/gear give <player> <id>"
