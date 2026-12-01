@@ -1,6 +1,7 @@
 package ru.nexora.pvp;
 
 import cn.nukkit.Player;
+import cn.nukkit.entity.Entity;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
@@ -12,6 +13,7 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.lang.reflect.Method;
 
 final class CombatModule implements Listener {
     private final long combatMillis;
@@ -36,10 +38,11 @@ final class CombatModule implements Listener {
 
     @EventHandler
     public void onDamage(EntityDamageByEntityEvent event) {
-        if (!(event.getEntity() instanceof Player victim) || !(event.getDamager() instanceof Player attacker)) {
+        if (!(event.getEntity() instanceof Player victim) || event.isCancelled()) {
             return;
         }
-        if (event.isCancelled() || attacker.getUniqueId().equals(victim.getUniqueId())) {
+        Player attacker = resolveAttacker(event.getDamager());
+        if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId())) {
             return;
         }
         long until = System.currentTimeMillis() + this.combatMillis;
@@ -50,6 +53,29 @@ final class CombatModule implements Listener {
         this.combatOpponent.put(victim.getUniqueId(), attacker.getUniqueId());
         this.updateCombatBar(attacker, until);
         this.updateCombatBar(victim, until);
+    }
+
+    /**
+     * Resolve direct melee hits and projectile hits to the player who caused them.
+     * Reflection keeps compatibility with Nukkit-MOT projectile subclasses that expose
+     * either getShooter() or getOwner().
+     */
+    private Player resolveAttacker(Entity damager) {
+        if (damager instanceof Player player) {
+            return player;
+        }
+        for (String methodName : new String[]{"getShooter", "getOwner"}) {
+            try {
+                Method method = damager.getClass().getMethod(methodName);
+                Object owner = method.invoke(damager);
+                if (owner instanceof Player player) {
+                    return player;
+                }
+            } catch (ReflectiveOperationException ignored) {
+                // Try the next supported projectile owner accessor.
+            }
+        }
+        return null;
     }
 
     @EventHandler
