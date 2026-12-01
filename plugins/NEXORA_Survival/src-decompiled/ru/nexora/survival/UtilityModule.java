@@ -10,6 +10,7 @@ import cn.nukkit.event.player.PlayerMoveEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerTeleportEvent;
 import cn.nukkit.level.Location;
+import cn.nukkit.item.Item;
 import cn.nukkit.event.player.PlayerJoinEvent;
 
 import java.io.File;
@@ -125,7 +126,7 @@ final class UtilityModule implements Listener {
             int feet = level.getBlockIdAt(x, y + 1, z);
             int head = level.getBlockIdAt(x, y + 2, z);
             if (feet != 0 || head != 0 || ground == 8 || ground == 9 || ground == 10 || ground == 11
-                    || ground == 51 || ground == 81 || ground ==  magmaBlockId()) continue;
+                    || ground == 51 || ground == 81 || ground == 213) continue;
             Location destination = new Location(x + 0.5, y + 1.0, z + 0.5, p.getYaw(), p.getPitch(), level);
             if (p.teleport(destination)) {
                 p.sendMessage(PREFIX + "§aТы телепортирован в случайное безопасное место.");
@@ -135,13 +136,6 @@ final class UtilityModule implements Listener {
         p.sendMessage(PREFIX + "§cНе удалось найти безопасное место. Попробуй ещё раз.");
     }
 
-    private int magmaBlockId() {
-        return  magmaBlockIdValue();
-    }
-
-    private int magmaBlockIdValue() {
-        return  magmaBlockId();
-    }
 
     private void enderChest(CommandSender sender) {
         Player p = player(sender);
