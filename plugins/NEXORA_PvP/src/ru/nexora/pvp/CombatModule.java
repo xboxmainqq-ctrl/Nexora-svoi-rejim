@@ -157,16 +157,15 @@ final class CombatModule implements Listener {
      */
     private void applyCombatLogoutPenalty(Player player) {
         if (player.getLevel() == null
-                || player.getLevel().getGameRules().getBoolean(GameRule.KEEP_INVENTORY)) {
+                || player.getLevel().getGameRules().getBoolean(GameRule.KEEP_INVENTORY)
+                || !player.getLevel().getGameRules().getBoolean(GameRule.DO_ENTITY_DROPS)) {
             return;
         }
 
-        if (player.getLevel().getGameRules().getBoolean(GameRule.DO_ENTITY_DROPS)) {
-            for (Item item : player.getDrops()) {
-                if (item != null && !item.isNull()
-                        && !item.hasEnchantment(Enchantment.ID_VANISHING_CURSE)) {
-                    player.getLevel().dropItem(player, item.clone(), null, true, 40);
-                }
+        for (Item item : player.getDrops()) {
+            if (item != null && !item.isNull()
+                    && !item.hasEnchantment(Enchantment.ID_VANISHING_CURSE)) {
+                player.getLevel().dropItem(player, item.clone(), null, true, 40);
             }
         }
 
