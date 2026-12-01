@@ -157,7 +157,22 @@ public final class NEXORADonate extends PluginBase {
         return ids;
     }
 
+    private boolean openChestMenu(Player player, String method, String rankId) {
+        Plugin menus = getServer().getPluginManager().getPlugin("NEXORA_Menus");
+        if (menus == null || !menus.isEnabled()) return false;
+        try {
+            Object result = rankId == null
+                ? menus.getClass().getMethod(method, Player.class).invoke(menus, player)
+                : menus.getClass().getMethod(method, Player.class, String.class).invoke(menus, player, rankId);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().warning("Не удалось открыть сундук-меню доната: " + error);
+            return false;
+        }
+    }
+
     private void openCatalog(Player player) {
+        if (openChestMenu(player, "openDonateCatalog", null)) return;
         List<String> ids = privilegeIds();
         if (ids.isEmpty()) {
             player.sendMessage("§cКаталог привилегий пока пуст.");
@@ -183,6 +198,7 @@ public final class NEXORADonate extends PluginBase {
     }
 
     private void openDetails(Player player, String id) {
+        if (openChestMenu(player, "openDonateDetails", id)) return;
         String path = "privileges." + id;
         if (!getConfig().exists(path + ".label")) {
             openCatalog(player);
