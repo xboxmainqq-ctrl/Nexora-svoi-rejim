@@ -1,0 +1,26 @@
+name: Build NEXORA_Donate
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_Donate/**"
+      - ".github/workflows/nexora-donate-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build plugin
+        run: mvn -B -f plugins/NEXORA_Donate/pom.xml clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Donate
+          path: plugins/NEXORA_Donate/target/NEXORA_Donate.jar
+          if-no-files-found: error
