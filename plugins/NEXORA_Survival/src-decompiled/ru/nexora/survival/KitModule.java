@@ -75,6 +75,12 @@ final class KitModule {
 
     boolean handle(CommandSender sender, String command, String[] args) {
         if (!command.equals("kit")) return false;
+        if (args.length > 0 && args[0].equalsIgnoreCase("preview")) {
+            if (!(sender instanceof Player player)) { sender.sendMessage("§cКоманда доступна только игроку."); return true; }
+            if (args.length < 2) { player.sendMessage(NEXORASurvival.PREFIX + "§e/kit preview <название>"); return true; }
+            preview(player, args[1].toLowerCase(Locale.ROOT));
+            return true;
+        }
         if (args.length > 0 && args[0].equalsIgnoreCase("give")) {
             give(sender, args);
             return true;
@@ -88,6 +94,16 @@ final class KitModule {
         } else {
             claim(player, args[0].toLowerCase(Locale.ROOT), false);
         }
+        return true;
+    }
+
+    /** Opens the existing kit detail screen without claiming the kit. */
+    boolean preview(Player player, String id) {
+        if (!plugin.getConfig().exists("kits." + id + ".items")) {
+            player.sendMessage(NEXORASurvival.PREFIX + "§cТакого набора нет. Список: §e/kit");
+            return false;
+        }
+        openKit(player, id);
         return true;
     }
 
