@@ -1,4 +1,5 @@
 name: Build NEXORA_Menus
+# Keep the menu artifact build attached to every chest-menu implementation update.
 on:
   push:
     paths:
