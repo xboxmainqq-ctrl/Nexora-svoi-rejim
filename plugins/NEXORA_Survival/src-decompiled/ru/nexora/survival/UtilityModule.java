@@ -324,6 +324,7 @@ final class UtilityModule implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         onlineSince.put(player.getUniqueId(), System.currentTimeMillis());
+        loadBack(player);
         // Keep a name -> UUID index so /ignore also works when the target is offline.
         store.cfg.set("known." + player.getName().toLowerCase(Locale.ROOT), player.getUniqueId().toString());
         store.touch();
@@ -507,18 +508,20 @@ final class UtilityModule implements Listener {
     private void back(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
-        Location destination = lastLocations.remove(p.getUniqueId());
+        UUID id = p.getUniqueId();
+        Location destination = lastLocations.get(id);
         if (destination == null || destination.getLevel() == null) {
             p.sendMessage(PREFIX + "§cНет сохранённой точки возврата.");
             return;
         }
-        skipBackCapture.add(p.getUniqueId());
+        skipBackCapture.add(id);
         if (!p.teleport(destination)) {
-            skipBackCapture.remove(p.getUniqueId());
-            lastLocations.put(p.getUniqueId(), destination);
+            skipBackCapture.remove(id);
             p.sendMessage(PREFIX + "§cНе удалось вернуться в прошлую точку.");
             return;
         }
+        lastLocations.remove(id);
+        clearBack(id);
         p.sendMessage(PREFIX + "§aТы вернулся в предыдущую точку.");
     }
 
@@ -569,20 +572,59 @@ final class UtilityModule implements Listener {
                 location.getYaw(), location.getPitch(), location.getLevel());
     }
 
+    private void saveBack(UUID id, Location location) {
+        if (location == null || location.getLevel() == null) return;
+        String path = "back." + id;
+        store.cfg.set(path + ".world", location.getLevel().getName());
+        store.cfg.set(path + ".x", location.getX());
+        store.cfg.set(path + ".y", location.getY());
+        store.cfg.set(path + ".z", location.getZ());
+        store.cfg.set(path + ".yaw", location.getYaw());
+        store.cfg.set(path + ".pitch", location.getPitch());
+        store.touch();
+    }
+
+    private void loadBack(Player player) {
+        String path = "back." + player.getUniqueId();
+        String world = store.cfg.getString(path + ".world", "");
+        if (world.isEmpty()) return;
+        var level = plugin.getServer().getLevelByName(world);
+        if (level == null) return;
+        Location location = new Location(
+                store.cfg.getDouble(path + ".x"),
+                store.cfg.getDouble(path + ".y"),
+                store.cfg.getDouble(path + ".z"),
+                (float) store.cfg.getDouble(path + ".yaw"),
+                (float) store.cfg.getDouble(path + ".pitch"),
+                level);
+        lastLocations.put(player.getUniqueId(), location);
+    }
+
+    private void clearBack(UUID id) {
+        String path = "back." + id;
+        store.cfg.set(path + ".world", "");
+        store.touch();
+        store.flush();
+    }
+
     @EventHandler
     public void onTeleport(PlayerTeleportEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         if (skipBackCapture.remove(id)) return;
         if (event.getFrom() != null && event.getFrom().getLevel() != null) {
-            lastLocations.put(id, copy(event.getFrom()));
+            Location previous = copy(event.getFrom());
+            lastLocations.put(id, previous);
+            saveBack(id, previous);
         }
     }
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
         Player p = event.getEntity();
-        lastLocations.put(p.getUniqueId(), new Location(p.getX(), p.getY(), p.getZ(),
-                p.getYaw(), p.getPitch(), p.getLevel()));
+        Location death = new Location(p.getX(), p.getY(), p.getZ(),
+                p.getYaw(), p.getPitch(), p.getLevel());
+        lastLocations.put(p.getUniqueId(), death);
+        saveBack(p.getUniqueId(), death);
     }
 
     @EventHandler
