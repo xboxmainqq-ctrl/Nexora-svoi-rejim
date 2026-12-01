@@ -220,10 +220,20 @@ final class Pages {
                 "§7Посмотреть правила проекта", "", "§eНажми, чтобы открыть /rules"), command("rules"));
         menu.set(29, Items.make(Items.paper(), "§d§lМоё время",
                 "§7Сколько времени ты провёл на сервере", "", "§eНажми, чтобы выполнить /playtime"), command("playtime"));
-        menu.set(31, Items.make(Items.head(), "§f§lПоследний вход",
-                "§7Узнать, когда игрок был в сети", "§8Команда: /seen <ник>"), null);
+        menu.set(31, Items.make(Items.head(), "§f§lИстория игроков",
+                "§7Выбери игрока, чтобы проверить", "§7его онлайн-статус и активность",
+                "", "§eНажми, чтобы открыть список"), open(() -> players(player, 0)));
         menu.set(33, Items.make(Items.nameTag(), "§6§lСтатус AFK",
                 "§7Включить или выключить статус AFK", "", "§eНажми, чтобы выполнить /afk"), command("afk"));
+        menu.set(38, Items.make(Items.arrow(), "§a§lВернуться назад",
+                "§7Вернуться к последней точке", "", "§eНажми, чтобы выполнить /back"), command("back"));
+        menu.set(40, Items.make(Items.pearl(), "§d§lСлучайная телепортация",
+                "§7Найти безопасное случайное место", "", "§eНажми, чтобы выполнить /rtp"), command("rtp"));
+        menu.set(42, Items.make(Items.chest(), "§6§lЭндер-сундук",
+                "§7Открыть личное хранилище", "", "§eНажми, чтобы выполнить /enderchest"), command("enderchest"));
+        menu.set(43, Items.make(Items.barrier(), "§c§lУдалить предмет",
+                "§7Безопасно очистить предмет в руке", "§8Попросит подтверждение",
+                "", "§eНажми, чтобы выполнить /trash"), command("trash"));
         return menu;
     }
 
