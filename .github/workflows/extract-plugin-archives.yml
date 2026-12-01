@@ -60,14 +60,21 @@ jobs:
               mkdir -p "$plugin_dir/src-decompiled"
               java -jar /tmp/cfr.jar "dist/$name.jar" --outputdir "$plugin_dir/src-decompiled" --silent true
             fi
-            cat > "$plugin_dir/BUILD_AND_SOURCE_INFO.md" <<EOF
-          # $name: сборка и исходники
+            python3 - "$plugin_dir" "$name" <<'PY'
+          from pathlib import Path
+          import sys
 
-          - Готовый JAR для тестового сервера: `dist/$name.jar` в корне репозитория.
+          plugin_dir = Path(sys.argv[1])
+          name = sys.argv[2]
+          report = f"""# {name}: сборка и исходники
+
+          - Готовый JAR для тестового сервера: `dist/{name}.jar` в корне репозитория.
           - Распакованные ресурсы и байткод: `runtime/`.
           - Декомпилированный Java-код (если в архиве были .class): `src-decompiled/`.
           - Декомпиляция не является оригинальными исходниками: перед изменениями и сборкой проверьте импорты, зависимости и структуру проекта.
-          EOF
+          """
+          (plugin_dir / "BUILD_AND_SOURCE_INFO.md").write_text(report, encoding="utf-8")
+          PY
           done
       - name: Commit prepared plugins
         run: |
