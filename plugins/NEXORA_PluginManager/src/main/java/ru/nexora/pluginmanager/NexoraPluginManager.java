@@ -7,9 +7,6 @@ import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.plugin.PluginManager;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -40,7 +37,7 @@ public final class NexoraPluginManager extends PluginBase {
                 if (args.length < 2) sender.sendMessage("§eИспользование: /plugin reload <название>");
                 else reloadOne(sender, args[1]);
             }
-            case "reloadall" -> reloadAll(sender);
+            case "reloadall" -> sender.sendMessage("§cКоманда /plugin reloadall отключена: массовая перезагрузка нарушает зависимости плагинов. Используй полный перезапуск сервера.");
             default -> sendHelp(sender);
         }
         return true;
@@ -51,7 +48,6 @@ public final class NexoraPluginManager extends PluginBase {
         sender.sendMessage("§e/plugin list §7— список загруженных плагинов");
         sender.sendMessage("§e/plugin info <название> §7— информация о плагине");
         sender.sendMessage("§e/plugin reload <название> §7— выключить и снова включить плагин");
-        sender.sendMessage("§e/plugin reloadall §7— перезапустить жизненный цикл всех плагинов");
     }
 
     private void listPlugins(CommandSender sender) {
@@ -88,41 +84,30 @@ public final class NexoraPluginManager extends PluginBase {
             sender.sendMessage("§cНельзя перезагрузить сам менеджер или внутренний плагин Nukkit-MOT.");
             return;
         }
+        String dependent = findEnabledDependent(plugin);
+        if (dependent != null) {
+            sender.sendMessage("§cНельзя перезагрузить " + plugin.getName()
+                    + ": от него зависит включённый плагин " + dependent + ". Перезапусти сервер.");
+            return;
+        }
         sender.sendMessage("§eПерезагрузка " + plugin.getName() + "...");
         if (restartLifecycle(plugin)) sender.sendMessage("§a" + plugin.getName() + " снова включён.");
         else sender.sendMessage("§cНе удалось включить " + plugin.getName() + ". Проверь консоль сервера.");
     }
 
-    private void reloadAll(CommandSender sender) {
-        PluginManager manager = getServer().getPluginManager();
-        List<Plugin> ordered = new ArrayList<>(manager.getPlugins().values());
-        ordered.removeIf(plugin -> plugin == this || plugin == InternalPlugin.INSTANCE);
-        sender.sendMessage("§eПерезапуск жизненного цикла " + ordered.size() + " плагинов...");
-        int disabled = 0;
-        int enabled = 0;
-        List<Plugin> reverse = new ArrayList<>(ordered);
-        Collections.reverse(reverse);
-        for (Plugin plugin : reverse) {
-            try {
-                if (plugin.isEnabled()) {
-                    manager.disablePlugin(plugin);
-                    disabled++;
+    private String findEnabledDependent(Plugin target) {
+        String targetName = target.getName();
+        for (Plugin candidate : getServer().getPluginManager().getPlugins().values()) {
+            if (!candidate.isEnabled() || candidate == target) {
+                continue;
+            }
+            for (String dependency : candidate.getDescription().getDepend()) {
+                if (dependency.equalsIgnoreCase(targetName)) {
+                    return candidate.getName();
                 }
-            } catch (Throwable error) {
-                getLogger().error("Ошибка отключения " + plugin.getName(), error);
             }
         }
-        for (Plugin plugin : ordered) {
-            try {
-                if (!plugin.isEnabled()) manager.enablePlugin(plugin);
-                if (plugin.isEnabled()) enabled++;
-                else getLogger().error("Плагин остался выключенным после reloadall: " + plugin.getName());
-            } catch (Throwable error) {
-                getLogger().error("Ошибка включения " + plugin.getName(), error);
-            }
-        }
-        sender.sendMessage("§aГотово. Выключено: §f" + disabled + "§a, снова включено: §f" + enabled);
-        if (enabled != ordered.size()) sender.sendMessage("§cНекоторые плагины не запустились. Подробности в консоли.");
+        return null;
     }
 
     private boolean restartLifecycle(Plugin plugin) {
