@@ -101,7 +101,7 @@ commands:
     aliases: ["r"]
   ignore:
     description: Toggle private messages from a player
-    usage: "/ignore <player>"
+    usage: "/ignore <player> | /ignore list | /ignore clear"
   afk:
     description: Toggle your AFK status
     usage: "/afk"
