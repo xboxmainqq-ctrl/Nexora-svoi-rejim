@@ -139,10 +139,19 @@ commands:
   near:
     description: Show nearby players
     usage: "/near [radius]"
+  fly:
+    description: Toggle flight (admin or permission)
+    usage: "/fly"
+  suicide:
+    description: Confirm and respawn
+    usage: "/suicide"
   gear:
     description: Give NEXORA equipment (admin)
     usage: "/gear give <player> <id>"
 permissions:
+  nexora.survival.fly:
+    description: Allow a player to toggle flight
+    default: op
   nexora.survival.admin:
     description: Administer NEXORA Survival (set spawn and warps, manage balances)
     default: op
