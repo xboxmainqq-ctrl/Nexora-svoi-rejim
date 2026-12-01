@@ -58,7 +58,7 @@ commands:
     usage: "/tpdeny"
   kit:
     description: Receive a kit
-    usage: "/kit [name] | /kit give <player> <name> (admin)"
+    usage: "/kit [name] | /kit preview <name> | /kit give <player> <name> (admin)"
     aliases: ["kits"]
   kick:
     description: Kick a player (admin)
@@ -114,6 +114,25 @@ commands:
   feed:
     description: Restore hunger
     usage: "/feed [player]"
+  rtp:
+    description: Teleport to a random safe location
+    usage: "/rtp"
+  enderchest:
+    description: Open your ender chest
+    usage: "/enderchest"
+    aliases: ["ec"]
+  trash:
+    description: Safely delete the item in your hand
+    usage: "/trash"
+  playtime:
+    description: Show online playtime
+    usage: "/playtime [player]"
+  seen:
+    description: Show when a player was last online
+    usage: "/seen <player>"
+  rules:
+    description: Show server rules
+    usage: "/rules"
   gear:
     description: Give NEXORA equipment (admin)
     usage: "/gear give <player> <id>"
