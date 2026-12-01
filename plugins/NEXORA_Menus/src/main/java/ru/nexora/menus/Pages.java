@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 /** All windows of the menu. Every method builds a fresh window, so the data on it is current. */
 final class Pages {
     static final String SECTION_NAMES = "наборы (kits), магазин (shop), баланс (balance), дома (homes), "
-            + "варпы (warps), телепорты (tp), игроки (players), полезное (utilities), кланы (clans), донат (donate), подземелья (dungeons)";
+            + "варпы (warps), телепорты (tp), игроки (players), полезное (utilities), кланы (clans), донат (donate)";
 
     private static final String TITLE = "§8✦ §6NEXORA §8| §0";
     private static final String LINE = "§8━━━━━━━━━━━━━━";
@@ -89,12 +89,6 @@ final class Pages {
             case "privileges":
             case "привилегии":
                 return () -> donateCatalog(player);
-            case "dungeon":
-            case "dungeons":
-            case "подземелье":
-            case "подземелья":
-            case "данжи":
-                return () -> dungeons(player);
             default:
                 return null;
         }
@@ -193,8 +187,6 @@ final class Pages {
                 open(() -> clans(player)));
         menu.set(38, section(Items.star(), "§d§lДонат", "Привилегии NEXORA", "описание и возможности рангов"),
                 open(() -> donateCatalog(player)));
-        menu.set(42, section(Items.gold(), "§6§lПодземелья", "Испытания и боссы", "выбор уровня сложности"),
-                open(() -> dungeons(player)));
         footer(menu, null);
         return menu;
     }
@@ -553,26 +545,5 @@ final class Pages {
         return menu;
     }
 
-    ChestMenu dungeons(Player player) {
-        ChestMenu menu = window("Подземелья");
-        footer(menu, () -> main(player));
-        header(menu, Items.gold(), "§6§lПодземелья NEXORA",
-                "§7Пройди волны монстров и одолей финального босса",
-                "§8Чем выше сложность — тем ценнее награда");
-        menu.set(20, Items.make(Items.emerald(), "§a§l⚔ Лёгкое подземелье",
-                "§7Для начинающих", "§7Небольшое испытание", "", "§eНажми, чтобы начать"),
-                p -> plugin.startDungeon(p, "easy"));
-        menu.set(22, Items.make(Items.gold(), "§e§l⚔ Обычное подземелье",
-                "§7Настоящее испытание", "§7Средняя сложность", "", "§eНажми, чтобы начать"),
-                p -> plugin.startDungeon(p, "normal"));
-        menu.set(24, Items.make(Items.redstone(), "§c§l☠ Сложное подземелье",
-                "§7Для подготовленных", "§7Максимальная сложность", "", "§eНажми, чтобы начать"),
-                p -> plugin.startDungeon(p, "hard"));
-        menu.set(31, Items.make(Items.paper(), "§b§lНаграды",
-                "§7Лёгкое: §b80 XP §8· §61 золото",
-                "§7Обычное: §b160 XP §8· §67 золота",
-                "§7Сложное: §b300 XP §8· §615 золота"), null);
-        return menu;
-    }
 
 }
