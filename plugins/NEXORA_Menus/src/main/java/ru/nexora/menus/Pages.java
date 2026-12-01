@@ -187,7 +187,7 @@ final class Pages {
                 open(() -> warps(player, 0)));
         menu.set(33, section(Items.compass(), "§a§lТелепорты", "Спавн, дома, варпы", "телепорт к игроку"),
                 open(() -> teleports(player)));
-        menu.set(39, section(Items.clock(), "§b§lПолезное", "Статус и информация", "пинг, рядом, правила, время"),
+        menu.set(39, section(Items.compass(), "§b§lПолезное", "Статус и информация", "пинг, рядом, правила, время"),
                 open(() -> utilities(player)));
         menu.set(40, section(Items.banner(), "§9§lКланы", "Управление кланом", "создание, приглашения, список"),
                 open(() -> clans(player)));
@@ -218,9 +218,9 @@ final class Pages {
                 "", "§eНажми, чтобы выполнить /near"), command("near"));
         menu.set(24, Items.make(Items.paper(), "§e§lПравила сервера",
                 "§7Посмотреть правила проекта", "", "§eНажми, чтобы открыть /rules"), command("rules"));
-        menu.set(29, Items.make(Items.book(), "§d§lМоё время",
+        menu.set(29, Items.make(Items.paper(), "§d§lМоё время",
                 "§7Сколько времени ты провёл на сервере", "", "§eНажми, чтобы выполнить /playtime"), command("playtime"));
-        menu.set(31, Items.make(Items.playerHead(), "§f§lПоследний вход игрока",
+        menu.set(31, Items.make(Items.head(), "§f§lПоследний вход",
                 "§7Узнать, когда игрок был в сети", "§8Команда: /seen <ник>"), null);
         menu.set(33, Items.make(Items.nameTag(), "§6§lСтатус AFK",
                 "§7Включить или выключить статус AFK", "", "§eНажми, чтобы выполнить /afk"), command("afk"));
