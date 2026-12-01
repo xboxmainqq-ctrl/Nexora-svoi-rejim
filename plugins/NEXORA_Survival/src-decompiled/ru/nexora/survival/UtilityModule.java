@@ -402,7 +402,51 @@ final class UtilityModule implements Listener {
         Player from = player(sender);
         if (from == null) return;
         if (args.length == 0) {
-            from.sendMessage(PREFIX + "§e/ignore <игрок>");
+            from.sendMessage(PREFIX + "§e/ignore <игрок> §7| §e/ignore list §7| §e/ignore clear");
+            return;
+        }
+        if (args[0].equalsIgnoreCase("list")) {
+            Object knownObject = store.cfg.get("known");
+            int shown = 0;
+            if (knownObject instanceof Map<?, ?> known) {
+                for (Map.Entry<?, ?> entry : known.entrySet()) {
+                    String name = String.valueOf(entry.getKey());
+                    try {
+                        UUID id = UUID.fromString(String.valueOf(entry.getValue()));
+                        if (store.cfg.getBoolean("ignored." + from.getUniqueId() + "." + id, false)) {
+                            from.sendMessage("§8- §f" + name);
+                            shown++;
+                        }
+                    } catch (IllegalArgumentException ignored) {
+                        // Ignore malformed legacy entries.
+                    }
+                }
+            }
+            from.sendMessage(PREFIX + (shown == 0 ? "§7Список игнорирования пуст." : "§7Игнорируемых игроков: §e" + shown));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("clear")) {
+            Object knownObject = store.cfg.get("known");
+            int cleared = 0;
+            if (knownObject instanceof Map<?, ?> known) {
+                for (Object value : known.values()) {
+                    try {
+                        UUID id = UUID.fromString(String.valueOf(value));
+                        String path = "ignored." + from.getUniqueId() + "." + id;
+                        if (store.cfg.getBoolean(path, false)) {
+                            store.cfg.set(path, false);
+                            cleared++;
+                        }
+                    } catch (IllegalArgumentException ignored) {
+                        // Ignore malformed legacy entries.
+                    }
+                }
+            }
+            if (cleared > 0) {
+                store.touch();
+                store.flush();
+            }
+            from.sendMessage(PREFIX + "§aСписок очищен. Снято игнорирование: §e" + cleared);
             return;
         }
         String targetName = args[0];
