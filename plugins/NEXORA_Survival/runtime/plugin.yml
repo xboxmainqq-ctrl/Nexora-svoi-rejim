@@ -145,6 +145,9 @@ commands:
   suicide:
     description: Confirm and respawn
     usage: "/suicide"
+  hat:
+    description: Wear the item in your hand as a helmet
+    usage: "/hat"
   gear:
     description: Give NEXORA equipment (admin)
     usage: "/gear give <player> <id>"
