@@ -41,6 +41,13 @@ final class UtilityModule implements Listener {
     }
 
     void flush() {
+        long now = System.currentTimeMillis();
+        for (Map.Entry<UUID, Long> entry : onlineSince.entrySet()) {
+            String playPath = "playtime." + entry.getKey();
+            store.cfg.set(playPath, store.cfg.getLong(playPath, 0L) + Math.max(0L, now - entry.getValue()));
+            entry.setValue(now);
+            store.touch();
+        }
         store.flush();
     }
 
