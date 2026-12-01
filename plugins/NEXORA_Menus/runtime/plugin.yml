@@ -4,7 +4,7 @@ version: "2.0.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Chest-style menus (54 slots) with sections: kits, shop, homes, warps, teleports, clans, balance"
-softdepend: [NEXORA_Survival]
+softdepend: [NEXORA_Survival, NEXORA_Donate, NEXORA_Dungeons]
 commands:
   menu:
     description: Open the NEXORA menu (or one of its sections)
