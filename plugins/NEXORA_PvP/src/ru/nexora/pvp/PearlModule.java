@@ -6,7 +6,6 @@ import cn.nukkit.entity.projectile.EntityEnderPearl;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.ProjectileLaunchEvent;
-import cn.nukkit.event.player.PlayerQuitEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -69,8 +68,4 @@ final class PearlModule implements Listener {
         }
     }
 
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        this.cooldowns.remove(event.getPlayer().getUniqueId());
-    }
 }
