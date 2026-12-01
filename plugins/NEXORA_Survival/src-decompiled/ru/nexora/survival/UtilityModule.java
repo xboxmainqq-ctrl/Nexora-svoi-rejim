@@ -97,6 +97,12 @@ final class UtilityModule implements Listener {
             case "rules":
                 rules(sender);
                 return true;
+            case "ping":
+                ping(sender, args);
+                return true;
+            case "near":
+                near(sender, args);
+                return true;
             default:
                 return false;
         }
@@ -204,6 +210,55 @@ final class UtilityModule implements Listener {
             return;
         }
         sender.sendMessage(PREFIX + "§7Игрок §f" + args[0] + " §7последний раз был на сервере: §e" + new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm").format(new java.util.Date(timestamp)));
+    }
+
+    private void ping(CommandSender sender, String[] args) {
+        Player target;
+        if (args.length == 0) {
+            target = player(sender);
+            if (target == null) return;
+        } else {
+            target = find(args[0]);
+            if (target == null) {
+                sender.sendMessage(PREFIX + "§cИгрок не найден или не в сети.");
+                return;
+            }
+        }
+        int ping = Math.max(0, target.getPing());
+        String color = ping < 100 ? "§a" : ping < 200 ? "§e" : "§c";
+        sender.sendMessage(PREFIX + "§7Задержка §f" + target.getName() + "§7: " + color + ping + " ms");
+    }
+
+    private void near(CommandSender sender, String[] args) {
+        Player p = player(sender);
+        if (p == null) return;
+        int radius = 100;
+        if (args.length > 0) {
+            try {
+                radius = Integer.parseInt(args[0]);
+            } catch (NumberFormatException ignored) {
+                p.sendMessage(PREFIX + "§e/near [радиус 1-256]");
+                return;
+            }
+        }
+        radius = Math.max(1, Math.min(256, radius));
+        java.util.List<String> nearby = new java.util.ArrayList<>();
+        for (Player other : plugin.getServer().getOnlinePlayers().values()) {
+            if (other.getUniqueId().equals(p.getUniqueId()) || other.getLevel() != p.getLevel()) continue;
+            double dx = other.getX() - p.getX();
+            double dy = other.getY() - p.getY();
+            double dz = other.getZ() - p.getZ();
+            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (distance <= radius) {
+                nearby.add("§f" + other.getName() + " §7— §e" + Math.round(distance) + " м");
+            }
+        }
+        p.sendMessage("§6§l✦ ИГРОКИ РЯДОМ");
+        if (nearby.isEmpty()) {
+            p.sendMessage("§7В радиусе §e" + radius + " §7блоков никого нет.");
+            return;
+        }
+        for (String line : nearby) p.sendMessage(line);
     }
 
     private void rules(CommandSender sender) {
