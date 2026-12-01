@@ -247,6 +247,16 @@ implements Listener {
         }
     }
 
+    /** Names of the player's homes (NEXORA_Menus). */
+    List<String> homeNames(Player player) {
+        return this.keys(this.homes, this.homeBase(player));
+    }
+
+    /** Names of all warps (NEXORA_Menus). */
+    List<String> warpNames() {
+        return this.keys(this.warps, "warps");
+    }
+
     private String homeBase(Player player) {
         return "homes." + String.valueOf(player.getUniqueId());
     }

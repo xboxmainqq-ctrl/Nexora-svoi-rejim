@@ -123,6 +123,32 @@ extends PluginBase {
         this.economy.deposit(id, amount);
     }
 
+    // ---- API for NEXORA_Menus. It is called by reflection, so keep these names and signatures. ----
+
+    public List<java.util.Map<String, Object>> menuKits(Player player) {
+        return this.kits.menuRows(player);
+    }
+
+    public List<cn.nukkit.item.Item> menuKitItems(String id) {
+        return this.kits.menuItems(id);
+    }
+
+    public boolean menuClaimKit(Player player, String id) {
+        return this.kits.claim(player, id, false);
+    }
+
+    public List<String> menuHomes(Player player) {
+        return this.teleports.homeNames(player);
+    }
+
+    public int menuHomesLimit(Player player) {
+        return this.social.homesLimit(player);
+    }
+
+    public List<String> menuWarps() {
+        return this.teleports.warpNames();
+    }
+
     EconomyModule economy() {
         return this.economy;
     }

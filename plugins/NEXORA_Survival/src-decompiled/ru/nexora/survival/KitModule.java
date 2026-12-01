@@ -91,6 +91,55 @@ final class KitModule {
         return true;
     }
 
+    // ---------------------------------------------------------------- API for NEXORA_Menus
+
+    /**
+     * One row per kit for the chest menu, ready kits first: id, name, state (0 ready, 1 cooling down,
+     * 2 already taken, 3 no privilege), status, hours, perks (effect texts), contents (item texts)
+     * and icon (a copy of the first item of the kit).
+     */
+    List<Map<String, Object>> menuRows(Player player) {
+        List<String> ids = kitIds();
+        ids.sort(Comparator.comparingInt(id -> state(player, id)));
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (String id : ids) {
+            Map<String, Object> row = new HashMap<>();
+            row.put("id", id);
+            row.put("name", displayName(id));
+            row.put("state", state(player, id));
+            row.put("status", status(player, id));
+            row.put("hours", plugin.getConfig().getInt("kits." + id + ".cooldown-hours", 24));
+            List<String> perks = new ArrayList<>();
+            for (String perk : plugin.getConfig().getStringList("kits." + id + ".perk-effects")) {
+                String text = describeEffect(perk);
+                if (text != null) perks.add(text);
+            }
+            row.put("perks", perks);
+            List<String> contents = new ArrayList<>();
+            Item icon = null;
+            for (String raw : plugin.getConfig().getStringList("kits." + id + ".items")) {
+                Entry entry = parse(raw, true);
+                if (entry == null) continue;
+                contents.add(entry.text());
+                if (icon == null) icon = entry.item();
+            }
+            row.put("contents", contents);
+            row.put("icon", icon == null ? null : icon.clone());
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    /** The real items of a kit (with enchantments) for the preview window. */
+    List<Item> menuItems(String id) {
+        List<Item> items = new ArrayList<>();
+        for (String raw : plugin.getConfig().getStringList("kits." + id + ".items")) {
+            Entry entry = parse(raw, true);
+            if (entry != null) items.add(entry.item());
+        }
+        return items;
+    }
+
     // ---------------------------------------------------------------- state
 
     private List<String> kitIds() {
