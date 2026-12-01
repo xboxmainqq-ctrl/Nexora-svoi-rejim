@@ -67,10 +67,22 @@ public final class NexoraMenus extends PluginBase implements Listener {
     public void onDisable() {
         for (Player player : getServer().getOnlinePlayers().values()) {
             Session session = sessions.get(player.getUniqueId());
-            if (session != null && session.current != null) {
-                session.navigating = false;
-                closeServerWindow(player, session.current);
+            if (session == null) {
+                continue;
             }
+            session.token++; // invalidate delayed open/restore tasks
+            session.navigating = false;
+            if (session.current != null) {
+                ChestMenu menu = session.current;
+                session.current = null;
+                closeServerWindow(player, menu);
+            }
+            if (session.placed) {
+                session.placed = false;
+                restore(player, session, session.x);
+                restore(player, session, session.x + 1);
+            }
+            removeMenuItems(player);
         }
         sessions.clear();
     }
