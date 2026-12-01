@@ -84,7 +84,7 @@ public final class NexoraMenus extends PluginBase implements Listener {
     }
 
 
-    /** Public integration API used by NEXORA_Donate and NEXORA_Dungeons. */
+    /** Public integration API used by NEXORA_Donate. */
     public boolean openDonateCatalog(Player player) {
         if (player == null || !player.isOnline()) return false;
         Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
@@ -99,38 +99,6 @@ public final class NexoraMenus extends PluginBase implements Listener {
         if (donate == null || !donate.isEnabled()) return false;
         open(player, pages.donateDetails(player, rankId), openDelay);
         return true;
-    }
-
-    public boolean openDungeonMenu(Player player) {
-        if (player == null || !player.isOnline()) return false;
-        Plugin dungeons = getServer().getPluginManager().getPlugin("NEXORA_Dungeons");
-        if (dungeons == null || !dungeons.isEnabled()) return false;
-        open(player, pages.dungeons(player), openDelay);
-        return true;
-    }
-
-    /** Called by a chest-menu button; dungeon gameplay remains owned by NEXORA_Dungeons. */
-    void startDungeon(Player player, String difficulty) {
-        close(player);
-        getServer().getScheduler().scheduleDelayedTask(this, () -> {
-            if (!player.isOnline()) return;
-            Plugin dungeons = getServer().getPluginManager().getPlugin("NEXORA_Dungeons");
-            if (dungeons == null || !dungeons.isEnabled()) {
-                player.sendMessage("§cПодземелья сейчас недоступны.");
-                return;
-            }
-            try {
-                Object result = dungeons.getClass()
-                        .getMethod("menuStart", Player.class, String.class)
-                        .invoke(dungeons, player, difficulty);
-                if (!Boolean.TRUE.equals(result)) {
-                    player.sendMessage("§cНе удалось запустить подземелье. Проверь его настройки.");
-                }
-            } catch (ReflectiveOperationException | RuntimeException error) {
-                getLogger().warning("Не удалось запустить подземелье: " + error);
-                player.sendMessage("§cОбнови NEXORA_Dungeons для поддержки сундук-меню.");
-            }
-        }, pageDelay);
     }
 
     // ------------------------------------------------------------------ command
