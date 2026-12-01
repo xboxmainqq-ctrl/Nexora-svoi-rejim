@@ -11,6 +11,7 @@ import cn.nukkit.event.inventory.InventoryTransactionEvent;
 import cn.nukkit.event.inventory.InventoryClickEvent;
 import cn.nukkit.event.player.PlayerDropItemEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
+import cn.nukkit.event.server.DataPacketReceiveEvent;
 import cn.nukkit.inventory.transaction.action.InventoryAction;
 import cn.nukkit.inventory.transaction.action.SlotChangeAction;
 import cn.nukkit.item.Item;
@@ -20,6 +21,8 @@ import cn.nukkit.math.Vector3;
 import cn.nukkit.nbt.NBTIO;
 import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.network.protocol.BlockEntityDataPacket;
+import cn.nukkit.network.protocol.InventoryTransactionPacket;
+import cn.nukkit.network.protocol.types.NetworkInventoryAction;
 import cn.nukkit.network.protocol.UpdateBlockPacket;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
@@ -357,6 +360,49 @@ public final class NexoraMenus extends PluginBase implements Listener {
     }
 
     // ------------------------------------------------------------------ clicks and safety
+
+    /**
+     * Handle menu clicks at the packet boundary. Some Bedrock clients send a normal
+     * InventoryTransactionPacket for a fake chest but Nukkit may translate its actions
+     * to a different inventory before InventoryTransactionEvent/InventoryClickEvent.
+     * The raw action still carries the exact container window id and slot from the client.
+     */
+    @EventHandler
+    public void onPacketReceive(DataPacketReceiveEvent event) {
+        if (!(event.getPacket() instanceof InventoryTransactionPacket packet)
+                || (packet.transactionType != InventoryTransactionPacket.TYPE_NORMAL
+                && packet.transactionType != InventoryTransactionPacket.TYPE_MISMATCH)) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+        Session session = sessions.get(player.getUniqueId());
+        ChestMenu menu = session == null ? null : session.current;
+        if (menu == null) {
+            return;
+        }
+
+        int menuWindowId = player.getWindowId(menu);
+        if (menuWindowId < 0) {
+            return;
+        }
+
+        for (NetworkInventoryAction action : packet.actions) {
+            if (action == null
+                    || action.sourceType != NetworkInventoryAction.SOURCE_CONTAINER
+                    || action.windowId != menuWindowId
+                    || action.inventorySlot < 0
+                    || action.inventorySlot >= ChestMenu.SIZE) {
+                continue;
+            }
+
+            // Never let a menu item move into the player's inventory. The menu is
+            // decorative; its slot action is consumed and the associated button runs.
+            event.setCancelled();
+            click(player, menu, action.inventorySlot);
+            return;
+        }
+    }
 
     @EventHandler
     public void onTransaction(InventoryTransactionEvent event) {
