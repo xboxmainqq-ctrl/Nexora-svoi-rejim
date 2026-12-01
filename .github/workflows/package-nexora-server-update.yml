@@ -8,7 +8,6 @@ on:
       - "plugins/NEXORA_Menus/**"
       - "plugins/NEXORA_Survival/**"
       - "plugins/NEXORA_Donate/**"
-      - "plugins/NEXORA_Dungeons/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,18 +28,16 @@ jobs:
           mvn -B -f plugins/NEXORA_Menus/pom.xml clean package
           mvn -B -f plugins/NEXORA_Survival/pom.xml clean package
           mvn -B -f plugins/NEXORA_Donate/pom.xml clean package
-          mvn -B -f plugins/NEXORA_Dungeons/pom.xml clean package
       - name: Assemble ready-to-install package
         run: |
           mkdir -p package/plugins
           cp plugins/NEXORA_Menus/target/NEXORA_Menus.jar package/plugins/
           cp plugins/NEXORA_Survival/target/NEXORA_Survival.jar package/plugins/
           cp plugins/NEXORA_Donate/target/NEXORA_Donate.jar package/plugins/
-          cp plugins/NEXORA_Dungeons/target/NEXORA_Dungeons.jar package/plugins/
           cat > package/INSTALL.txt <<'EOF'
           NEXORA — plugin update
 
-          Copy all four JAR files from the plugins folder into your Nukkit-MOT server's plugins folder.
+          Copy all three JAR files from the plugins folder into your Nukkit-MOT server's plugins folder.
           Stop the server first and back up your existing JAR files and plugin data folders.
           Start the server after replacing the files.
 
@@ -48,7 +45,6 @@ jobs:
           - NEXORA_Menus.jar — main menu and Utilities section
           - NEXORA_Survival.jar — gameplay commands including /ping and /near
           - NEXORA_Donate.jar — privileges catalogue
-          - NEXORA_Dungeons.jar — dungeons
           EOF
           zip -r NEXORA_Server_Update.zip package
       - uses: actions/upload-artifact@v4
