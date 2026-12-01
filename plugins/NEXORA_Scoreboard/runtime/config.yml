@@ -6,11 +6,11 @@
 #          the name. Works without any resource pack.
 #   text - the same name with a fixed colour per letter (title-gradient below).
 # Bedrock text has no hex (RGB) colours, only the 16 standard ones, so the flow is made of those.
-title-style: "wave"
+title-style: "text"
 
 # How often the colours move, in ticks (20 ticks = 1 second). Smaller = faster, minimum 2.
-# Every step rebuilds the sidebar of each player, so do not set it too low on a busy server.
-title-wave-ticks: 6
+# Every step rebuilds the sidebar of each player. Keep optional animation slow on busy servers.
+title-wave-ticks: 40
 
 # Colours of the wave in the order they flow through the letters (title-style "wave").
 title-wave: ["&c", "&6", "&e", "&a", "&b", "&9", "&d"]
