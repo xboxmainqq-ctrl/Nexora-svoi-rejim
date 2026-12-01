@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 /** All windows of the menu. Every method builds a fresh window, so the data on it is current. */
 final class Pages {
     static final String SECTION_NAMES = "наборы (kits), магазин (shop), баланс (balance), дома (homes), "
-            + "варпы (warps), телепорты (tp), игроки (players), кланы (clans), донат (donate), подземелья (dungeons)";
+            + "варпы (warps), телепорты (tp), игроки (players), полезное (utilities), кланы (clans), донат (donate), подземелья (dungeons)";
 
     private static final String TITLE = "§8✦ §6NEXORA §8| §0";
     private static final String LINE = "§8━━━━━━━━━━━━━━";
@@ -75,6 +75,11 @@ final class Pages {
             case "players":
             case "игроки":
                 return () -> players(player, 0);
+            case "utilities":
+            case "utility":
+            case "полезное":
+            case "сервис":
+                return () -> utilities(player);
             case "clans":
             case "clan":
             case "кланы":
@@ -182,6 +187,8 @@ final class Pages {
                 open(() -> warps(player, 0)));
         menu.set(33, section(Items.compass(), "§a§lТелепорты", "Спавн, дома, варпы", "телепорт к игроку"),
                 open(() -> teleports(player)));
+        menu.set(39, section(Items.clock(), "§b§lПолезное", "Статус и информация", "пинг, рядом, правила, время"),
+                open(() -> utilities(player)));
         menu.set(40, section(Items.banner(), "§9§lКланы", "Управление кланом", "создание, приглашения, список"),
                 open(() -> clans(player)));
         menu.set(38, section(Items.star(), "§d§lДонат", "Привилегии NEXORA", "описание и возможности рангов"),
@@ -194,6 +201,30 @@ final class Pages {
 
     private Item section(Item icon, String name, String line1, String line2) {
         return Items.make(icon, name, "§7" + line1, "§8" + line2, "", "§eНажми, чтобы открыть");
+    }
+
+    // ------------------------------------------------------------------ utilities
+
+    ChestMenu utilities(Player player) {
+        ChestMenu menu = window("Полезное");
+        footer(menu, () -> main(player));
+        header(menu, Items.clock(), "§b§lПолезные команды",
+                "§7Быстрая информация и инструменты игрока",
+                "§8Выбери действие");
+        menu.set(20, Items.make(Items.clock(), "§a§lМой пинг",
+                "§7Показывает задержку до сервера", "", "§eНажми, чтобы выполнить /ping"), command("ping"));
+        menu.set(22, Items.make(Items.compass(), "§b§lИгроки рядом",
+                "§7Показывает игроков поблизости", "§8Радиус по умолчанию: 100 блоков",
+                "", "§eНажми, чтобы выполнить /near"), command("near"));
+        menu.set(24, Items.make(Items.paper(), "§e§lПравила сервера",
+                "§7Посмотреть правила проекта", "", "§eНажми, чтобы открыть /rules"), command("rules"));
+        menu.set(29, Items.make(Items.book(), "§d§lМоё время",
+                "§7Сколько времени ты провёл на сервере", "", "§eНажми, чтобы выполнить /playtime"), command("playtime"));
+        menu.set(31, Items.make(Items.playerHead(), "§f§lПоследний вход игрока",
+                "§7Узнать, когда игрок был в сети", "§8Команда: /seen <ник>"), null);
+        menu.set(33, Items.make(Items.nameTag(), "§6§lСтатус AFK",
+                "§7Включить или выключить статус AFK", "", "§eНажми, чтобы выполнить /afk"), command("afk"));
+        return menu;
     }
 
     // ------------------------------------------------------------------ kits
