@@ -123,6 +123,11 @@ extends PluginBase {
         this.economy.deposit(id, amount);
     }
 
+    /** Opens the existing Survival shop directly for NEXORA_Menus without dispatching a chat command. */
+    public boolean menuOpenShop(Player player) {
+        return player != null && this.shop != null && this.shop.handle(player, "shop", new String[0]);
+    }
+
     // ---- API for NEXORA_Menus. It is called by reflection, so keep these names and signatures. ----
 
     public List<java.util.Map<String, Object>> menuKits(Player player) {
