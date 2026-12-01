@@ -8,6 +8,7 @@ import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.item.Item;
+import cn.nukkit.item.enchantment.Enchantment;
 import cn.nukkit.level.GameRule;
 import cn.nukkit.utils.BossBarColor;
 import cn.nukkit.utils.DummyBossBar;
@@ -162,7 +163,8 @@ final class CombatModule implements Listener {
 
         if (player.getLevel().getGameRules().getBoolean(GameRule.DO_ENTITY_DROPS)) {
             for (Item item : player.getDrops()) {
-                if (item != null && !item.isNull()) {
+                if (item != null && !item.isNull()
+                        && !item.hasEnchantment(Enchantment.ID_VANISHING_CURSE)) {
                     player.getLevel().dropItem(player, item.clone(), null, true, 40);
                 }
             }
