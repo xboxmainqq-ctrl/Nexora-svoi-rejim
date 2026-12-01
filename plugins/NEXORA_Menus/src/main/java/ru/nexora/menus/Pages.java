@@ -208,10 +208,10 @@ final class Pages {
     ChestMenu utilities(Player player) {
         ChestMenu menu = window("Полезное");
         footer(menu, () -> main(player));
-        header(menu, Items.clock(), "§b§lПолезные команды",
+        header(menu, Items.compass(), "§b§lПолезные команды",
                 "§7Быстрая информация и инструменты игрока",
                 "§8Выбери действие");
-        menu.set(20, Items.make(Items.clock(), "§a§lМой пинг",
+        menu.set(20, Items.make(Items.compass(), "§a§lМой пинг",
                 "§7Показывает задержку до сервера", "", "§eНажми, чтобы выполнить /ping"), command("ping"));
         menu.set(22, Items.make(Items.compass(), "§b§lИгроки рядом",
                 "§7Показывает игроков поблизости", "§8Радиус по умолчанию: 100 блоков",
