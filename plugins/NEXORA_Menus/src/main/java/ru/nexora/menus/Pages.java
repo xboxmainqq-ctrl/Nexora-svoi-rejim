@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 /** All windows of the menu. Every method builds a fresh window, so the data on it is current. */
 final class Pages {
     static final String SECTION_NAMES = "наборы (kits), магазин (shop), баланс (balance), дома (homes), "
-            + "варпы (warps), телепорты (tp), игроки (players), кланы (clans)";
+            + "варпы (warps), телепорты (tp), игроки (players), кланы (clans), донат (donate), подземелья (dungeons)";
 
     private static final String TITLE = "§8✦ §6NEXORA §8| §0";
     private static final String LINE = "§8━━━━━━━━━━━━━━";
