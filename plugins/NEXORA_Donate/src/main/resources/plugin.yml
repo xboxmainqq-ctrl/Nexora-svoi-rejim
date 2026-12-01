@@ -3,6 +3,7 @@ main: ru.nexora.donate.NEXORADonate
 version: "2.0.0"
 api: ["1.0.0"]
 author: NEXORA
+softdepend: [NEXORA_Menus]
 description: "Простой каталог донат-привилегий NEXORA"
 commands:
   donate:
