@@ -7,6 +7,7 @@ import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.plugin.PluginManager;
 
+import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.Map;
 
@@ -101,13 +102,29 @@ public final class NexoraPluginManager extends PluginBase {
             if (!candidate.isEnabled() || candidate == target) {
                 continue;
             }
-            for (String dependency : candidate.getDescription().getDepend()) {
-                if (dependency.equalsIgnoreCase(targetName)) {
-                    return candidate.getName();
-                }
+            if (declaresDependency(candidate, "getDepend", targetName)
+                    || declaresDependency(candidate, "getSoftDepend", targetName)) {
+                return candidate.getName();
             }
         }
         return null;
+    }
+
+    private boolean declaresDependency(Plugin plugin, String accessor, String targetName) {
+        try {
+            Method method = plugin.getDescription().getClass().getMethod(accessor);
+            Object value = method.invoke(plugin.getDescription());
+            if (value instanceof Iterable<?> dependencies) {
+                for (Object dependency : dependencies) {
+                    if (dependency != null && targetName.equalsIgnoreCase(dependency.toString())) {
+                        return true;
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // Some Nukkit-MOT builds expose only hard dependencies.
+        }
+        return false;
     }
 
     private boolean restartLifecycle(Plugin plugin) {
