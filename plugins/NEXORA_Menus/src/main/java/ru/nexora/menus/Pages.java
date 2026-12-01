@@ -2,6 +2,8 @@ package ru.nexora.menus;
 
 import cn.nukkit.Player;
 import cn.nukkit.item.Item;
+import cn.nukkit.plugin.Plugin;
+import cn.nukkit.utils.Config;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +79,17 @@ final class Pages {
             case "clan":
             case "кланы":
                 return () -> clans(player);
+            case "donate":
+            case "донат":
+            case "privileges":
+            case "привилегии":
+                return () -> donateCatalog(player);
+            case "dungeon":
+            case "dungeons":
+            case "подземелье":
+            case "подземелья":
+            case "данжи":
+                return () -> dungeons(player);
             default:
                 return null;
         }
@@ -171,6 +184,10 @@ final class Pages {
                 open(() -> teleports(player)));
         menu.set(40, section(Items.banner(), "§9§lКланы", "Управление кланом", "создание, приглашения, список"),
                 open(() -> clans(player)));
+        menu.set(38, section(Items.star(), "§d§lДонат", "Привилегии NEXORA", "описание и возможности рангов"),
+                open(() -> donateCatalog(player)));
+        menu.set(42, section(Items.gold(), "§6§lПодземелья", "Испытания и боссы", "выбор уровня сложности"),
+                open(() -> dungeons(player)));
         footer(menu, null);
         return menu;
     }
@@ -424,4 +441,97 @@ final class Pages {
         menu.set(31, Items.make(Items.paper(), "§7Все команды клана", "§8Команда: §f/clan help"), command("clan help"));
         return menu;
     }
+
+    // ------------------------------------------------------------------ donate catalogue and dungeons
+
+    private Config donateConfig() {
+        Plugin donate = plugin.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+        if (donate == null || !donate.isEnabled()) return null;
+        try {
+            Object value = donate.getClass().getMethod("getConfig").invoke(donate);
+            return value instanceof Config config ? config : null;
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            plugin.getLogger().warning("Не удалось прочитать каталог NEXORA_Donate: " + error);
+            return null;
+        }
+    }
+
+    ChestMenu donateCatalog(Player player) {
+        ChestMenu menu = window("Донат");
+        footer(menu, () -> main(player));
+        Config cfg = donateConfig();
+        if (cfg == null) {
+            notAvailable(menu);
+            return menu;
+        }
+        List<String> ids = cfg.getStringList("display-order");
+        List<Button> buttons = new ArrayList<>();
+        for (String id : ids) {
+            String path = "privileges." + id;
+            if (!cfg.exists(path + ".label")) continue;
+            String label = cfg.getString(path + ".label", id);
+            String shortInfo = cfg.getString(path + ".short", "");
+            String price = cfg.getString(path + ".price", "§eСкоро на сайте");
+            buttons.add(new Button(Items.make(Items.star(), label,
+                    shortInfo.isEmpty() ? "§7Привилегия NEXORA" : "§7" + shortInfo,
+                    "§7Стоимость: " + price, "", "§eНажми, чтобы посмотреть возможности"),
+                    open(() -> donateDetails(player, id))));
+        }
+        header(menu, Items.star(), "§d§lДонат NEXORA",
+                "§7Выбери привилегию и посмотри её возможности",
+                "§8Покупка доступна согласно настройкам сервера");
+        if (buttons.isEmpty()) menu.set(22, Items.make(Items.paper(), "§7Каталог пока пуст"), null);
+        fill(menu, buttons, 0, target -> donateCatalog(player));
+        return menu;
+    }
+
+    ChestMenu donateDetails(Player player, String id) {
+        ChestMenu menu = window("Привилегия");
+        footer(menu, () -> donateCatalog(player));
+        Config cfg = donateConfig();
+        String path = "privileges." + id;
+        if (cfg == null || !cfg.exists(path + ".label")) {
+            menu.set(22, Items.make(Items.redstone(), "§cПривилегия не найдена"), null);
+            return menu;
+        }
+        String label = cfg.getString(path + ".label", id);
+        String description = cfg.getString(path + ".description", "§7Описание скоро появится.");
+        String price = cfg.getString(path + ".price", "§eСкоро на сайте");
+        List<String> benefits = cfg.getStringList(path + ".benefits");
+        header(menu, Items.star(), label, "§7" + description, "", "§8ВОЗМОЖНОСТИ");
+        List<Button> rows = new ArrayList<>();
+        for (String benefit : benefits) {
+            rows.add(new Button(Items.make(Items.emerald(), "§f" + benefit), null));
+        }
+        if (rows.isEmpty()) menu.set(22, Items.make(Items.paper(), "§7Описание возможностей скоро появится"), null);
+        fill(menu, rows, 0, target -> donateDetails(player, id));
+        menu.set(49, Items.make(Items.gold(), "§6§lСтоимость: " + price,
+                cfg.getBoolean("purchase-enabled", false)
+                        ? "§7Следуй инструкции сервера для покупки."
+                        : "§8Покупка появится после запуска сайта NEXORA."), null);
+        return menu;
+    }
+
+    ChestMenu dungeons(Player player) {
+        ChestMenu menu = window("Подземелья");
+        footer(menu, () -> main(player));
+        header(menu, Items.gold(), "§6§lПодземелья NEXORA",
+                "§7Пройди волны монстров и одолей финального босса",
+                "§8Чем выше сложность — тем ценнее награда");
+        menu.set(20, Items.make(Items.emerald(), "§a§l⚔ Лёгкое подземелье",
+                "§7Для начинающих", "§7Небольшое испытание", "", "§eНажми, чтобы начать"),
+                p -> plugin.startDungeon(p, "easy"));
+        menu.set(22, Items.make(Items.gold(), "§e§l⚔ Обычное подземелье",
+                "§7Настоящее испытание", "§7Средняя сложность", "", "§eНажми, чтобы начать"),
+                p -> plugin.startDungeon(p, "normal"));
+        menu.set(24, Items.make(Items.redstone(), "§c§l☠ Сложное подземелье",
+                "§7Для подготовленных", "§7Максимальная сложность", "", "§eНажми, чтобы начать"),
+                p -> plugin.startDungeon(p, "hard"));
+        menu.set(31, Items.make(Items.paper(), "§b§lНаграды",
+                "§7Лёгкое: §b80 XP §8· §61 золото",
+                "§7Обычное: §b160 XP §8· §67 золота",
+                "§7Сложное: §b300 XP §8· §615 золота"), null);
+        return menu;
+    }
+
 }
