@@ -3,6 +3,9 @@ package ru.nexora.donate;
 import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
+import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.Listener;
+import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
 import cn.nukkit.form.window.FormWindow;
@@ -20,7 +23,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /** Lightweight donation-rank catalogue for Nukkit-MOT. */
-public final class NEXORADonate extends PluginBase {
+public final class NEXORADonate extends PluginBase implements Listener {
     private Config ranks;
 
     @Override
@@ -44,7 +47,8 @@ public final class NEXORADonate extends PluginBase {
         }
         ensureRankDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
-        getLogger().info("NEXORA Donate 2.1 loaded.");
+        getServer().getPluginManager().registerEvents(this, this);
+        getLogger().info("NEXORA Donate 2.2 loaded.");
     }
 
     /**
@@ -127,26 +131,50 @@ public final class NEXORADonate extends PluginBase {
             return true;
         }
         Player target = getServer().getPlayer(args[0]);
-        if (target == null) {
-            sender.sendMessage("§cИгрок должен быть онлайн.");
+        UUID targetId = target == null ? null : target.getUniqueId();
+        String targetName = target == null ? args[0] : target.getName();
+        if (targetId == null) {
+            String knownId = ranks.getString("known." + args[0].toLowerCase(Locale.ROOT), "");
+            if (!knownId.isEmpty()) {
+                try {
+                    targetId = UUID.fromString(knownId);
+                } catch (IllegalArgumentException ignored) {
+                    targetId = null;
+                }
+            }
+        }
+        if (targetId == null) {
+            sender.sendMessage("§cИгрок не найден. Он должен хотя бы один раз зайти на сервер.");
             return true;
         }
         String rank = args[1].toLowerCase(Locale.ROOT);
         if (rank.equals("remove") || rank.equals("none")) {
-            removeRank(target.getUniqueId());
-            sender.sendMessage("§aПривилегия снята с " + target.getName() + ".");
-            target.sendMessage("§7Твоя донат-привилегия снята.");
+            removeRank(targetId);
+            sender.sendMessage("§aПривилегия снята с " + targetName + ".");
+            if (target != null) target.sendMessage("§7Твоя донат-привилегия снята.");
             return true;
         }
         if (!getConfig().exists("privileges." + rank + ".label")) {
             sender.sendMessage("§cНеизвестный ранг. Используй /donaterank для подсказки.");
             return true;
         }
-        setRank(target.getUniqueId(), rank);
+        setRank(targetId, rank);
         String display = getConfig().getString("privileges." + rank + ".label", rank);
-        sender.sendMessage("§aВыдана привилегия " + display + " §aигроку " + target.getName() + ".");
-        target.sendMessage("§aТебе выдана привилегия " + display + "§a.");
+        sender.sendMessage("§aВыдана привилегия " + display + " §aигроку " + targetName + ".");
+        if (target != null) target.sendMessage("§aТебе выдана привилегия " + display + "§a.");
         return true;
+    }
+
+    /** Remember UUIDs so rank management also works for players who are offline. */
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        String path = "known." + player.getName().toLowerCase(Locale.ROOT);
+        String uuid = player.getUniqueId().toString();
+        if (!uuid.equals(ranks.getString(path, ""))) {
+            ranks.set(path, uuid);
+            ranks.save();
+        }
     }
 
     private List<String> privilegeIds() {
