@@ -145,7 +145,6 @@ final class UtilityModule implements Listener {
             flightEnabled.add(id);
         }
         p.setAllowFlight(enabled);
-        p.setFlying(enabled);
         p.sendMessage(PREFIX + (enabled ? "§aПолёт включён." : "§eПолёт выключен."));
     }
 
