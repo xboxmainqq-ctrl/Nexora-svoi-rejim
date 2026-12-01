@@ -110,6 +110,9 @@ final class UtilityModule implements Listener {
             case "suicide":
                 suicide(sender);
                 return true;
+            case "hat":
+                hat(sender);
+                return true;
             default:
                 return false;
         }
@@ -146,6 +149,21 @@ final class UtilityModule implements Listener {
         }
         p.setAllowFlight(enabled);
         p.sendMessage(PREFIX + (enabled ? "§aПолёт включён." : "§eПолёт выключен."));
+    }
+
+    private void hat(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        Item held = p.getInventory().getItemInHand();
+        if (held == null || held.getId() == 0 || held.getCount() <= 0) {
+            p.sendMessage(PREFIX + "§cВозьми предмет в руку, чтобы надеть его на голову.");
+            return;
+        }
+        Item helmet = p.getInventory().getHelmet();
+        p.getInventory().setHelmet(held.clone());
+        p.getInventory().setItemInHand(helmet == null || helmet.getId() == 0 ? Item.get(0) : helmet);
+        p.getInventory().sendContents(p);
+        p.sendMessage(PREFIX + "§aПредмет надет на голову.");
     }
 
     private void suicide(CommandSender sender) {
