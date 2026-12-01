@@ -10,6 +10,7 @@ import cn.nukkit.event.player.PlayerMoveEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerTeleportEvent;
 import cn.nukkit.level.Location;
+import cn.nukkit.event.player.PlayerJoinEvent;
 
 import java.io.File;
 import java.util.Arrays;
@@ -19,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Random;
 
 /** Everyday player utilities: private messages, ignore, AFK, heal/feed and /back. */
 final class UtilityModule implements Listener {
@@ -29,6 +31,8 @@ final class UtilityModule implements Listener {
     private final Map<UUID, Location> lastLocations = new HashMap<>();
     private final Set<UUID> afk = new HashSet<>();
     private final Set<UUID> skipBackCapture = new HashSet<>();
+    private final Map<UUID, Long> onlineSince = new HashMap<>();
+    private final Random random = new Random();
 
     UtilityModule(NEXORASurvival plugin) {
         this.plugin = plugin;
@@ -66,6 +70,25 @@ final class UtilityModule implements Listener {
             case "feed":
                 feed(sender, args);
                 return true;
+            case "rtp":
+                randomTeleport(sender);
+                return true;
+            case "enderchest":
+            case "ec":
+                enderChest(sender);
+                return true;
+            case "trash":
+                trash(sender);
+                return true;
+            case "playtime":
+                playtime(sender, args);
+                return true;
+            case "seen":
+                seen(sender, args);
+                return true;
+            case "rules":
+                rules(sender);
+                return true;
             default:
                 return false;
         }
@@ -83,6 +106,128 @@ final class UtilityModule implements Listener {
             if (online.getName().equalsIgnoreCase(name)) return online;
         }
         return null;
+    }
+
+    private void randomTeleport(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        int radius = Math.max(100, Math.min(10000, plugin.getConfig().getInt("utilities.rtp-radius", 2500)));
+        int minRadius = Math.max(0, Math.min(radius - 1, plugin.getConfig().getInt("utilities.rtp-min-radius", 250)));
+        var level = p.getLevel();
+        for (int attempt = 0; attempt < 40; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            int distance = minRadius + random.nextInt(Math.max(1, radius - minRadius + 1));
+            int x = (int) Math.floor(p.getX() + Math.cos(angle) * distance);
+            int z = (int) Math.floor(p.getZ() + Math.sin(angle) * distance);
+            int y = level.getHighestBlockAt(x, z);
+            if (y < 1 || y > 250) continue;
+            int ground = level.getBlockIdAt(x, y, z);
+            int feet = level.getBlockIdAt(x, y + 1, z);
+            int head = level.getBlockIdAt(x, y + 2, z);
+            if (feet != 0 || head != 0 || ground == 8 || ground == 9 || ground == 10 || ground == 11
+                    || ground == 51 || ground == 81 || ground ==  magmaBlockId()) continue;
+            Location destination = new Location(x + 0.5, y + 1.0, z + 0.5, p.getYaw(), p.getPitch(), level);
+            if (p.teleport(destination)) {
+                p.sendMessage(PREFIX + "§aТы телепортирован в случайное безопасное место.");
+                return;
+            }
+        }
+        p.sendMessage(PREFIX + "§cНе удалось найти безопасное место. Попробуй ещё раз.");
+    }
+
+    private int magmaBlockId() {
+        return  magmaBlockIdValue();
+    }
+
+    private int magmaBlockIdValue() {
+        return  magmaBlockId();
+    }
+
+    private void enderChest(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        p.addWindow(p.getEnderChestInventory());
+    }
+
+    private void trash(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        Item held = p.getInventory().getItemInHand();
+        if (held == null || held.getId() == 0 || held.getCount() <= 0) {
+            p.sendMessage(PREFIX + "§cВозьми предмет в руку, чтобы выбросить его в мусор.");
+            return;
+        }
+        String itemName = held.hasCustomName() ? held.getCustomName() : held.getName();
+        int count = held.getCount();
+        NEXORASurvival.choose(p, "§l§0NEXORA · МУСОР", "§7Удалить безвозвратно предмет из руки?\n\n§f" + itemName + " §7× §e" + count
+                + "\n\n§cЭто действие нельзя отменить.", java.util.List.of("§cУдалить предмет", "§8Отмена"), index -> {
+            if (index == 0) {
+                p.getInventory().setItemInHand(Item.get(0));
+                p.sendMessage(PREFIX + "§aПредмет удалён.");
+            }
+        });
+    }
+
+    private void playtime(CommandSender sender, String[] args) {
+        Player target;
+        if (args.length == 0) {
+            target = player(sender);
+            if (target == null) return;
+        } else {
+            target = find(args[0]);
+            if (target == null) {
+                sender.sendMessage(PREFIX + "§cИгрок должен быть в сети, чтобы показать его время.");
+                return;
+            }
+        }
+        long total = store.cfg.getLong("playtime." + target.getUniqueId(), 0L);
+        Long started = onlineSince.get(target.getUniqueId());
+        if (started != null) total += Math.max(0L, System.currentTimeMillis() - started);
+        sender.sendMessage(PREFIX + "§7Время в игре §f" + target.getName() + "§7: §e" + formatDuration(total));
+    }
+
+    private void seen(CommandSender sender, String[] args) {
+        if (args.length == 0) {
+            sender.sendMessage(PREFIX + "§e/seen <игрок>");
+            return;
+        }
+        Player online = find(args[0]);
+        if (online != null) {
+            sender.sendMessage(PREFIX + "§aИгрок §f" + online.getName() + " §aсейчас на сервере.");
+            return;
+        }
+        String wanted = args[0].toLowerCase(Locale.ROOT);
+        long timestamp = store.cfg.getLong("seen." + wanted, 0L);
+        if (timestamp <= 0L) {
+            sender.sendMessage(PREFIX + "§cНет данных о выходе игрока §f" + args[0] + "§c.");
+            return;
+        }
+        sender.sendMessage(PREFIX + "§7Игрок §f" + args[0] + " §7последний раз был на сервере: §e" + new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm").format(new java.util.Date(timestamp)));
+    }
+
+    private void rules(CommandSender sender) {
+        java.util.List<String> lines = plugin.getConfig().getStringList("utilities.rules");
+        sender.sendMessage("§6§l✦ ПРАВИЛА NEXORA");
+        if (lines.isEmpty()) {
+            sender.sendMessage("§7Правила пока не настроены администрацией.");
+            return;
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            sender.sendMessage("§e" + (i + 1) + ". §f" + lines.get(i));
+        }
+    }
+
+    private String formatDuration(long millis) {
+        long seconds = millis / 1000L;
+        long days = seconds / 86400L;
+        long hours = (seconds % 86400L) / 3600L;
+        long minutes = (seconds % 3600L) / 60L;
+        return (days > 0 ? days + "д " : "") + hours + "ч " + minutes + "м";
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        onlineSince.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
     }
 
     private void privateMessage(CommandSender sender, String[] args) {
@@ -310,6 +455,15 @@ final class UtilityModule implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
+        Long started = onlineSince.remove(id);
+        if (started != null) {
+            String playPath = "playtime." + id;
+            store.cfg.set(playPath, store.cfg.getLong(playPath, 0L) + Math.max(0L, System.currentTimeMillis() - started));
+            store.touch();
+        }
+        store.cfg.set("seen." + event.getPlayer().getName().toLowerCase(Locale.ROOT), System.currentTimeMillis());
+        store.touch();
+        store.flush();
         afk.remove(id);
         replies.remove(id);
         skipBackCapture.remove(id);
