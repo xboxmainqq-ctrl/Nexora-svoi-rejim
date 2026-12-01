@@ -8,6 +8,7 @@ import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.inventory.InventoryTransactionEvent;
+import cn.nukkit.event.inventory.InventoryClickEvent;
 import cn.nukkit.event.player.PlayerDropItemEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.inventory.transaction.action.InventoryAction;
@@ -316,11 +317,21 @@ public final class NexoraMenus extends PluginBase implements Listener {
             }
             // Nothing can be taken out of a menu or put into it.
             event.setCancelled();
-            Player player = event.getTransaction().getSource();
-            if (player != null) {
-                click(player, menu, slotAction.getSlot());
-            }
+            // The actual click is handled by InventoryClickEvent below. This event
+            // only blocks moving the menu item into or out of the fake chest.
             return;
+        }
+    }
+
+    @EventHandler
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (!(event.getInventory() instanceof ChestMenu menu)) {
+            return;
+        }
+        event.setCancelled();
+        Player player = event.getPlayer();
+        if (player != null) {
+            click(player, menu, event.getSlot());
         }
     }
 
