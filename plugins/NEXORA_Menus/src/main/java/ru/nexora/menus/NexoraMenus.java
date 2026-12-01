@@ -21,8 +21,10 @@ import cn.nukkit.math.Vector3;
 import cn.nukkit.nbt.NBTIO;
 import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.network.protocol.BlockEntityDataPacket;
+import cn.nukkit.network.protocol.ContainerClosePacket;
 import cn.nukkit.network.protocol.InventoryTransactionPacket;
 import cn.nukkit.network.protocol.types.NetworkInventoryAction;
+import cn.nukkit.network.protocol.types.inventory.ContainerType;
 import cn.nukkit.network.protocol.UpdateBlockPacket;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
@@ -67,7 +69,7 @@ public final class NexoraMenus extends PluginBase implements Listener {
             Session session = sessions.get(player.getUniqueId());
             if (session != null && session.current != null) {
                 session.navigating = false;
-                player.removeWindow(session.current);
+                closeServerWindow(player, session.current);
             }
         }
         sessions.clear();
@@ -202,6 +204,23 @@ public final class NexoraMenus extends PluginBase implements Listener {
         session.navigating = false;
         ChestMenu menu = session.current;
         session.current = null;
+        closeServerWindow(player, menu);
+    }
+
+    /**
+     * Bedrock distinguishes a server-initiated close from the client's close response.
+     * Send the proper close packet before removing the old window, otherwise a delayed
+     * client close response can arrive after its window id has already been removed.
+     */
+    private void closeServerWindow(Player player, ChestMenu menu) {
+        int windowId = player.getWindowId(menu);
+        if (windowId >= 0) {
+            ContainerClosePacket close = new ContainerClosePacket();
+            close.windowId = windowId;
+            close.type = ContainerType.CONTAINER;
+            close.wasServerInitiated = true;
+            player.dataPacket(close);
+        }
         player.removeWindow(menu);
     }
 
@@ -215,7 +234,7 @@ public final class NexoraMenus extends PluginBase implements Listener {
             ChestMenu old = session.current;
             session.current = null;
             session.navigating = true;
-            player.removeWindow(old);
+            closeServerWindow(player, old);
         }
         try {
             showChests(player, session, menu.getTitle());
