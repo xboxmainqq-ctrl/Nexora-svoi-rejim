@@ -8,7 +8,7 @@ softdepend: [NEXORA_Survival, NEXORA_Donate, NEXORA_Dungeons]
 commands:
   menu:
     description: Open the NEXORA menu (or one of its sections)
-    usage: "/menu [kits|shop|balance|homes|warps|tp|players|clans]"
+    usage: "/menu [kits|shop|balance|homes|warps|tp|players|clans|donate|dungeons]"
     aliases: ["menus"]
 permissions:
   nexora.menus.use:
