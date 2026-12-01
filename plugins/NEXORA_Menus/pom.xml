@@ -8,7 +8,7 @@
     <resources><resource><directory>runtime</directory><includes><include>plugin.yml</include></includes></resource></resources>
     <plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-antrun-plugin</artifactId><version>3.1.0</version>
       <executions><execution><id>probe</id><phase>process-classes</phase><goals><goal>run</goal></goals>
-        <configuration><target><exec executable="bash"><arg value="-c"/><arg value="J=$(find ~/.m2 -name 'nukkit-mot-1.26.60-R1.jar' | head -1); echo PROBE_JAR=$J; echo PROBE_CLASSES; unzip -l $J | grep -iE 'inventory/fake|FakeInv|InventoryClickEvent|InventoryType|ContainerOpenPacket|BlockEntityChest|DoubleChest' | awk '{print $4}'; for c in $(unzip -l $J | awk '{print $4}' | grep -iE 'inventory/fake/[A-Za-z]+\.class$' | sed 's/\.class//;s#/#.#g'); do echo PROBE_CLASS $c; javap -public -cp $J $c; done; echo PROBE_TYPE; javap -public -constants -cp $J cn.nukkit.inventory.InventoryType | head -60; echo PROBE_CLICK; javap -public -cp $J cn.nukkit.event.inventory.InventoryClickEvent; echo PROBE_CHESTBE; javap -public -cp $J cn.nukkit.blockentity.BlockEntityChest"/></exec></target></configuration>
+        <configuration><target><exec executable="bash"><arg value="${basedir}/probe.sh"/></exec></target></configuration>
       </execution></executions></plugin>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version><configuration><release>21</release><encoding>UTF-8</encoding></configuration></plugin></plugins>
   </build>
