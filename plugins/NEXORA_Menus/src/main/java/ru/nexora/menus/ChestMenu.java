@@ -4,7 +4,6 @@ import cn.nukkit.Player;
 import cn.nukkit.inventory.BaseInventory;
 import cn.nukkit.inventory.InventoryType;
 import cn.nukkit.item.Item;
-import cn.nukkit.network.protocol.ContainerClosePacket;
 import cn.nukkit.network.protocol.ContainerOpenPacket;
 
 /**
@@ -82,10 +81,9 @@ final class ChestMenu extends BaseInventory {
 
     @Override
     public void onClose(Player player) {
-        ContainerClosePacket close = new ContainerClosePacket();
-        close.windowId = player.getWindowId(this);
-        close.wasServerInitiated = player.getClosingWindowId() != close.windowId;
-        player.dataPacket(close);
+        // Player.removeWindow() sends the server-initiated close packet itself.
+        // If the client closed the container, its close packet has already arrived.
+        // Do not send a second ContainerClosePacket from this callback.
         super.onClose(player);
         plugin.onMenuClosed(player, this);
     }
