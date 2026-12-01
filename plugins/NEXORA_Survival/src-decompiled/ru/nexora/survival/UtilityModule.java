@@ -32,6 +32,7 @@ final class UtilityModule implements Listener {
     private final Map<UUID, Location> lastLocations = new HashMap<>();
     private final Set<UUID> afk = new HashSet<>();
     private final Set<UUID> skipBackCapture = new HashSet<>();
+    private final Set<UUID> flightEnabled = new HashSet<>();
     private final Map<UUID, Long> onlineSince = new HashMap<>();
     private final Random random = new Random();
 
@@ -103,6 +104,12 @@ final class UtilityModule implements Listener {
             case "near":
                 near(sender, args);
                 return true;
+            case "fly":
+                fly(sender);
+                return true;
+            case "suicide":
+                suicide(sender);
+                return true;
             default:
                 return false;
         }
@@ -120,6 +127,39 @@ final class UtilityModule implements Listener {
             if (online.getName().equalsIgnoreCase(name)) return online;
         }
         return null;
+    }
+
+    private void fly(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        if (!NEXORASurvival.isAdmin(sender) && !sender.hasPermission("nexora.survival.fly")) {
+            sender.sendMessage(PREFIX + "§cУ тебя нет права на полёт.");
+            return;
+        }
+        UUID id = p.getUniqueId();
+        boolean enabled;
+        if (flightEnabled.remove(id)) {
+            enabled = false;
+        } else {
+            enabled = true;
+            flightEnabled.add(id);
+        }
+        p.setAllowFlight(enabled);
+        p.setFlying(enabled);
+        p.sendMessage(PREFIX + (enabled ? "§aПолёт включён." : "§eПолёт выключен."));
+    }
+
+    private void suicide(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        NEXORASurvival.choose(p, "§l§0NEXORA · ПОДТВЕРЖДЕНИЕ",
+                "§cТы действительно хочешь совершить самоубийство?\n§7Предметы могут выпасть после смерти.",
+                java.util.List.of("§cДа, умереть", "§8Отмена"), index -> {
+                    if (index == 0 && p.isOnline()) {
+                        p.sendMessage(PREFIX + "§eТы решил возродиться.");
+                        p.setHealth(0f);
+                    }
+                });
     }
 
     private void randomTeleport(CommandSender sender) {
@@ -531,5 +571,6 @@ final class UtilityModule implements Listener {
         afk.remove(id);
         replies.remove(id);
         skipBackCapture.remove(id);
+        flightEnabled.remove(id);
     }
 }
