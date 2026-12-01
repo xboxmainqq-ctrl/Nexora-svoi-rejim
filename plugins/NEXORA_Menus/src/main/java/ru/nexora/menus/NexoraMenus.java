@@ -20,6 +20,7 @@ import cn.nukkit.nbt.NBTIO;
 import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.network.protocol.BlockEntityDataPacket;
 import cn.nukkit.network.protocol.UpdateBlockPacket;
+import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 
 import java.io.IOException;
@@ -109,10 +110,34 @@ public final class NexoraMenus extends PluginBase implements Listener {
     void run(Player player, String command) {
         close(player);
         getServer().getScheduler().scheduleDelayedTask(this, () -> {
-            if (player.isOnline()) {
+            if (!player.isOnline()) {
+                return;
+            }
+            if (command.equalsIgnoreCase("shop")) {
+                openSurvivalShop(player);
+            } else {
                 getServer().dispatchCommand(player, command);
             }
         }, pageDelay);
+    }
+
+    /** Opens the Survival shop through its public menu API after the chest window has closed. */
+    private void openSurvivalShop(Player player) {
+        Plugin survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
+        if (survival == null || !survival.isEnabled()) {
+            player.sendMessage("§cМагазин сейчас недоступен: NEXORA_Survival не найден.");
+            return;
+        }
+        try {
+            java.lang.reflect.Method method = survival.getClass().getMethod("menuOpenShop", Player.class);
+            Object opened = method.invoke(survival, player);
+            if (!Boolean.TRUE.equals(opened)) {
+                player.sendMessage("§cНе удалось открыть магазин. Проверь NEXORA_Survival.");
+            }
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().warning("Не удалось открыть магазин NEXORA_Survival: " + error);
+            player.sendMessage("§cМагазин не поддерживается установленной версией NEXORA_Survival.");
+        }
     }
 
     void close(Player player) {
