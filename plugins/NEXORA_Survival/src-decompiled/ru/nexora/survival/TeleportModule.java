@@ -16,6 +16,8 @@ package ru.nexora.survival;
 import cn.nukkit.Player;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.Listener;
+import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Location;
 import cn.nukkit.level.Position;
@@ -158,19 +160,31 @@ implements Listener {
         this.pending.add(id);
         player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a77\u0422\u0435\u043b\u0435\u043f\u043e\u0440\u0442 \u0447\u0435\u0440\u0435\u0437 \u00a7e" + warmup + " \u00a77\u0441\u0435\u043a. \u041d\u0435 \u0434\u0432\u0438\u0433\u0430\u0439\u0441\u044f.");
         this.plugin.getServer().getScheduler().scheduleDelayedTask((Plugin)this.plugin, () -> {
-            this.pending.remove(id);
-            if (!player.isOnline()) {
+            // Damage, movement, or disconnect can cancel the warmup before this task runs.
+            if (!this.pending.remove(id) || !player.isOnline()) {
                 return;
             }
             double moved = Math.abs(player.getX() - sx) + Math.abs(player.getY() - sy) + Math.abs(player.getZ() - sz);
             if (moved > 1.5) {
-                player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u0422\u0435\u043b\u0435\u043f\u043e\u0440\u0442 \u043e\u0442\u043c\u0435\u043d\u0451\u043d: \u0442\u044b \u0441\u0434\u0432\u0438\u043d\u0443\u043b\u0441\u044f \u0441 \u043c\u0435\u0441\u0442\u0430.");
+                player.sendMessage("\\u00a76\\u2726 NEXORA \\u00a78\\u00bb \\u00a7c\\u0422\\u0435\\u043b\\u0435\\u043f\\u043e\\u0440\\u0442 \\u043e\\u0442\\u043c\\u0435\\u043d\\u0451\\u043d: \\u0442\\u044b \\u0441\\u0434\\u0432\\u0438\\u043d\\u0443\\u043b\\u0441\\u044f \\u0441 \\u043c\\u0435\\u0441\\u0442\\u0430.");
                 return;
             }
             player.teleport(destination);
             this.lastTeleport.put(id, System.currentTimeMillis());
-            player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u0422\u0435\u043b\u0435\u043f\u043e\u0440\u0442: \u00a7f" + label);
+            player.sendMessage("\\u00a76\\u2726 NEXORA \\u00a78\\u00bb \\u00a7a\\u0422\\u0435\\u043b\\u0435\\u043f\\u043e\\u0440\\u0442: \\u00a7f" + label);
         }, warmup * 20);
+    }
+
+    /** Cancel a pending teleport if the player takes damage during the warmup. */
+    @EventHandler
+    public void onPlayerDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+        Player player = (Player) event.getEntity();
+        if (this.pending.remove(player.getUniqueId())) {
+            player.sendMessage("\\u00a76\\u2726 NEXORA \\u00a78\\u00bb \\u00a7c\\u0422\\u0435\\u043b\\u0435\\u043f\\u043e\\u0440\\u0442 \\u043e\\u0442\\u043c\\u0435\\u043d\\u0451\\u043d: \\u0442\\u044b \\u043f\\u043e\\u043b\\u0443\\u0447\\u0438\\u043b \\u0443\\u0440\\u043e\\u043d.");
+        }
     }
 
     boolean handle(CommandSender sender, String cmd, String[] args) {
