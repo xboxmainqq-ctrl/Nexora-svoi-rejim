@@ -78,7 +78,11 @@ final class UtilityModule implements Listener {
     }
 
     private Player find(String name) {
-        return plugin.getServer().getPlayer(name);
+        if (name == null) return null;
+        for (Player online : plugin.getServer().getOnlinePlayers().values()) {
+            if (online.getName().equalsIgnoreCase(name)) return online;
+        }
+        return null;
     }
 
     private void privateMessage(CommandSender sender, String[] args) {
@@ -119,7 +123,13 @@ final class UtilityModule implements Listener {
             from.sendMessage(PREFIX + "§cНекому отвечать. Используй §e/msg <игрок> <сообщение>§c.");
             return;
         }
-        Player target = plugin.getServer().getPlayer(targetId);
+        Player target = null;
+        for (Player online : plugin.getServer().getOnlinePlayers().values()) {
+            if (online.getUniqueId().equals(targetId)) {
+                target = online;
+                break;
+            }
+        }
         if (target == null || !target.isOnline()) {
             from.sendMessage(PREFIX + "§cИгрок уже вышел с сервера.");
             replies.remove(from.getUniqueId());
