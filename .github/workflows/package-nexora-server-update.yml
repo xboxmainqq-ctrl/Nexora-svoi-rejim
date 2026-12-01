@@ -5,6 +5,10 @@ on:
       - feature/nexora-menus-v2
     paths:
       - ".github/workflows/package-nexora-server-update.yml"
+      - "plugins/NEXORA_Menus/**"
+      - "plugins/NEXORA_Survival/**"
+      - "plugins/NEXORA_Donate/**"
+      - "plugins/NEXORA_Dungeons/**"
   workflow_dispatch:
 permissions:
   contents: read
