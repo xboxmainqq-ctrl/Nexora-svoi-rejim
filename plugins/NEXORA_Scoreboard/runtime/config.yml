@@ -8,7 +8,7 @@
 # Bedrock text has no hex (RGB) colours, only the 16 standard ones, so the flow is made of those.
 title-style: "text"
 
-# How often the colours move, in ticks (20 ticks = 1 second). Smaller = faster, minimum 2.
+# How often the colours move, in ticks (20 ticks = 1 second). Optional wave animation has a 40-tick minimum.
 # Every step rebuilds the sidebar of each player. Keep optional animation slow on busy servers.
 title-wave-ticks: 40
 
