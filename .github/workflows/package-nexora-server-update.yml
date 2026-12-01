@@ -1,5 +1,10 @@
 name: Package NEXORA server update
 on:
+  push:
+    branches:
+      - feature/nexora-menus-v2
+    paths:
+      - ".github/workflows/package-nexora-server-update.yml"
   workflow_dispatch:
 permissions:
   contents: read
