@@ -365,10 +365,15 @@ public final class NexoraMenus extends PluginBase implements Listener {
                     || !(slotAction.getInventory() instanceof ChestMenu menu)) {
                 continue;
             }
-            // Nothing can be taken out of a menu or put into it.
+            // A Bedrock chest click arrives as an inventory transaction. Nukkit-MOT
+            // fires InventoryTransactionEvent before InventoryClickEvent and may
+            // choose the player's inventory as the latter event's inventory. Handle
+            // the menu slot here, while we still know exactly which ChestMenu was clicked.
             event.setCancelled();
-            // The actual click is handled by InventoryClickEvent below. This event
-            // only blocks moving the menu item into or out of the fake chest.
+            Player player = event.getTransaction().getSource();
+            if (player != null) {
+                click(player, menu, slotAction.getSlot());
+            }
             return;
         }
     }
