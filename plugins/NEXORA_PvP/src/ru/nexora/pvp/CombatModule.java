@@ -49,10 +49,28 @@ final class CombatModule implements Listener {
         this.taggedUntil.put(attacker.getUniqueId(), until);
         this.taggedUntil.put(victim.getUniqueId(), until);
         this.lastDamager.put(victim.getUniqueId(), attacker.getUniqueId());
-        this.combatOpponent.put(attacker.getUniqueId(), victim.getUniqueId());
-        this.combatOpponent.put(victim.getUniqueId(), attacker.getUniqueId());
+        this.linkCombatOpponents(attacker.getUniqueId(), victim.getUniqueId());
         this.updateCombatBar(attacker, until);
         this.updateCombatBar(victim, until);
+    }
+
+    /**
+     * Keep the combat-opponent relation symmetric when either player changes targets.
+     * Without unlinking previous partners, a stale opponent could receive a false
+     * combat-logout kill when the other player leaves.
+     */
+    private void linkCombatOpponents(UUID first, UUID second) {
+        this.unlinkCombatOpponent(first);
+        this.unlinkCombatOpponent(second);
+        this.combatOpponent.put(first, second);
+        this.combatOpponent.put(second, first);
+    }
+
+    private void unlinkCombatOpponent(UUID id) {
+        UUID previous = this.combatOpponent.remove(id);
+        if (previous != null && id.equals(this.combatOpponent.get(previous))) {
+            this.combatOpponent.remove(previous);
+        }
     }
 
     /**
