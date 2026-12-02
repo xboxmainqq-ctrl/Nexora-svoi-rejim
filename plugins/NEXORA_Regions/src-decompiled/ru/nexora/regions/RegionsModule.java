@@ -449,12 +449,12 @@ implements Listener {
     public void onInteract(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         Block block = event.getBlock();
-        int action = event.getAction();
+        PlayerInteractEvent.Action action = event.getAction();
         int itemId = event.getItem() == null ? 0 : event.getItem().getId();
-        if (itemId == 271 && block != null && (action == PlayerInteractEvent.LEFT_CLICK_BLOCK || action == PlayerInteractEvent.RIGHT_CLICK_BLOCK)) {
+        if (itemId == 271 && block != null && (action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK || action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK)) {
             int[] selection = this.selections.computeIfAbsent(player.getUniqueId(), ignored -> new int[] { Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE });
             int x = block.getFloorX(), z = block.getFloorZ();
-            if (action == PlayerInteractEvent.LEFT_CLICK_BLOCK) {
+            if (action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK) {
                 selection[0] = x; selection[1] = z;
                 player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7aТочка 1: \u00a7f" + x + ", " + z);
             } else {
