@@ -477,9 +477,8 @@ implements Listener {
             event.setCancelled(true);
             return;
         }
-        if ((itemId == BUCKET || itemId == FLINT_AND_STEEL)
-                && this.flagDeniedAt(block.getLevel(), block.getFloorX(), block.getFloorZ(),
-                        itemId == FLINT_AND_STEEL ? "fire" : "mob-grief")) {
+        if (itemId == FLINT_AND_STEEL
+                && this.flagDeniedAt(block.getLevel(), block.getFloorX(), block.getFloorZ(), "fire")) {
             event.setCancelled(true);
         }
     }
