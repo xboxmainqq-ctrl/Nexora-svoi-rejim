@@ -49,6 +49,9 @@ public class ArenaPlugin extends PluginBase implements Listener {
     private int cx, cy, cz;
     private int radius = ArenaGenerator.BARRIER_R;
     private int ceiling = ArenaGenerator.CEILING;
+    private boolean spawnSet = false;
+    private String spawnWorld = "";
+    private double spawnX, spawnY, spawnZ;
 
     @Override
     public void onEnable() {
@@ -68,6 +71,11 @@ public class ArenaPlugin extends PluginBase implements Listener {
         radius = cfg.getInt("radius", ArenaGenerator.BARRIER_R);
         ceiling = cfg.getInt("ceiling", ArenaGenerator.CEILING);
         active = cfg.getBoolean("active", false) && !world.isEmpty();
+        spawnSet = cfg.getBoolean("spawn-set", false);
+        spawnWorld = cfg.getString("spawn-world", "");
+        spawnX = cfg.getDouble("spawn-x", 0);
+        spawnY = cfg.getDouble("spawn-y", 0);
+        spawnZ = cfg.getDouble("spawn-z", 0);
     }
 
     private void saveArena() {
@@ -79,6 +87,11 @@ public class ArenaPlugin extends PluginBase implements Listener {
         cfg.set("radius", radius);
         cfg.set("ceiling", ceiling);
         cfg.set("active", active);
+        cfg.set("spawn-set", spawnSet);
+        cfg.set("spawn-world", spawnWorld);
+        cfg.set("spawn-x", spawnX);
+        cfg.set("spawn-y", spawnY);
+        cfg.set("spawn-z", spawnZ);
         saveConfig();
     }
 
@@ -91,6 +104,8 @@ public class ArenaPlugin extends PluginBase implements Listener {
         switch (sub) {
             case "join":
                 return join(sender);
+            case "setspawn":
+                return setSpawn(sender);
             case "leave":
                 return leave(sender);
             case "build":
@@ -129,6 +144,31 @@ public class ArenaPlugin extends PluginBase implements Listener {
         return true;
     }
 
+    private boolean setSpawn(CommandSender s) {
+        if (!(s instanceof Player)) {
+            s.sendMessage(PREFIX + "§cТолько в игре.");
+            return true;
+        }
+        Player p = (Player) s;
+        if (!p.hasPermission(PERM_ADMIN)) {
+            p.sendMessage(PREFIX + "§cНет прав.");
+            return true;
+        }
+        if (!active || !sameWorld(p.getLocation()) || !inside(p.getLocation())) {
+            p.sendMessage(PREFIX + "§cУстановить спавн можно только внутри активной арены.");
+            return true;
+        }
+        Location loc = p.getLocation();
+        spawnWorld = loc.getLevel().getName();
+        spawnX = loc.x;
+        spawnY = loc.y;
+        spawnZ = loc.z;
+        spawnSet = true;
+        saveArena();
+        p.sendMessage(PREFIX + "§aТочка появления арены сохранена! §7Игроки будут попадать сюда через §f/arena join§7.");
+        return true;
+    }
+
     private boolean join(CommandSender s) {
         if (!(s instanceof Player)) {
             s.sendMessage(PREFIX + "§cТолько в игре.");
@@ -145,11 +185,17 @@ public class ArenaPlugin extends PluginBase implements Listener {
             return true;
         }
         previous.put(p.getUniqueId(), p.getLocation().clone());
-        double ang = random.nextDouble() * Math.PI * 2;
-        double r = 12 + random.nextDouble() * 28;
-        double x = cx + 0.5 + Math.cos(ang) * r;
-        double z = cz + 0.5 + Math.sin(ang) * r;
-        teleportAllowed(p, new Location(x, cy + 1, z, 0, 0, level));
+        Location destination;
+        if (spawnSet && spawnWorld.equals(world)) {
+            destination = new Location(spawnX, spawnY, spawnZ, p.getYaw(), p.getPitch(), level);
+        } else {
+            double ang = random.nextDouble() * Math.PI * 2;
+            double r = 12 + random.nextDouble() * 28;
+            double x = cx + 0.5 + Math.cos(ang) * r;
+            double z = cz + 0.5 + Math.sin(ang) * r;
+            destination = new Location(x, cy + 1, z, 0, 0, level);
+        }
+        teleportAllowed(p, destination);
         p.sendMessage(PREFIX + "§aВы на арене! Выйти: §f/arena leave");
         return true;
     }
