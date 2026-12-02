@@ -26,6 +26,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: NEXORA_Regions
-          path: plugins/NEXORA_Regions/target/nexora-regions-1.0.1.jar
+          path: plugins/NEXORA_Regions/target/nexora-regions-1.0.2.jar
           if-no-files-found: error
           retention-days: 90
