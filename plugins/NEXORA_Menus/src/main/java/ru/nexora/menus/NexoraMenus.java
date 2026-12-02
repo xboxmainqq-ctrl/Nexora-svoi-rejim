@@ -200,8 +200,20 @@ public final class NexoraMenus extends PluginBase implements Listener {
             close.type = ContainerType.CONTAINER;
             close.wasServerInitiated = true;
             player.dataPacket(close);
+            rememberServerClose(player, windowId);
         }
         player.removeWindow(menu);
+    }
+
+    /** The client will confirm this close with a packet of its own; see {@link Session#serverClosed}. */
+    private void rememberServerClose(Player player, int windowId) {
+        Session session = sessions.get(player.getUniqueId());
+        if (session == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        session.serverClosed.values().removeIf(until -> until < now);
+        session.serverClosed.put(windowId, now + 10_000L);
     }
 
     private void open(Player player, ChestMenu menu, int delay) {
@@ -368,6 +380,10 @@ public final class NexoraMenus extends PluginBase implements Listener {
      */
     @EventHandler
     public void onPacketReceive(DataPacketReceiveEvent event) {
+        if (event.getPacket() instanceof ContainerClosePacket closed) {
+            swallowCloseConfirmation(event, closed);
+            return;
+        }
         if (!(event.getPacket() instanceof InventoryTransactionPacket packet)
                 || (packet.transactionType != InventoryTransactionPacket.TYPE_NORMAL
                 && packet.transactionType != InventoryTransactionPacket.TYPE_MISMATCH)) {
@@ -400,6 +416,24 @@ public final class NexoraMenus extends PluginBase implements Listener {
             event.setCancelled();
             click(player, menu, action.inventorySlot);
             return;
+        }
+    }
+
+    /**
+     * After the server closed a menu window the client sends a ContainerClosePacket for that window id.
+     * The window is no longer known to the player, so Nukkit-MOT would reply with a close packet marked
+     * "response" (wasServerInitiated = false). The client did not ask for it and reports a
+     * PacketViolationWarning ("Server sent a ContainerClosePacket response packet when it should have
+     * sent the server initiated packet"). The confirmation needs no reply, so it is dropped here.
+     */
+    private void swallowCloseConfirmation(DataPacketReceiveEvent event, ContainerClosePacket packet) {
+        Session session = sessions.get(event.getPlayer().getUniqueId());
+        if (session == null || session.serverClosed.isEmpty()) {
+            return;
+        }
+        Long until = session.serverClosed.remove(packet.windowId);
+        if (until != null && until >= System.currentTimeMillis()) {
+            event.setCancelled();
         }
     }
 

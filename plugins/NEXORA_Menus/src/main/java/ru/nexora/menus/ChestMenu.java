@@ -81,9 +81,10 @@ final class ChestMenu extends BaseInventory {
 
     @Override
     public void onClose(Player player) {
-        // Player.removeWindow() sends the server-initiated close packet itself.
-        // If the client closed the container, its close packet has already arrived.
-        // Do not send a second ContainerClosePacket from this callback.
+        // BaseInventory.onClose() sends no packet (only ContainerInventory does), so a close made by the
+        // server is announced by NexoraMenus.closeServerWindow() before the window is removed.
+        // If the client closed the window, its own close packet has already arrived.
+        // Do not send a ContainerClosePacket from this callback.
         super.onClose(player);
         plugin.onMenuClosed(player, this);
     }
