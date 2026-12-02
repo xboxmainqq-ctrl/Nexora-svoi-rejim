@@ -1,0 +1,175 @@
+package ru.nexora.pvp;
+
+import cn.nukkit.Player;
+import cn.nukkit.command.CommandSender;
+import cn.nukkit.form.element.ElementButton;
+import cn.nukkit.form.handler.FormResponseHandler;
+import cn.nukkit.form.window.FormWindow;
+import cn.nukkit.form.window.FormWindowSimple;
+import cn.nukkit.item.Item;
+import cn.nukkit.plugin.Plugin;
+import cn.nukkit.utils.Config;
+
+import java.io.File;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+/** Privilege-aware PvP kits with persistent per-player cooldowns. */
+final class KitModule {
+    private static final String[] KIT_ORDER = {
+        "start", "daily", "nova", "pulse", "vortex", "eclipse",
+        "astral", "phantom", "sovereign", "infinity"
+    };
+
+    private final NEXORAPvP plugin;
+    private final Config claims;
+
+    KitModule(NEXORAPvP plugin) {
+        this.plugin = plugin;
+        this.claims = new Config(new File(plugin.getDataFolder(), "kit-claims.yml"), Config.YAML);
+    }
+
+    boolean handleCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cЭта команда доступна только игроку.");
+            return true;
+        }
+        if (args.length == 0) {
+            openMenu(player);
+            return true;
+        }
+        String id = args[0].toLowerCase(Locale.ROOT);
+        if (id.equals("list") || id.equals("список")) {
+            openMenu(player);
+            return true;
+        }
+        return claim(player, id);
+    }
+
+    private void openMenu(Player player) {
+        List<String> available = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (String id : KIT_ORDER) {
+            if (!hasAccess(player, id)) continue;
+            available.add(id);
+            String name = this.plugin.getConfig().getString("kits." + id + ".name", id.toUpperCase(Locale.ROOT));
+            long remaining = remaining(player.getUniqueId(), id);
+            labels.add(name + (remaining > 0L ? "\n§7Повторно через " + formatTime(remaining) : "\n§aДоступен к получению"));
+        }
+        if (available.isEmpty()) {
+            player.sendMessage(NEXORAPvP.PREFIX + "§cНет доступных китов. Проверь привилегию.");
+            return;
+        }
+        FormWindowSimple form = new FormWindowSimple("§l§d⚔ PvP-КИТЫ", "§7Выбери боевой набор. §8Киты имеют перезарядку.");
+        for (String label : labels) form.addButton(new ElementButton(label));
+        form.addButton(new ElementButton("§cЗакрыть"));
+        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (form.wasClosed() || !player.isOnline()) return;
+            int selected = form.getResponse().getClickedButtonId();
+            if (selected >= 0 && selected < available.size()) claim(player, available.get(selected));
+        }));
+        player.showFormWindow((FormWindow) form);
+    }
+
+    private boolean claim(Player player, String id) {
+        if (!this.plugin.getConfig().exists("kits." + id + ".items")) {
+            player.sendMessage(NEXORAPvP.PREFIX + "§cТакого кита нет. Используй §f/kit§c.");
+            return true;
+        }
+        if (!hasAccess(player, id)) {
+            player.sendMessage(NEXORAPvP.PREFIX + "§cЭтот кит доступен только владельцам соответствующей привилегии.");
+            return true;
+        }
+        long remaining = remaining(player.getUniqueId(), id);
+        if (remaining > 0L) {
+            player.sendMessage(NEXORAPvP.PREFIX + "§cКит ещё перезаряжается: §f" + formatTime(remaining));
+            return true;
+        }
+
+        List<String> entries = this.plugin.getConfig().getStringList("kits." + id + ".items");
+        if (entries.isEmpty()) {
+            player.sendMessage(NEXORAPvP.PREFIX + "§cВ этом наборе пока нет предметов.");
+            return true;
+        }
+        List<Item> rewards = new ArrayList<>();
+        for (String entry : entries) {
+            try {
+                String[] parts = entry.split(":");
+                int itemId = Integer.parseInt(parts[0]);
+                int meta = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+                int count = parts.length > 2 ? Integer.parseInt(parts[2]) : 1;
+                if (itemId <= 0 || count <= 0) throw new IllegalArgumentException("invalid item");
+                rewards.add(Item.get(itemId, meta, count));
+            } catch (RuntimeException error) {
+                this.plugin.getLogger().warning("Пропущен неверный предмет в kits." + id + ".items: " + entry);
+            }
+        }
+        if (rewards.isEmpty()) {
+            player.sendMessage(NEXORAPvP.PREFIX + "§cНабор настроен неверно. Сообщи администрации.");
+            return true;
+        }
+
+        for (Item item : rewards) {
+            Item[] leftovers = player.getInventory().addItem(item);
+            for (Item leftover : leftovers) {
+                if (leftover != null && !leftover.isNull()) {
+                    player.getLevel().dropItem(player, leftover, null, true, 40);
+                }
+            }
+        }
+
+        int cooldown = Math.max(0, this.plugin.getConfig().getInt("kits." + id + ".cooldown-seconds", 86400));
+        if (cooldown > 0) {
+            String path = claimPath(player.getUniqueId(), id);
+            this.claims.set(path, Long.toString(System.currentTimeMillis() + cooldown * 1000L));
+            this.claims.save();
+        }
+        String name = this.plugin.getConfig().getString("kits." + id + ".name", id.toUpperCase(Locale.ROOT));
+        player.sendMessage(NEXORAPvP.PREFIX + "§aТы получил набор " + name + "§a!");
+        return true;
+    }
+
+    private boolean hasAccess(Player player, String kit) {
+        if (kit.equals("start") || kit.equals("daily")) return true;
+        Plugin donate = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+        if (donate == null || !donate.isEnabled()) return false;
+        try {
+            Method method = donate.getClass().getMethod("hasKit", UUID.class, String.class);
+            return Boolean.TRUE.equals(method.invoke(donate, player.getUniqueId(), kit));
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            this.plugin.getLogger().warning("Не удалось проверить доступ к киту " + kit + ": " + error.getMessage());
+            return false;
+        }
+    }
+
+    private long remaining(UUID playerId, String kit) {
+        long until;
+        try {
+            until = Long.parseLong(this.claims.getString(claimPath(playerId, kit), "0"));
+        } catch (NumberFormatException ignored) {
+            until = 0L;
+        }
+        return Math.max(0L, until - System.currentTimeMillis());
+    }
+
+    private String claimPath(UUID playerId, String kit) {
+        return "players." + playerId + "." + kit;
+    }
+
+    private String formatTime(long millis) {
+        long seconds = (millis + 999L) / 1000L;
+        long hours = seconds / 3600L;
+        long minutes = (seconds % 3600L) / 60L;
+        long rest = seconds % 60L;
+        if (hours > 0L) return hours + "ч " + minutes + "м";
+        if (minutes > 0L) return minutes + "м " + rest + "с";
+        return rest + "с";
+    }
+
+    void close() {
+        this.claims.save();
+    }
+}
