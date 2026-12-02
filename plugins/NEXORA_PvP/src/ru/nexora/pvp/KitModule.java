@@ -97,14 +97,18 @@ final class KitModule {
         List<Item> rewards = new ArrayList<>();
         for (String entry : entries) {
             try {
-                String[] parts = entry.split(":");
+                String[] parts = entry.split(":", 4);
                 int itemId = Integer.parseInt(parts[0]);
                 int meta = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
                 int count = parts.length > 2 ? Integer.parseInt(parts[2]) : 1;
                 if (itemId <= 0 || count <= 0) throw new IllegalArgumentException("invalid item");
-                rewards.add(Item.get(itemId, meta, count));
-            } catch (RuntimeException error) {
-                this.plugin.getLogger().warning("Пропущен неверный предмет в kits." + id + ".items: " + entry);
+                Item item = Item.get(itemId, meta, count);
+                if (parts.length > 3 && !parts[3].isBlank()) {
+                    applyEnchantments(item, parts[3]);
+                }
+                rewards.add(item);
+            } catch (ReflectiveOperationException | RuntimeException error) {
+                this.plugin.getLogger().warning("Пропущен неверный предмет/эффект в kits." + id + ".items: " + entry + " (" + error.getMessage() + ")");
             }
         }
         if (rewards.isEmpty()) {
@@ -130,6 +134,49 @@ final class KitModule {
         String name = this.plugin.getConfig().getString("kits." + id + ".name", id.toUpperCase(Locale.ROOT));
         player.sendMessage(NEXORAPvP.PREFIX + "§aТы получил набор " + name + "§a!");
         return true;
+    }
+
+    /**
+     * Config format: itemId:meta:amount:enchantmentId=level,enchantmentId=level.
+     * Reflection keeps compatibility with the Nukkit-MOT enchantment API variants.
+     */
+    private void applyEnchantments(Item item, String specification) throws ReflectiveOperationException {
+        Class<?> enchantmentClass = Class.forName("cn.nukkit.item.enchantment.Enchantment");
+        Method factory = null;
+        for (String name : new String[]{"getEnchantment", "get"}) {
+            try {
+                factory = enchantmentClass.getMethod(name, int.class);
+                if ((factory.getModifiers() & java.lang.reflect.Modifier.STATIC) != 0) break;
+                factory = null;
+            } catch (NoSuchMethodException ignored) {
+                factory = null;
+            }
+        }
+        if (factory == null) throw new NoSuchMethodException("Enchantment factory");
+        List<Object> enchantments = new ArrayList<>();
+        for (String part : specification.split(",")) {
+            String[] pair = part.trim().split("=", 2);
+            if (pair.length != 2) throw new IllegalArgumentException("bad enchantment: " + part);
+            int enchantmentId = Integer.parseInt(pair[0]);
+            int level = Integer.parseInt(pair[1]);
+            Object enchantment = factory.invoke(null, enchantmentId);
+            if (enchantment == null || level < 1) throw new IllegalArgumentException("bad enchantment level");
+            Method setLevel;
+            try {
+                setLevel = enchantmentClass.getMethod("setLevel", int.class, boolean.class);
+                setLevel.invoke(enchantment, level, false);
+            } catch (NoSuchMethodException ignored) {
+                setLevel = enchantmentClass.getMethod("setLevel", int.class);
+                setLevel.invoke(enchantment, level);
+            }
+            enchantments.add(enchantment);
+        }
+        Object array = java.lang.reflect.Array.newInstance(enchantmentClass, enchantments.size());
+        for (int i = 0; i < enchantments.size(); i++) {
+            java.lang.reflect.Array.set(array, i, enchantments.get(i));
+        }
+        Method add = item.getClass().getMethod("addEnchantment", array.getClass());
+        add.invoke(item, array);
     }
 
     private boolean hasAccess(Player player, String kit) {
