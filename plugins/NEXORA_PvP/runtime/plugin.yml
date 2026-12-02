@@ -4,3 +4,9 @@ version: "1.0.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "PvP combat timer, combat logout protection, kill/death stats and ender pearl cooldown"
+
+commands:
+  kit:
+    description: Открыть меню PvP-китов
+    usage: "/kit [название]"
+    aliases: ["kits", "набор", "наборы"]
