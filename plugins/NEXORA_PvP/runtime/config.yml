@@ -10,6 +10,7 @@ ender-pearl:
 # Every kit contains 1 stack of logs and 2 stacks of cobblestone.
 # Cooldowns are stored per player and survive server restarts.
 kits:
+  schema-version: 2
   start:
     name: "§8[§aSTART§8]"
     cooldown-seconds: 86400
