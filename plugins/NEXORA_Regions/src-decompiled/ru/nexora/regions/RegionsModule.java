@@ -445,75 +445,103 @@ implements Listener {
         }
     }
 
-    /*
-     * Exception decompiling
-     */
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
-        /*
-         * This method has failed to decompile.  When submitting a bug report, please provide this stack trace, and (if you hold appropriate legal rights) the relevant class file.
-         * 
-         * java.lang.UnsupportedOperationException
-         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.NewAnonymousArray.getDimSize(NewAnonymousArray.java:142)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.isNewArrayLambda(LambdaRewriter.java:455)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteDynamicExpression(LambdaRewriter.java:409)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteDynamicExpression(LambdaRewriter.java:167)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteExpression(LambdaRewriter.java:105)
-         *     at org.benf.cfr.reader.bytecode.analysis.parse.rewriters.ExpressionRewriterHelper.applyForwards(ExpressionRewriterHelper.java:12)
-         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.AbstractMemberFunctionInvokation.applyExpressionRewriterToArgs(AbstractMemberFunctionInvokation.java:101)
-         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.AbstractMemberFunctionInvokation.applyExpressionRewriter(AbstractMemberFunctionInvokation.java:88)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteExpression(LambdaRewriter.java:103)
-         *     at org.benf.cfr.reader.bytecode.analysis.structured.statement.StructuredAssignment.rewriteExpressions(StructuredAssignment.java:146)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewrite(LambdaRewriter.java:88)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.Op04StructuredStatement.rewriteLambdas(Op04StructuredStatement.java:1137)
-         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysisInner(CodeAnalyser.java:912)
-         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysisOrWrapFail(CodeAnalyser.java:278)
-         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysis(CodeAnalyser.java:201)
-         *     at org.benf.cfr.reader.entities.attributes.AttributeCode.analyse(AttributeCode.java:94)
-         *     at org.benf.cfr.reader.entities.Method.analyse(Method.java:531)
-         *     at org.benf.cfr.reader.entities.ClassFile.analyseMid(ClassFile.java:1055)
-         *     at org.benf.cfr.reader.entities.ClassFile.analyseTop(ClassFile.java:942)
-         *     at org.benf.cfr.reader.Driver.doJarVersionTypes(Driver.java:257)
-         *     at org.benf.cfr.reader.Driver.doJar(Driver.java:139)
-         *     at org.benf.cfr.reader.CfrDriverImpl.analyse(CfrDriverImpl.java:76)
-         *     at org.benf.cfr.reader.Main.main(Main.java:54)
-         */
-        throw new IllegalStateException("Decompilation failed");
+        Player player = event.getPlayer();
+        Block block = event.getBlock();
+        if (block == null) return;
+
+        int itemId = event.getItem() == null ? 0 : event.getItem().getId();
+        String action = event.getAction() == null ? "" : event.getAction().name();
+
+        if (itemId == 271) {
+            int[] selection = this.selections.computeIfAbsent(player.getUniqueId(),
+                    ignored -> new int[]{Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE});
+            if (action.contains("LEFT_CLICK")) {
+                selection[0] = block.getFloorX();
+                selection[1] = block.getFloorZ();
+                player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7a\u0422\u043e\u0447\u043a\u0430 1: \u00a7f" + selection[0] + ", " + selection[1]);
+                event.setCancelled(true);
+                return;
+            }
+            if (action.contains("RIGHT_CLICK")) {
+                selection[2] = block.getFloorX();
+                selection[3] = block.getFloorZ();
+                player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7a\u0422\u043e\u0447\u043a\u0430 2: \u00a7f" + selection[2] + ", " + selection[3]);
+                this.showSelectionBorder(player, selection);
+                event.setCancelled(true);
+                return;
+            }
+        }
+
+        if (!this.allowed(player, block.getLevel(), block.getFloorX(), block.getFloorZ())) {
+            event.setCancelled(true);
+            return;
+        }
+        if ((itemId == BUCKET || itemId == FLINT_AND_STEEL)
+                && this.flagDeniedAt(block.getLevel(), block.getFloorX(), block.getFloorZ(),
+                        itemId == FLINT_AND_STEEL ? "fire" : "mob-grief")) {
+            event.setCancelled(true);
+        }
     }
 
-    /*
-     * Exception decompiling
-     */
     boolean handle(CommandSender sender, String cmd, String[] args) {
-        /*
-         * This method has failed to decompile.  When submitting a bug report, please provide this stack trace, and (if you hold appropriate legal rights) the relevant class file.
-         * 
-         * java.lang.UnsupportedOperationException
-         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.NewAnonymousArray.getDimSize(NewAnonymousArray.java:142)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.isNewArrayLambda(LambdaRewriter.java:455)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteDynamicExpression(LambdaRewriter.java:409)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteDynamicExpression(LambdaRewriter.java:167)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteExpression(LambdaRewriter.java:105)
-         *     at org.benf.cfr.reader.bytecode.analysis.parse.rewriters.ExpressionRewriterHelper.applyForwards(ExpressionRewriterHelper.java:12)
-         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.AbstractMemberFunctionInvokation.applyExpressionRewriterToArgs(AbstractMemberFunctionInvokation.java:101)
-         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.AbstractMemberFunctionInvokation.applyExpressionRewriter(AbstractMemberFunctionInvokation.java:88)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteExpression(LambdaRewriter.java:103)
-         *     at org.benf.cfr.reader.bytecode.analysis.structured.statement.StructuredAssignment.rewriteExpressions(StructuredAssignment.java:146)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewrite(LambdaRewriter.java:88)
-         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.Op04StructuredStatement.rewriteLambdas(Op04StructuredStatement.java:1137)
-         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysisInner(CodeAnalyser.java:912)
-         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysisOrWrapFail(CodeAnalyser.java:278)
-         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysis(CodeAnalyser.java:201)
-         *     at org.benf.cfr.reader.entities.attributes.AttributeCode.analyse(AttributeCode.java:94)
-         *     at org.benf.cfr.reader.entities.Method.analyse(Method.java:531)
-         *     at org.benf.cfr.reader.entities.ClassFile.analyseMid(ClassFile.java:1055)
-         *     at org.benf.cfr.reader.entities.ClassFile.analyseTop(ClassFile.java:942)
-         *     at org.benf.cfr.reader.Driver.doJarVersionTypes(Driver.java:257)
-         *     at org.benf.cfr.reader.Driver.doJar(Driver.java:139)
-         *     at org.benf.cfr.reader.CfrDriverImpl.analyse(CfrDriverImpl.java:76)
-         *     at org.benf.cfr.reader.Main.main(Main.java:54)
-         */
-        throw new IllegalStateException("Decompilation failed");
+        if (!"rg".equalsIgnoreCase(cmd)) return false;
+        if (!(sender instanceof Player)) {
+            sender.sendMessage("\u00a7c\u042d\u0442\u0430 \u043a\u043e\u043c\u0430\u043d\u0434\u0430 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430 \u0442\u043e\u043b\u044c\u043a\u043e \u0438\u0433\u0440\u043e\u043a\u0443.");
+            return true;
+        }
+        Player player = (Player) sender;
+        if (args.length == 0) {
+            this.openMenu(player);
+            return true;
+        }
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        String[] tail = java.util.Arrays.copyOfRange(args, 1, args.length);
+        switch (sub) {
+            case "menu":
+            case "gui": this.openMenu(player); break;
+            case "help":
+            case "?": this.help(player); break;
+            case "wand":
+                player.getInventory().addItem(cn.nukkit.item.Item.get(271));
+                player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7a\u0412\u044b\u0434\u0430\u043d \u0434\u0435\u0440\u0435\u0432\u044f\u043d\u043d\u044b\u0439 \u0442\u043e\u043f\u043e\u0440. \u041b\u041a\u041c \u2014 \u0442\u043e\u0447\u043a\u0430 1, \u041f\u041a\u041c \u2014 \u0442\u043e\u0447\u043a\u0430 2.");
+                break;
+            case "pos1": this.setSelectionPoint(player, 0); break;
+            case "pos2": this.setSelectionPoint(player, 1); break;
+            case "claim":
+            case "create": this.claim(player, tail); break;
+            case "unclaim":
+            case "remove": this.unclaim(player); break;
+            case "list": this.listClaims(player); break;
+            case "trust": this.trust(player, tail); break;
+            case "untrust": this.untrust(player, tail); break;
+            case "info": this.info(player); break;
+            case "flag":
+                if (tail.length == 0) this.showFlagHelp(player); else this.setFlag(player, tail);
+                break;
+            case "expand": this.expand(player, tail); break;
+            case "transfer": this.transfer(player, tail); break;
+            case "coowner": this.manageCoOwner(player, tail); break;
+            default: this.help(player); break;
+        }
+        return true;
+    }
+
+    private void setSelectionPoint(Player player, int point) {
+        int[] selection = this.selections.computeIfAbsent(player.getUniqueId(),
+                ignored -> new int[]{Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE});
+        int x = player.getFloorX();
+        int z = player.getFloorZ();
+        if (point == 0) {
+            selection[0] = x;
+            selection[1] = z;
+        } else {
+            selection[2] = x;
+            selection[3] = z;
+        }
+        player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7a\u0422\u043e\u0447\u043a\u0430 " + (point + 1) + ": \u00a7f" + x + ", " + z);
+        this.showSelectionBorder(player, selection);
     }
 
     private void openMenu(Player player) {
@@ -894,13 +922,13 @@ implements Listener {
     }
 
     private void listClaims(Player player) {
-        ArrayList<CallSite> rows = new ArrayList<CallSite>();
+        ArrayList<String> rows = new ArrayList<String>();
         ConfigSection all = this.store.cfg.getSection("claims");
         for (String string : all.getKeys(false)) {
             if (!this.ownerOf(string).equals(player.getUniqueId().toString())) continue;
             String base = "claims." + string;
             if (this.store.cfg.exists(base + ".minX")) {
-                rows.add((CallSite)((Object)(this.store.cfg.getString(base + ".name", "region") + " \u00a78[\u00a7f" + this.store.cfg.getInt(base + ".minX") + "," + this.store.cfg.getInt(base + ".minZ") + " \u00a77\u2014 \u00a7f" + this.store.cfg.getInt(base + ".maxX") + "," + this.store.cfg.getInt(base + ".maxZ") + "\u00a78]")));
+                rows.add((this.store.cfg.getString(base + ".name", "region") + " \u00a78[\u00a7f" + this.store.cfg.getInt(base + ".minX") + "," + this.store.cfg.getInt(base + ".minZ") + " \u00a77\u2014 \u00a7f" + this.store.cfg.getInt(base + ".maxX") + "," + this.store.cfg.getInt(base + ".maxZ") + "\u00a78]")));
                 continue;
             }
             rows.add((CallSite)((Object)(this.store.cfg.getString(base + ".world", "?") + " \u00a78(\u00a7f" + this.store.cfg.getInt(base + ".cx", 0) + "\u00a78, \u00a7f" + this.store.cfg.getInt(base + ".cz", 0) + "\u00a78)")));
