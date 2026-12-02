@@ -157,15 +157,18 @@ final class CombatModule implements Listener {
      */
     private void applyCombatLogoutPenalty(Player player) {
         if (player.getLevel() == null
-                || player.getLevel().getGameRules().getBoolean(GameRule.KEEP_INVENTORY)
-                || !player.getLevel().getGameRules().getBoolean(GameRule.DO_ENTITY_DROPS)) {
+                || player.getLevel().getGameRules().getBoolean(GameRule.KEEP_INVENTORY)) {
             return;
         }
 
-        for (Item item : player.getDrops()) {
-            if (item != null && !item.isNull()
-                    && !item.hasEnchantment(Enchantment.ID_VANISHING_CURSE)) {
-                player.getLevel().dropItem(player, item.clone(), null, true, 40);
+        // doEntityDrops controls whether items appear in the world, not whether
+        // the player loses them on death. Always clear inventory when keepInventory is off.
+        if (player.getLevel().getGameRules().getBoolean(GameRule.DO_ENTITY_DROPS)) {
+            for (Item item : player.getDrops()) {
+                if (item != null && !item.isNull()
+                        && !item.hasEnchantment(Enchantment.ID_VANISHING_CURSE)) {
+                    player.getLevel().dropItem(player, item.clone(), null, true, 40);
+                }
             }
         }
 
