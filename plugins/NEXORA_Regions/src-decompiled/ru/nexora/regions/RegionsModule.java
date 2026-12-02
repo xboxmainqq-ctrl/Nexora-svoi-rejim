@@ -600,7 +600,7 @@ implements Listener {
 
     private void openTrustedPlayersMenu(Player player) {
         String section = "trust." + String.valueOf(player.getUniqueId());
-        ArrayList ids = new ArrayList(this.store.cfg.getSection(section).getKeys(false));
+        ArrayList<String> ids = new ArrayList<String>(this.store.cfg.getSection(section).getKeys(false));
         if (ids.isEmpty()) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a77\u0421\u043f\u0438\u0441\u043e\u043a \u0434\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u044b\u0445 \u043f\u0443\u0441\u0442.");
             this.openTrustMenu(player);
