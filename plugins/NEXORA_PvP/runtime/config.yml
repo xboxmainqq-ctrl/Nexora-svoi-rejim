@@ -30,7 +30,6 @@ kits:
     name: "§8[§eDAILY§8]"
     cooldown-seconds: 86400
     items:
-      - " stone:0:1"
       - "272:0:1"
       - "274:0:1"
       - "275:0:1"
