@@ -1,0 +1,24 @@
+name: Build NEXORA Arena
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_Arena/**"
+      - ".github/workflows/arena.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build
+        working-directory: plugins/NEXORA_Arena
+        run: mvn --batch-mode clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Arena
+          path: plugins/NEXORA_Arena/target/*.jar
