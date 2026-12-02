@@ -9,7 +9,7 @@ ender-pearl:
 kits:
   start:
     name: "§8[§aSTART§8]"
-    cooldown-seconds: 0
+    cooldown-seconds: 86400
     items: ["272:0:1", "298:0:1", "299:0:1", "300:0:1", "301:0:1", "297:0:8"]
   daily:
     name: "§8[§eDAILY§8]"
