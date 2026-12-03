@@ -1,9 +1,10 @@
 name: NEXORA_Donate
 main: ru.nexora.donate.NEXORADonate
-version: "2.2.0"
+version: "2.3.0"
 api: ["1.0.0"]
 author: NEXORA
-description: "Каталог и управление донат-привилегиями NEXORA"
+description: "Единая проверка доступа и каталог привилегий NEXORA"
+softdepend: [NEXORA_AdminRanks]
 commands:
   donate:
     description: Открыть каталог донат-привилегий
