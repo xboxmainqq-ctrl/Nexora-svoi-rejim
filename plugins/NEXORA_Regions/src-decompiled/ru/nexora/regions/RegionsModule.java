@@ -52,6 +52,7 @@ import cn.nukkit.level.particle.FlameParticle;
 import cn.nukkit.level.particle.Particle;
 import cn.nukkit.math.BlockFace;
 import cn.nukkit.math.Vector3;
+import cn.nukkit.plugin.Plugin;
 import cn.nukkit.utils.ConfigSection;
 import java.io.File;
 import java.io.IOException;
