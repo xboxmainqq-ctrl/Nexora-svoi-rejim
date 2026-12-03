@@ -55,7 +55,6 @@ import cn.nukkit.math.Vector3;
 import cn.nukkit.utils.ConfigSection;
 import java.io.File;
 import java.io.IOException;
-import java.lang.invoke.CallSite;
 import java.nio.file.CopyOption;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -902,16 +901,16 @@ implements Listener {
     }
 
     private void listClaims(Player player) {
-        ArrayList<CallSite> rows = new ArrayList<CallSite>();
+        ArrayList<String> rows = new ArrayList<String>();
         ConfigSection all = this.store.cfg.getSection("claims");
         for (String string : all.getKeys(false)) {
             if (!this.ownerOf(string).equals(player.getUniqueId().toString())) continue;
             String base = "claims." + string;
             if (this.store.cfg.exists(base + ".minX")) {
-                rows.add((CallSite)((Object)(this.store.cfg.getString(base + ".name", "region") + " \u00a78[\u00a7f" + this.store.cfg.getInt(base + ".minX") + "," + this.store.cfg.getInt(base + ".minZ") + " \u00a77\u2014 \u00a7f" + this.store.cfg.getInt(base + ".maxX") + "," + this.store.cfg.getInt(base + ".maxZ") + "\u00a78]")));
+                rows.add(this.store.cfg.getString(base + ".name", "region") + " \u00a78[\u00a7f" + this.store.cfg.getInt(base + ".minX") + "," + this.store.cfg.getInt(base + ".minZ") + " \u00a77\u2014 \u00a7f" + this.store.cfg.getInt(base + ".maxX") + "," + this.store.cfg.getInt(base + ".maxZ") + "\u00a78]");
                 continue;
             }
-            rows.add((CallSite)((Object)(this.store.cfg.getString(base + ".world", "?") + " \u00a78(\u00a7f" + this.store.cfg.getInt(base + ".cx", 0) + "\u00a78, \u00a7f" + this.store.cfg.getInt(base + ".cz", 0) + "\u00a78)")));
+            rows.add(this.store.cfg.getString(base + ".world", "?") + " \u00a78(\u00a7f" + this.store.cfg.getInt(base + ".cx", 0) + "\u00a78, \u00a7f" + this.store.cfg.getInt(base + ".cz", 0) + "\u00a78)");
         }
         player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a77\u0422\u0432\u043e\u0438 \u0443\u0447\u0430\u0441\u0442\u043a\u0438 (" + rows.size() + "/" + this.plugin.claimLimit(player) + "):");
         for (String string : rows) {
