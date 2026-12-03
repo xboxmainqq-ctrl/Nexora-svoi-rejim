@@ -388,19 +388,6 @@ public final class NEXORADonate extends PluginBase implements Listener {
         }
     }
 
-    /** Apply the donor rank's chat styling without changing messages from unranked players. */
-    @EventHandler
-    public void onPlayerChat(PlayerChatEvent event) {
-        Player player = event.getPlayer();
-        String rank = getRankId(player.getUniqueId());
-        if (rank.isEmpty()) return;
-
-        String prefix = getPrefix(player.getUniqueId());
-        String format = getConfig().getString("cosmetics.chat.formats." + rank,
-            getConfig().getString("cosmetics.chat.default-format", "%prefix% §f%1$s§7: §f%2$s"));
-        event.setFormat(format.replace("%prefix%", prefix));
-    }
-
     private List<String> privilegeIds() {
         List<String> ids = new ArrayList<>();
         for (String id : getConfig().getStringList("display-order")) {
