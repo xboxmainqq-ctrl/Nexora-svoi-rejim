@@ -162,7 +162,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     private void setAuraEnabled(Player player, boolean enabled) {
         data.set(path(player) + ".aura.enabled", enabled);
         data.save();
-        player.sendMessage(enabled ? "§a✦ Аура включена." : "§7Аура отключена.");
+        player.sendMessage(enabled ? "§aАура включена." : "§7Аура отключена.");
     }
 
     private int maxAuraTier(Player player) {
@@ -209,13 +209,13 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     }
 
     private void openMainMenu(Player player) {
-        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §dКОСМЕТИКА",
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fКОСМЕТИКА",
             "§7Настрой внешний вид персонажа. Настройки сохраняются по UUID.");
-        form.addButton(new ElementButton("§l§d✦ АУРЫ\n§7Эффекты вокруг персонажа"));
-        form.addButton(new ElementButton("§l§bНикнейм\n§7Цвет имени в чате"));
-        form.addButton(new ElementButton("§l§aЦвет чата\n§7Цвет твоих сообщений"));
-        form.addButton(new ElementButton("§l§6Цвет префикса\n§7Цвет донат-привилегии"));
-        form.addButton(new ElementButton("§l§eСтиль префикса\n§7Вид отображения ранга"));
+        form.addButton(new ElementButton("§l§dАУРЫ\n§7Эффекты вокруг персонажа"));
+        form.addButton(new ElementButton("§l§bНИКНЕЙМ\n§7Цвет имени в чате"));
+        form.addButton(new ElementButton("§l§aЦВЕТ ЧАТА\n§7Цвет твоих сообщений"));
+        form.addButton(new ElementButton("§l§6ЦВЕТ ПРЕФИКСА\n§7Цвет привилегии"));
+        form.addButton(new ElementButton("§l§eСТИЛЬ ПРЕФИКСА\n§7Вид отображения ранга"));
         form.addButton(new ElementButton("§cЗакрыть"));
         form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
             if (form.wasClosed() || !player.isOnline()) return;
@@ -234,14 +234,14 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     private void openAuraMenu(Player player) {
         int unlocked = maxAuraTier(player);
         int selected = data.getInt(path(player) + ".aura.tier", 0);
-        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §dАУРЫ",
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fАУРЫ",
             "§7Выбери эффект. Доступно: §f" + (unlocked + 1) + "§7/10\n" +
             "§7Сейчас: " + AURA_COLORS[Math.max(0, Math.min(9, selected))] +
             AURA_NAMES[Math.max(0, Math.min(9, selected))] +
             (isAuraEnabled(player.getUniqueId()) ? " §a(включена)" : " §c(выключена)"));
         for (int i = 0; i < AURA_NAMES.length; i++) {
             String state = i <= unlocked ? "§aДоступна" : "§cНужна привилегия";
-            form.addButton(new ElementButton(AURA_COLORS[i] + "✦ " + AURA_NAMES[i] + "\n§7" + state));
+            form.addButton(new ElementButton(AURA_COLORS[i] + AURA_NAMES[i] + "\n§7" + state));
         }
         form.addButton(new ElementButton(isAuraEnabled(player.getUniqueId()) ? "§cОтключить ауру" : "§aВключить ауру"));
         form.addButton(new ElementButton("§7Назад"));
@@ -257,7 +257,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
                 data.set(path(player) + ".aura.tier", choice);
                 data.set(path(player) + ".aura.enabled", true);
                 data.save();
-                player.sendMessage(AURA_COLORS[choice] + "✦ Выбрана аура: " + AURA_NAMES[choice]);
+                player.sendMessage(AURA_COLORS[choice] + "Выбрана аура: " + AURA_NAMES[choice]);
                 openAuraMenu(player);
             } else if (choice == AURA_NAMES.length) {
                 setAuraEnabled(player, !isAuraEnabled(player.getUniqueId()));
@@ -272,8 +272,8 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     private void openPrefixStyleMenu(Player player) {
         String[] names = {"Обычный", "Без скобок", "Жирный", "Скрыть префикс"};
         String[] styles = {"normal", "plain", "bold", "hidden"};
-        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §eСТИЛЬ ПРЕФИКСА",
-            "§7Выбери, как будет выглядеть твоя привилегия в чате.");
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fСТИЛЬ ПРЕФИКСА",
+            "§7Выбери отображение.\n§fПример: §6[INFINITY] §fИгрок: §7Привет!");
         for (String name : names) form.addButton(new ElementButton("§e" + name));
         form.addButton(new ElementButton("§7Назад"));
         form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
@@ -292,9 +292,9 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
 
     private void openColorMenu(Player player, String key, String title) {
         FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §f" + title,
-            "§7Выбери цвет. Изменение применяется к следующим сообщениям.");
+            "§7Выбери цвет.\n§fПример: " + data.getString(path(player) + "." + key, "§f") + player.getName() + "§7: " + data.getString(path(player) + ".chat-color", "§f") + "Привет!");
         for (int i = 0; i < COLOR_NAMES.length; i++) {
-            form.addButton(new ElementButton(COLOR_CODES[i] + "■ " + COLOR_NAMES[i]));
+            form.addButton(new ElementButton(COLOR_CODES[i] + COLOR_NAMES[i]));
         }
         form.addButton(new ElementButton("§7Сбросить"));
         form.addButton(new ElementButton("§7Назад"));
