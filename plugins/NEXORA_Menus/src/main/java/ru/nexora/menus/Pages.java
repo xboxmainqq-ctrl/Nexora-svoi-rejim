@@ -489,6 +489,20 @@ final class Pages {
         }
     }
 
+    private Item donateIcon(String id) {
+        switch (id.toLowerCase(java.util.Locale.ROOT)) {
+            case "nova": return Items.stack("minecraft:diamond", 264, 0);
+            case "pulse": return Items.stack("minecraft:lapis_lazuli", 351, 4);
+            case "vortex": return Items.stack("minecraft:ender_eye", 381, 0);
+            case "eclipse": return Items.stack("minecraft:obsidian", 49, 0);
+            case "astral": return Items.stack("minecraft:amethyst_shard", 406, 0);
+            case "phantom": return Items.stack("minecraft:phantom_membrane", 450, 0);
+            case "sovereign": return Items.stack("minecraft:totem_of_undying", 449, 0);
+            case "infinity": return Items.star();
+            default: return Items.star();
+        }
+    }
+
     ChestMenu donateCatalog(Player player) {
         ChestMenu menu = window("Донат");
         footer(menu, () -> main(player));
@@ -505,9 +519,12 @@ final class Pages {
             String label = cfg.getString(path + ".label", id);
             String shortInfo = cfg.getString(path + ".short", "");
             String price = cfg.getString(path + ".price", "§eСкоро на сайте");
-            buttons.add(new Button(Items.make(Items.star(), label,
+            buttons.add(new Button(Items.make(donateIcon(id), label,
                     shortInfo.isEmpty() ? "§7Привилегия NEXORA" : "§7" + shortInfo,
-                    "§7Стоимость: " + price, "", "§eНажми, чтобы посмотреть возможности"),
+                    "§7Стоимость: " + price,
+                    "§7Точек дома: §f" + cfg.getInt(path + ".homes", 3),
+                    "§7Команд открыто: §f" + cfg.getStringList(path + ".commands").size(),
+                    "", "§eНажми, чтобы посмотреть возможности"),
                     open(() -> donateDetails(player, id))));
         }
         header(menu, Items.star(), "§d§lДонат NEXORA",
@@ -531,7 +548,11 @@ final class Pages {
         String description = cfg.getString(path + ".description", "§7Описание скоро появится.");
         String price = cfg.getString(path + ".price", "§eСкоро на сайте");
         List<String> benefits = cfg.getStringList(path + ".benefits");
-        header(menu, Items.star(), label, "§7" + description, "", "§8ВОЗМОЖНОСТИ");
+        List<String> commands = cfg.getStringList(path + ".commands");
+        String commandLine = commands.isEmpty() ? "§8Нет дополнительных команд" : "§f" + String.join("§7, §f", commands);
+        header(menu, donateIcon(id), label, "§7" + description,
+                "§7Домов: §f" + cfg.getInt(path + ".homes", 3),
+                "§7Команды: " + commandLine, "", "§8ВОЗМОЖНОСТИ");
         List<Button> rows = new ArrayList<>();
         for (String benefit : benefits) {
             rows.add(new Button(Items.make(Items.emerald(), "§f" + benefit), null));
