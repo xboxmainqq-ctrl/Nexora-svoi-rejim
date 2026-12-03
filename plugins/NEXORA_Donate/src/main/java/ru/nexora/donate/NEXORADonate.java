@@ -1,6 +1,10 @@
 package ru.nexora.donate;
 
 import cn.nukkit.Player;
+import cn.nukkit.level.ParticleEffect;
+import cn.nukkit.math.Vector3;
+import cn.nukkit.event.player.PlayerDeathEvent;
+import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
@@ -47,6 +51,9 @@ public final class NEXORADonate extends PluginBase implements Listener {
             }
         }
         ensureRankDefaults();
+        ensureCosmeticDefaults();
+        getServer().getScheduler().scheduleRepeatingTask(this, this::updateDonorAuras,
+            Math.max(5, Math.min(40, getConfig().getInt("cosmetics.aura.interval-ticks", 10))));
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
         getServer().getPluginManager().registerEvents(this, this);
         getLogger().info("NEXORA Donate 2.3 loaded.");
@@ -163,13 +170,50 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 }
             }
         }
-        if (getConfig().getInt("config-version", 0) < 11) {
-            getConfig().set("config-version", 11);
+        if (getConfig().getInt("config-version", 0) < 13) {
+            getConfig().set("config-version", 13);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки рангов обновлены до версии 11 без удаления пользовательских настроек.");
+            getLogger().info("Настройки рангов обновлены до версии 13 без удаления пользовательских настроек.");
+        }
+    }
+
+    /** Add new cosmetic settings to existing installations without overwriting custom values. */
+    private void ensureCosmeticDefaults() {
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] aura = {"HEART", "ENDROD", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ELECTRIC_SPARK", "SCULK_SOUL", "TOTEM", "BLUE_FLAME"};
+        String[] kills = {"HEART", "ELECTRIC_SPARK", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ENDROD", "SCULK_SOUL", "TOTEM", "EXPLOSION_DEATH"};
+        boolean changed = false;
+        if (!getConfig().exists("cosmetics.aura.enabled")) {
+            getConfig().set("cosmetics.aura.enabled", true);
+            changed = true;
+        }
+        if (!getConfig().exists("cosmetics.aura.interval-ticks")) {
+            getConfig().set("cosmetics.aura.interval-ticks", 10);
+            changed = true;
+        }
+        if (!getConfig().exists("cosmetics.kill.enabled")) {
+            getConfig().set("cosmetics.kill.enabled", true);
+            changed = true;
+        }
+        for (int i = 0; i < ids.length; i++) {
+            String auraPath = "cosmetics.aura.ranks." + ids[i];
+            String killPath = "cosmetics.kill.ranks." + ids[i];
+            if (!getConfig().exists(auraPath)) {
+                getConfig().set(auraPath, aura[i]);
+                changed = true;
+            }
+            if (!getConfig().exists(killPath)) {
+                getConfig().set(killPath, kills[i]);
+                changed = true;
+            }
+        }
+        if (changed) {
+            getConfig().set("config-version", 13);
+            saveConfig();
+            getLogger().info("Добавлены настройки донат-косметики (ауры и эффекты убийства).");
         }
     }
 
@@ -251,6 +295,58 @@ public final class NEXORADonate extends PluginBase implements Listener {
                     .replace("%player%", player.getName())
                     .replace("%prefix%", getPrefix(player.getUniqueId())));
             }
+        }
+    }
+
+    /** Emit a lightweight rank-specific particle ring around online donors. */
+    private void updateDonorAuras() {
+        if (!getConfig().getBoolean("cosmetics.aura.enabled", true)) return;
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            String rank = getRankId(player.getUniqueId());
+            if (rank.isEmpty()) continue;
+            String particleName = getConfig().getString("cosmetics.aura.ranks." + rank, "");
+            if (particleName.isBlank()) continue;
+            ParticleEffect effect = parseParticle(particleName);
+            if (effect == null) continue;
+
+            double y = player.getY() + 0.25;
+            double radius = 0.62;
+            for (int point = 0; point < 4; point++) {
+                double angle = (Math.PI / 2.0) * point;
+                Vector3 position = new Vector3(
+                    player.getX() + Math.cos(angle) * radius,
+                    y,
+                    player.getZ() + Math.sin(angle) * radius
+                );
+                player.getLevel().addParticleEffect(position, effect);
+            }
+        }
+    }
+
+    /** Show the killer's rank effect only for a direct player-versus-player kill. */
+    @EventHandler
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        if (!getConfig().getBoolean("cosmetics.kill.enabled", true)) return;
+        if (!(event.getEntity().getLastDamageCause() instanceof EntityDamageByEntityEvent damage)) return;
+        if (!(damage.getDamager() instanceof Player killer)) return;
+
+        String rank = getRankId(killer.getUniqueId());
+        if (rank.isEmpty()) return;
+        String particleName = getConfig().getString("cosmetics.kill.ranks." + rank, "");
+        ParticleEffect effect = parseParticle(particleName);
+        if (effect == null) return;
+
+        Player victim = event.getEntity();
+        Vector3 position = new Vector3(victim.getX(), victim.getY() + 1.0, victim.getZ());
+        victim.getLevel().addParticleEffect(position, effect);
+    }
+
+    private ParticleEffect parseParticle(String name) {
+        if (name == null || name.isBlank()) return null;
+        try {
+            return ParticleEffect.valueOf(name.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return null;
         }
     }
 
