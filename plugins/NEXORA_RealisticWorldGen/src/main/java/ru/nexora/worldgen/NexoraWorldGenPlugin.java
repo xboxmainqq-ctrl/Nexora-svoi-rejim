@@ -11,6 +11,22 @@ import java.util.HashMap;
 
 public final class NexoraWorldGenPlugin extends PluginBase {
 
+    private boolean hasUnifiedPermission(CommandSender sender, String permission) {
+        if (sender instanceof Player player) {
+            cn.nukkit.plugin.Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if (donate != null && donate.isEnabled()) {
+                try {
+                    Object allowed = donate.getClass().getMethod("hasPermission", java.util.UUID.class, String.class)
+                        .invoke(donate, player.getUniqueId(), permission);
+                    if (Boolean.TRUE.equals(allowed)) return true;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Preserve native Nukkit permissions when the bridge is unavailable.
+                }
+            }
+        }
+        return sender.isOp() || sender.hasPermission(permission);
+    }
+
     @Override
     public void onEnable() {
         if (!Generator.addGenerator(NexoraGenerator.class, "nexora", Generator.TYPE_INFINITE)) {
@@ -18,12 +34,11 @@ public final class NexoraWorldGenPlugin extends PluginBase {
         }
         getServer().getCommandMap().register("nexora", new Command("worldgen", "Manage NEXORA worlds", "/worldgen create <name> [seed] | /worldgen tp <name>") {
             {
-                setPermission("nexora.worldgen.create");
             }
 
             @Override
             public boolean execute(CommandSender sender, String label, String[] args) {
-                if (!sender.hasPermission("nexora.worldgen.create")) {
+                if (!hasUnifiedPermission(sender, "nexora.worldgen.create")) {
                     sender.sendMessage("§cYou do not have permission.");
                     return true;
                 }
