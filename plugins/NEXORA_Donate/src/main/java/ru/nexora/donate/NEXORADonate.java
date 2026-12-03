@@ -132,8 +132,20 @@ public final class NEXORADonate extends PluginBase implements Listener {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
-        if (getConfig().getInt("config-version", 0) < 8) {
-            getConfig().set("config-version", 8);
+        String[] staffRanks = {"helper", "junior_moder", "moder", "senior_moder", "admin", "staff"};
+        for (String staffRank : staffRanks) {
+            String staffPath = "staff-ranks." + staffRank;
+            if (!getConfig().exists(staffPath + ".commands")) {
+                getConfig().set(staffPath + ".commands", List.of("*"));
+                changed = true;
+            }
+            if (!getConfig().exists(staffPath + ".permissions")) {
+                getConfig().set(staffPath + ".permissions", List.of());
+                changed = true;
+            }
+        }
+        if (getConfig().getInt("config-version", 0) < 9) {
+            getConfig().set("config-version", 9);
             changed = true;
         }
         if (changed) {
@@ -335,21 +347,58 @@ public final class NEXORADonate extends PluginBase implements Listener {
         return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".kits").contains(kit);
     }
 
-    /** Whether a configured NEXORA command is available to this donation rank. */
+    /** Resolve an administrative rank through the existing NEXORA_AdminRanks public API. */
+    private String getStaffRankId(UUID uuid) {
+        Plugin staff = getServer().getPluginManager().getPlugin("NEXORA_AdminRanks");
+        if (staff == null || !staff.isEnabled()) return "";
+        try {
+            Object value = staff.getClass().getMethod("getAdminRankId", UUID.class).invoke(staff, uuid);
+            return value instanceof String ? ((String) value).toLowerCase(Locale.ROOT) : "";
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return "";
+        }
+    }
+
+    /**
+     * Unified command policy for NEXORA integrations.
+     * Staff ranks are checked first; an explicit "*" preserves legacy staff access.
+     * Donation ranks retain the existing managed-commands allow-list behavior.
+     */
     public boolean hasCommand(UUID uuid, String command) {
-        String normalized = command == null ? "" : command.toLowerCase(Locale.ROOT).replaceFirst("^/", "");
-        if (normalized.isEmpty() || !getConfig().getStringList("managed-commands").contains(normalized)) return true;
+        String normalized = command == null ? "" : command.trim().toLowerCase(Locale.ROOT).replaceFirst("^/", "");
+        if (normalized.isEmpty()) return false;
+
+        String staffRank = getStaffRankId(uuid);
+        if (!staffRank.isEmpty()) {
+            List<String> allowed = getConfig().getStringList("staff-ranks." + staffRank + ".commands");
+            return allowed.contains("*") || allowed.contains(normalized);
+        }
+
+        if (!getConfig().getStringList("managed-commands").contains(normalized)) return true;
         String rank = getRankId(uuid);
         List<String> allowed = rank.isEmpty()
             ? getConfig().getStringList("default-commands")
             : getConfig().getStringList("privileges." + rank + ".commands");
-        return allowed.contains(normalized);
+        return allowed.contains("*") || allowed.contains(normalized);
     }
 
-    /** Rank permission nodes exposed for integrations such as NEXORA_Survival. */
+    /** Unified permission-node check for donation and administrative ranks. */
     public boolean hasPermission(UUID uuid, String permission) {
         if (permission == null || permission.isBlank()) return false;
+        String normalized = permission.trim().toLowerCase(Locale.ROOT);
+
+        String staffRank = getStaffRankId(uuid);
+        if (!staffRank.isEmpty()) {
+            List<String> allowed = getConfig().getStringList("staff-ranks." + staffRank + ".permissions");
+            return allowed.contains("*") || allowed.contains(normalized);
+        }
+
         String rank = getRankId(uuid);
-        return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".permissions").contains(permission.toLowerCase(Locale.ROOT));
+        return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".permissions").contains(normalized);
+    }
+
+    /** Alias for plugins that prefer an access-oriented API name. */
+    public boolean hasAccess(UUID uuid, String permission) {
+        return hasPermission(uuid, permission);
     }
 }
