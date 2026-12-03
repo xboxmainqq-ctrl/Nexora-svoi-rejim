@@ -61,6 +61,26 @@ public final class NEXORADonate extends PluginBase implements Listener {
         String[] oldLabels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
         String[] labels = {" §a§lNOVA", " §b§lPULSE", " §3§lVORTEX", " §5§lECLIPSE", " §d§lASTRAL", " §7§lPHANTOM", " §6§lSOVEREIGN", " §c§lINFINITY"};
         int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
+        String[][] commands = {
+            {"back", "rtp", "hat"},
+            {"back", "rtp", "hat", "enderchest"},
+            {"back", "rtp", "hat", "enderchest", "trash"},
+            {"back", "rtp", "hat", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "enderchest", "trash", "fly"}
+        };
+        String[][] permissions = {
+            {},
+            {},
+            {},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"}
+        };
         boolean changed = false;
         for (int i = 0; i < ids.length; i++) {
             String base = "privileges." + ids[i];
@@ -73,6 +93,14 @@ public final class NEXORADonate extends PluginBase implements Listener {
             }
             if (!getConfig().exists(base + ".homes")) {
                 getConfig().set(base + ".homes", homes[i]);
+                changed = true;
+            }
+            if (!getConfig().exists(base + ".commands")) {
+                getConfig().set(base + ".commands", List.of(commands[i]));
+                changed = true;
+            }
+            if (!getConfig().exists(base + ".permissions")) {
+                getConfig().set(base + ".permissions", List.of(permissions[i]));
                 changed = true;
             }
             List<List<String>> kitAccess = List.of(
@@ -91,18 +119,22 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 changed = true;
             }
         }
+        if (!getConfig().exists("managed-commands")) {
+            getConfig().set("managed-commands", List.of("back", "rtp", "hat", "enderchest", "trash", "fly"));
+            changed = true;
+        }
         List<String> order = getConfig().getStringList("display-order");
         if (order.isEmpty() || !order.contains("nova") || !order.contains("infinity")) {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
-        if (getConfig().getInt("config-version", 0) < 7) {
-            getConfig().set("config-version", 7);
+        if (getConfig().getInt("config-version", 0) < 8) {
+            getConfig().set("config-version", 8);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Оформление донат-рангов обновлено до версии 6 без удаления пользовательских настроек.");
+            getLogger().info("Настройки донат-рангов обновлены до версии 8 без удаления пользовательских настроек.");
         }
     }
 
@@ -294,5 +326,20 @@ public final class NEXORADonate extends PluginBase implements Listener {
     public boolean hasKit(UUID uuid, String kit) {
         String rank = getRankId(uuid);
         return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".kits").contains(kit);
+    }
+
+    /** Whether a configured NEXORA command is available to this donation rank. */
+    public boolean hasCommand(UUID uuid, String command) {
+        String normalized = command == null ? "" : command.toLowerCase(Locale.ROOT).replaceFirst("^/", "");
+        if (normalized.isEmpty() || !getConfig().getStringList("managed-commands").contains(normalized)) return true;
+        String rank = getRankId(uuid);
+        return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".commands").contains(normalized);
+    }
+
+    /** Rank permission nodes exposed for integrations such as NEXORA_Survival. */
+    public boolean hasPermission(UUID uuid, String permission) {
+        if (permission == null || permission.isBlank()) return false;
+        String rank = getRankId(uuid);
+        return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".permissions").contains(permission.toLowerCase(Locale.ROOT));
     }
 }
