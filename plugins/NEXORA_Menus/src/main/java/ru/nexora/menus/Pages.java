@@ -557,6 +557,13 @@ final class Pages {
         for (String benefit : benefits) {
             rows.add(new Button(Items.make(Items.emerald(), "§f" + benefit), null));
         }
+        // Keep donor cosmetics as a separate, actionable entry in the main chest menu.
+        rows.add(new Button(Items.make(Items.stack("minecraft:glowstone_dust", 348, 0),
+                "§d§lПерсональная аура",
+                "§7Косметическая частица вокруг персонажа",
+                "§7Можно включить или отключить в любой момент",
+                "", "§eНажми, чтобы переключить — /aura"),
+                command("aura")));
         if (rows.isEmpty()) menu.set(22, Items.make(Items.paper(), "§7Описание возможностей скоро появится"), null);
         fill(menu, rows, 0, target -> donateDetails(player, id));
         menu.set(49, Items.make(Items.gold(), "§6§lСтоимость: " + price,
