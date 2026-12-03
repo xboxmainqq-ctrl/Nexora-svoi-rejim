@@ -350,12 +350,19 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
 
     private String getDonatePrefix(UUID uuid) {
         Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
-        if (donate == null || !donate.isEnabled()) return "";
-        try {
-            Object value = donate.getClass().getMethod("getPrefix", UUID.class).invoke(donate, uuid);
-            return value instanceof String ? (String) value : "";
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            return "";
+        if (donate != null && donate.isEnabled()) {
+            try {
+                Object value = donate.getClass().getMethod("getPrefix", UUID.class).invoke(donate, uuid);
+                if (value instanceof String prefix && !prefix.isEmpty()) return prefix;
+            } catch (ReflectiveOperationException | RuntimeException ignored) { }
         }
+        Plugin staff = getServer().getPluginManager().getPlugin("NEXORA_AdminRanks");
+        if (staff != null && staff.isEnabled()) {
+            try {
+                Object value = staff.getClass().getMethod("getPrefix", UUID.class).invoke(staff, uuid);
+                return value instanceof String ? (String) value : "";
+            } catch (ReflectiveOperationException | RuntimeException ignored) { }
+        }
+        return "";
     }
 }
