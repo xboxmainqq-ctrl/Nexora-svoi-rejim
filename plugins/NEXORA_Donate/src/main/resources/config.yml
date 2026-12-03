@@ -1,10 +1,33 @@
-config-version: 8
+config-version: 9
 title: "§l§0✦ NEXORA §8| §fДОНАТ"
 subtitle: "§7Привилегии, команды и дополнительные возможности"
 purchase-enabled: false
 display-order: [nova, pulse, vortex, eclipse, astral, phantom, sovereign, infinity]
 managed-commands: [back, rtp, hat, enderchest, trash, fly]
 default-commands: [back, rtp, hat]
+
+# Administrative ranks from NEXORA_AdminRanks.
+# "*" keeps the current staff command access; replace it with an explicit list to restrict a rank.
+# Permission nodes are denied unless explicitly listed (or "*" is configured).
+staff-ranks:
+  helper:
+    commands: ["*"]
+    permissions: []
+  junior_moder:
+    commands: ["*"]
+    permissions: []
+  moder:
+    commands: ["*"]
+    permissions: []
+  senior_moder:
+    commands: ["*"]
+    permissions: []
+  admin:
+    commands: ["*"]
+    permissions: []
+  staff:
+    commands: ["*"]
+    permissions: []
 privileges:
   nova:
     label: "§8[§a§lNOVA§8]"
