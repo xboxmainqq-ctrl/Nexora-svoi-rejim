@@ -344,6 +344,10 @@ implements Listener {
 
     @EventHandler
     public void onMobDeath(EntityDeathEvent e) {
+        // Player deaths must not count as mob kills; otherwise PvP can farm hunt quests.
+        if (e.getEntity() instanceof Player) {
+            return;
+        }
         EntityDamageEvent lastDamage = e.getEntity().getLastDamageCause();
         if (lastDamage instanceof EntityDamageByEntityEvent damage
                 && damage.getDamager() instanceof Player player) {
