@@ -20,6 +20,7 @@ public final class NEXORAPvP extends PluginBase {
             return;
         }
         saveDefaultConfig();
+        ensureKitNames();
         combat = new CombatModule(this);
         pearls = new PearlModule(this);
         kits = new KitModule(this);
@@ -50,6 +51,24 @@ public final class NEXORAPvP extends PluginBase {
 
     public int getCombatSeconds(java.util.UUID playerId) {
         return combat == null ? 0 : combat.combatSeconds(playerId);
+    }
+
+    private void ensureKitNames() {
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] names = {"§8[§aВИП§8]", "§8[§bПРЕМИУМ§8]", "§8[§dКРЕАТИВ§8]", "§8[§6КОРОЛЬ§8]",
+            "§8[§cФЕНИКС§8]", "§8[§4ГРИФЕР§8]", "§8[§5МАГИСТР§8]", "§8[§eСОЗДАТЕЛЬ§8]"};
+        boolean changed = false;
+        for (int i = 0; i < ids.length; i++) {
+            String path = "kits." + ids[i] + ".name";
+            if (!names[i].equals(getConfig().getString(path, ""))) {
+                getConfig().set(path, names[i]);
+                changed = true;
+            }
+        }
+        if (changed) {
+            saveConfig();
+            getLogger().info("Названия PvP-китов обновлены под новые привилегии.");
+        }
     }
 
     @Override
