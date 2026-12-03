@@ -124,8 +124,6 @@ implements Listener {
         if (message.isEmpty()) {
             return;
         }
-        String rankPrefix = this.prefix(player);
-        String rankTag = rankPrefix.isEmpty() ? "\u00a78[\u00a77Игрок\u00a78]" : "\u00a78[" + rankPrefix + "\u00a78]";
         String clanTag = this.plugin.clans().tag(player);
         String line = null;
         Plugin cosmetics = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
