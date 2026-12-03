@@ -19,8 +19,24 @@ public final class NexoraPluginManager extends PluginBase {
     }
 
     @Override
+    private boolean hasUnifiedPermission(CommandSender sender, String permission) {
+        if (sender instanceof cn.nukkit.Player player) {
+            cn.nukkit.plugin.Plugin donate = this.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if (donate != null && donate.isEnabled()) {
+                try {
+                    Object allowed = donate.getClass().getMethod("hasPermission", java.util.UUID.class, String.class)
+                        .invoke(donate, player.getUniqueId(), permission);
+                    if (Boolean.TRUE.equals(allowed)) return true;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Preserve native Nukkit permissions when the bridge is unavailable.
+                }
+            }
+        }
+        return sender.isOp() || sender.hasPermission(permission);
+    }
+
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission("nexora.pluginmanager.admin")) {
+        if (!this.hasUnifiedPermission(sender, "nexora.pluginmanager.admin")) {
             sender.sendMessage("§cНедостаточно прав. Требуется nexora.pluginmanager.admin");
             return true;
         }
