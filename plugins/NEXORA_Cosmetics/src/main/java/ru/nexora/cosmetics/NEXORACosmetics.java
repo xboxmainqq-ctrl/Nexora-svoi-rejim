@@ -351,6 +351,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             prefix = prefixColor + prefix.replaceAll("(?i)§[0-9a-fk-or]", "");
         }
         String rank = donorRank(uuid);
+        if (rank.isEmpty()) rank = staffRank(uuid);
         String rankDefault = getConfig().getString("chat.rank-colors." + rank, "§f");
         String nickColor = data.getString(path(player) + ".nickname-color", rankDefault);
         String chatColor = data.getString(path(player) + ".chat-color", "§f");
