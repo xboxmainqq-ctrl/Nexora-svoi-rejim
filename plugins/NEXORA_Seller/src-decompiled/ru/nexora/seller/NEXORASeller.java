@@ -137,29 +137,39 @@ implements Listener {
     private long balance(UUID id) {
         if (this.survival != null) {
             try {
-                return ((Number)this.survival.getClass().getMethod("getBalance", UUID.class).invoke((Object)this.survival, id)).longValue();
-            }
-            catch (ReflectiveOperationException ex) {
-                this.getLogger().error("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0431\u0430\u043b\u0430\u043d\u0441 \u0438\u0437 NEXORA_Survival", (Throwable)ex);
+                return ((Number)this.survival.getClass().getMethod("getBalance", UUID.class).invoke(this.survival, id)).longValue();
+            } catch (ReflectiveOperationException ex) {
+                this.getLogger().error("Не удалось получить баланс из NEXORA_Survival", ex);
+                return 0L;
             }
         }
         return this.balances.getLong("balances." + String.valueOf(id), this.economy.getLong("economy.start-balance", 100L));
     }
 
-    private void deposit(Player player, long amount) {
+    private boolean deposit(Player player, long amount) {
+        if (amount <= 0L) {
+            return false;
+        }
         UUID id = player.getUniqueId();
+        long current = this.balance(id);
+        if (amount > Long.MAX_VALUE - current) {
+            player.sendMessage("§cБаланс слишком велик для зачисления этой суммы. Предметы не проданы.");
+            return false;
+        }
         if (this.survival != null) {
             try {
-                this.survival.getClass().getMethod("deposit", UUID.class, Long.TYPE).invoke((Object)this.survival, id, amount);
-                return;
-            }
-            catch (ReflectiveOperationException ex) {
-                this.getLogger().error("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0447\u0438\u0441\u043b\u0438\u0442\u044c \u0434\u0435\u043d\u044c\u0433\u0438 \u0432 NEXORA_Survival", (Throwable)ex);
+                this.survival.getClass().getMethod("deposit", UUID.class, Long.TYPE).invoke(this.survival, id, amount);
+                return true;
+            } catch (ReflectiveOperationException ex) {
+                this.getLogger().error("Не удалось зачислить деньги в NEXORA_Survival", ex);
+                player.sendMessage("§cНе удалось зачислить монеты. Предметы не проданы.");
+                return false;
             }
         }
-        this.balances.set("balances." + String.valueOf(id), (Object)(this.balance(id) + amount));
-        this.balances.set("names." + String.valueOf(id), (Object)player.getName());
+        this.balances.set("balances." + String.valueOf(id), current + amount);
+        this.balances.set("names." + String.valueOf(id), player.getName());
         this.balances.save();
+        return true;
     }
 
     private String categoryOf(String id) {
@@ -256,93 +266,91 @@ implements Listener {
 
     private void sellId(Player p, int id, Category c) {
         int unit = this.economy.getInt("economy.sell-prices." + id + ".price", 0);
-        int n = 0;
-        long total = 0L;
-        HashMap copy = new HashMap(p.getInventory().getContents());
-        for (Map.Entry e : copy.entrySet()) {
-            Item it = (Item)e.getValue();
-            if (it.getId() != id || this.price(it) <= 0) continue;
-            n += it.getCount();
-            total += (long)unit * (long)it.getCount();
-            p.getInventory().clear(((Integer)e.getKey()).intValue());
+        int n = this.countId(p, id);
+        long total = (long)unit * (long)n;
+        if (n <= 0 || total <= 0L) {
+            p.sendMessage("§6✦ NEXORA §8» §cУ тебя нет этого товара.");
+            return;
         }
-        if (total > 0L) {
-            this.deposit(p, total);
-            p.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u041f\u0440\u043e\u0434\u0430\u043d\u043e \u00a7f" + n + " \u0448\u0442. \u00a7a\u0437\u0430 " + this.money(total));
-        } else {
-            p.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u0423 \u0442\u0435\u0431\u044f \u043d\u0435\u0442 \u044d\u0442\u043e\u0433\u043e \u0442\u043e\u0432\u0430\u0440\u0430.");
+        if (!this.deposit(p, total)) {
+            return;
         }
-        this.openCategory(p, c);
+        for (Map.Entry<Integer, Item> entry : new HashMap<Integer, Item>(p.getInventory().getContents()).entrySet()) {
+            Item item = entry.getValue();
+            if (item.getId() == id && this.price(item) > 0) {
+                p.getInventory().clear(entry.getKey());
+            }
+        }
+        p.sendMessage("§6✦ NEXORA §8» §aПродано §f" + n + " шт. §aза " + this.money(total));
     }
 
     private void sellCategory(Player p, Category c) {
-        long total = 0L;
-        int n = 0;
-        HashMap copy = new HashMap(p.getInventory().getContents());
-        for (Map.Entry e : copy.entrySet()) {
-            Item it = (Item)e.getValue();
-            if (this.price(it) <= 0 || !c.id().equals(this.categoryOf(String.valueOf(it.getId())))) continue;
-            n += it.getCount();
-            total += (long)this.price(it) * (long)it.getCount();
-            p.getInventory().clear(((Integer)e.getKey()).intValue());
+        int n = this.count(p, c.id());
+        long total = this.value(p, c.id());
+        if (n <= 0 || total <= 0L) {
+            p.sendMessage("§6✦ NEXORA §8» §cВ этом отделе нечего продавать.");
+            return;
         }
-        if (total > 0L) {
-            this.deposit(p, total);
-            p.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u041e\u0442\u0434\u0435\u043b \u043f\u0440\u0438\u043d\u044f\u043b \u00a7f" + n + " \u0448\u0442. \u00a7a\u0437\u0430 " + this.money(total));
-        } else {
-            p.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u0412 \u044d\u0442\u043e\u043c \u043e\u0442\u0434\u0435\u043b\u0435 \u043d\u0435\u0447\u0435\u0433\u043e \u043f\u0440\u043e\u0434\u0430\u0432\u0430\u0442\u044c.");
+        if (!this.deposit(p, total)) {
+            return;
         }
+        for (Map.Entry<Integer, Item> entry : new HashMap<Integer, Item>(p.getInventory().getContents()).entrySet()) {
+            Item item = entry.getValue();
+            if (this.price(item) > 0 && c.id().equals(this.categoryOf(String.valueOf(item.getId())))) {
+                p.getInventory().clear(entry.getKey());
+            }
+        }
+        p.sendMessage("§6✦ NEXORA §8» §aОтдел принял §f" + n + " шт. §aза " + this.money(total));
     }
 
     private void sellAll(Player p) {
-        long total = 0L;
-        int n = 0;
-        HashMap copy = new HashMap(p.getInventory().getContents());
-        for (Map.Entry e : copy.entrySet()) {
-            Item it = (Item)e.getValue();
-            int v = this.price(it);
-            if (v <= 0) continue;
-            n += it.getCount();
-            total += (long)v * (long)it.getCount();
-            p.getInventory().clear(((Integer)e.getKey()).intValue());
+        int n = this.count(p, null);
+        long total = this.value(p, null);
+        if (n <= 0 || total <= 0L) {
+            p.sendMessage("§6✦ NEXORA §8» §cВ инвентаре нет товаров для продажи.");
+            return;
         }
-        if (total > 0L) {
-            this.deposit(p, total);
-            p.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u041f\u0440\u043e\u0434\u0430\u043d\u043e \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u043e\u0432: \u00a7f" + n + " \u00a7a\u0437\u0430 " + this.money(total));
-        } else {
-            p.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u0412 \u0438\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u0435 \u043d\u0435\u0442 \u0442\u043e\u0432\u0430\u0440\u043e\u0432 \u0434\u043b\u044f \u043f\u0440\u043e\u0434\u0430\u0436\u0438.");
+        if (!this.deposit(p, total)) {
+            return;
         }
+        for (Map.Entry<Integer, Item> entry : new HashMap<Integer, Item>(p.getInventory().getContents()).entrySet()) {
+            if (this.price(entry.getValue()) > 0) {
+                p.getInventory().clear(entry.getKey());
+            }
+        }
+        p.sendMessage("§6✦ NEXORA §8» §aПродано предметов: §f" + n + " §aза " + this.money(total));
     }
 
     private void sellHand(Player p, String[] args) {
-        Item it = p.getInventory().getItemInHand();
-        int unit = this.price(it);
+        Item item = p.getInventory().getItemInHand();
+        int unit = this.price(item);
         if (unit <= 0) {
-            p.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u042d\u0442\u043e\u0442 \u043f\u0440\u0435\u0434\u043c\u0435\u0442 \u043d\u0435\u043b\u044c\u0437\u044f \u043f\u0440\u043e\u0434\u0430\u0442\u044c. \u00a7e/prices");
+            p.sendMessage("§6✦ NEXORA §8» §cЭтот предмет нельзя продать. §e/prices");
             return;
         }
-        int n = it.getCount();
+        int amount = item.getCount();
         if (args.length > 1) {
             try {
-                n = Math.min(n, Math.max(0, Integer.parseInt(args[1])));
-            }
-            catch (NumberFormatException ex) {
-                p.sendMessage("\u00a7c\u0423\u043a\u0430\u0436\u0438 \u043a\u043e\u043b\u0438\u0447\u0435\u0441\u0442\u0432\u043e \u0447\u0438\u0441\u043b\u043e\u043c.");
+                amount = Math.min(amount, Math.max(0, Integer.parseInt(args[1])));
+            } catch (NumberFormatException ex) {
+                p.sendMessage("§cУкажи количество числом.");
                 return;
             }
         }
-        if (n <= 0) {
+        if (amount <= 0) {
             return;
         }
-        if (n >= it.getCount()) {
-            p.getInventory().setItemInHand(Item.get((int)0, (Integer)0, (int)0));
-        } else {
-            it.setCount(it.getCount() - n);
-            p.getInventory().setItemInHand(it);
+        long total = (long)unit * (long)amount;
+        if (!this.deposit(p, total)) {
+            return;
         }
-        long total = (long)unit * (long)n;
-        this.deposit(p, total);
-        p.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u041f\u0440\u043e\u0434\u0430\u043d\u043e \u00a7f" + n + " \u0448\u0442. \u00a7a\u0437\u0430 " + this.money(total));
+        if (amount >= item.getCount()) {
+            p.getInventory().setItemInHand(Item.get(0, 0, 0));
+        } else {
+            item.setCount(item.getCount() - amount);
+            p.getInventory().setItemInHand(item);
+        }
+        p.sendMessage("§6✦ NEXORA §8» §aПродано §f" + amount + " шт. §aза " + this.money(total));
     }
 
     private String priceText() {
