@@ -70,16 +70,30 @@ public final class NEXORADonate extends PluginBase implements Listener {
         String[] oldLabels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
         String[] labels = {"§8[§a§lNOVA§8]", "§8[§b§lPULSE§8]", "§8[§3§lVORTEX§8]", "§8[§5§lECLIPSE§8]", "§8[§d§lASTRAL§8]", "§8[§7§lPHANTOM§8]", "§8[§6§lSOVEREIGN§8]", "§8[§c§lINFINITY§8]"};
         int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
-        String[][] commands = {
-            {"back", "rtp", "hat"},
-            {"back", "rtp", "hat", "enderchest"},
-            {"back", "rtp", "hat", "enderchest", "trash"},
-            {"back", "rtp", "hat", "enderchest", "trash", "fly"},
-            {"back", "rtp", "hat", "enderchest", "trash", "fly"},
-            {"back", "rtp", "hat", "enderchest", "trash", "fly"},
-            {"back", "rtp", "hat", "enderchest", "trash", "fly"},
-            {"back", "rtp", "hat", "enderchest", "trash", "fly"}
+        String[] commonCommands = {
+            "balance", "pay", "baltop", "sethome", "home", "delhome", "homes", "spawn", "warp",
+            "tpa", "tpaccept", "tpdeny", "kit", "clan", "cc", "shop", "msg", "reply", "ignore",
+            "afk", "heal", "feed", "playtime", "seen", "rules", "ping", "near", "suicide", "report"
         };
+        String[][] commands = {
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"}
+        };
+        String[] managedCommands = {
+            "balance", "pay", "baltop", "eco", "sethome", "home", "delhome", "homes", "spawn",
+            "setspawn", "warp", "setwarp", "delwarp", "tpa", "tpaccept", "tpdeny", "kit", "kick",
+            "ban", "unban", "mute", "unmute", "report", "reports", "clan", "cc", "shop", "msg",
+            "reply", "ignore", "afk", "back", "heal", "feed", "rtp", "enderchest", "trash",
+            "playtime", "seen", "rules", "ping", "near", "fly", "suicide", "hat", "repair",
+            "craft", "anvil", "top", "ext", "gear"
+        };
+        String[] defaultCommands = commonCommands;
         String[][] permissions = {
             {},
             {},
@@ -104,12 +118,23 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 getConfig().set(base + ".homes", homes[i]);
                 changed = true;
             }
-            if (!getConfig().exists(base + ".commands")) {
-                getConfig().set(base + ".commands", List.of(commands[i]));
+            List<String> rankCommands = new ArrayList<>(getConfig().getStringList(base + ".commands"));
+            for (String command : commonCommands) {
+                if (!rankCommands.contains(command)) rankCommands.add(command);
+            }
+            for (String command : commands[i]) {
+                if (!rankCommands.contains(command)) rankCommands.add(command);
+            }
+            if (!rankCommands.equals(getConfig().getStringList(base + ".commands"))) {
+                getConfig().set(base + ".commands", rankCommands);
                 changed = true;
             }
-            if (!getConfig().exists(base + ".permissions")) {
-                getConfig().set(base + ".permissions", List.of(permissions[i]));
+            List<String> rankPermissions = new ArrayList<>(getConfig().getStringList(base + ".permissions"));
+            for (String permission : permissions[i]) {
+                if (!rankPermissions.contains(permission)) rankPermissions.add(permission);
+            }
+            if (!rankPermissions.equals(getConfig().getStringList(base + ".permissions"))) {
+                getConfig().set(base + ".permissions", rankPermissions);
                 changed = true;
             }
             List<List<String>> kitAccess = List.of(
@@ -128,12 +153,20 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 changed = true;
             }
         }
-        if (!getConfig().exists("managed-commands")) {
-            getConfig().set("managed-commands", List.of("back", "rtp", "hat", "enderchest", "trash", "fly"));
+        List<String> managed = new ArrayList<>(getConfig().getStringList("managed-commands"));
+        for (String command : managedCommands) {
+            if (!managed.contains(command)) managed.add(command);
+        }
+        if (!managed.equals(getConfig().getStringList("managed-commands"))) {
+            getConfig().set("managed-commands", managed);
             changed = true;
         }
-        if (!getConfig().exists("default-commands")) {
-            getConfig().set("default-commands", List.of("back", "rtp", "hat"));
+        List<String> defaults = new ArrayList<>(getConfig().getStringList("default-commands"));
+        for (String command : defaultCommands) {
+            if (!defaults.contains(command)) defaults.add(command);
+        }
+        if (!defaults.equals(getConfig().getStringList("default-commands"))) {
+            getConfig().set("default-commands", defaults);
             changed = true;
         }
         List<String> order = getConfig().getStringList("display-order");
@@ -166,18 +199,24 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 List<String> staffPermissions = new ArrayList<>(getConfig().getStringList(staffPath + ".permissions"));
                 if (!staffPermissions.contains("nexora.worldgen.create")) {
                     staffPermissions.add("nexora.worldgen.create");
-                    getConfig().set(staffPath + ".permissions", staffPermissions);
                     changed = true;
+                }
+                if (!staffPermissions.contains("nexora.survival.admin")) {
+                    staffPermissions.add("nexora.survival.admin");
+                    changed = true;
+                }
+                if (changed) {
+                    getConfig().set(staffPath + ".permissions", staffPermissions);
                 }
             }
         }
-        if (getConfig().getInt("config-version", 0) < 13) {
-            getConfig().set("config-version", 13);
+        if (getConfig().getInt("config-version", 0) < 14) {
+            getConfig().set("config-version", 14);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки рангов обновлены до версии 13 без удаления пользовательских настроек.");
+            getLogger().info("Настройки рангов обновлены до версии 14: добавлены команды и права без удаления пользовательских настроек.");
         }
     }
 
