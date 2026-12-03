@@ -56,3 +56,15 @@ chat:
     senior_moder: "§c"
     admin: "§4"
     staff: "§d"
+
+join:
+  enabled: true
+  messages:
+    nova: "§a✦ %prefix% §f%player% §7зашёл на сервер!"
+    pulse: "§b✦ %prefix% §f%player% §7появился в NEXORA!"
+    vortex: "§3✦ %prefix% §f%player% §7вернулся в игру!"
+    eclipse: "§5✦ %prefix% §f%player% §7вошёл в мир NEXORA!"
+    astral: "§d✦ %prefix% §f%player% §7присоединился к серверу!"
+    phantom: "§7✦ %prefix% §f%player% §7возвращается из тени!"
+    sovereign: "§6✦ %prefix% §f%player% §7прибыл на сервер!"
+    infinity: "§c✦ §lINFINITY §r§f%player% §7вошёл в NEXORA!"
