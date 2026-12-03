@@ -146,20 +146,29 @@ public final class NEXORADonate extends PluginBase implements Listener {
                     "nexora.quests.admin",
                     "nexora.beasts.admin",
                     "nexora.admin",
-                    "nexora.pluginmanager.admin"
+                    "nexora.pluginmanager.admin",
+                    "nexora.worldgen.create"
                 );
                 getConfig().set(staffPath + ".permissions",
                     staffRank.equals("admin") || staffRank.equals("staff") ? adminPermissions : List.of());
                 changed = true;
             }
+            if (staffRank.equals("admin") || staffRank.equals("staff")) {
+                List<String> staffPermissions = getConfig().getStringList(staffPath + ".permissions");
+                if (!staffPermissions.contains("nexora.worldgen.create")) {
+                    staffPermissions.add("nexora.worldgen.create");
+                    getConfig().set(staffPath + ".permissions", staffPermissions);
+                    changed = true;
+                }
+            }
         }
-        if (getConfig().getInt("config-version", 0) < 10) {
-            getConfig().set("config-version", 10);
+        if (getConfig().getInt("config-version", 0) < 11) {
+            getConfig().set("config-version", 11);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки рангов обновлены до версии 10 без удаления пользовательских настроек.");
+            getLogger().info("Настройки рангов обновлены до версии 11 без удаления пользовательских настроек.");
         }
     }
 
