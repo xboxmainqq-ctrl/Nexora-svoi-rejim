@@ -344,30 +344,34 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     public String formatChat(Player player, String clanTag, String message) {
         UUID uuid = player.getUniqueId();
         String prefix = formattedPrefix(player);
-        String rank = donorRank(uuid);
-        if (rank.isEmpty()) rank = staffRank(uuid);
+        String rank = staffRank(uuid);
+        if (rank.isEmpty()) rank = donorRank(uuid);
         String rankDefault = getConfig().getString("chat.rank-colors." + rank, "§f");
         String nickColor = data.getString(path(player) + ".nickname-color", rankDefault);
         String chatColor = data.getString(path(player) + ".chat-color", "§f");
         String clan = clanTag == null || clanTag.isBlank() ? "" : " " + clanTag;
-        return (prefix.isEmpty() ? "" : prefix + " ") + clan + " " + nickColor + player.getName()
+        String clanPart = clan.isEmpty() ? "" : clan + " ";
+        return (prefix.isEmpty() ? "" : prefix + " ") + clanPart + nickColor + player.getName()
             + "§7: " + chatColor + message;
     }
 
     /** Shared display-name formatter used for the nametag above the player. */
     public String formatDisplayName(Player player, String clanTag) {
         String prefix = formattedPrefix(player);
-        String rank = donorRank(player.getUniqueId());
-        if (rank.isEmpty()) rank = staffRank(player.getUniqueId());
+        String rank = staffRank(player.getUniqueId());
+        if (rank.isEmpty()) rank = donorRank(player.getUniqueId());
         String nickColor = data.getString(path(player) + ".nickname-color",
             getConfig().getString("chat.rank-colors." + rank, "§f"));
         String clan = clanTag == null || clanTag.isBlank() ? "" : " " + clanTag;
-        return (prefix.isEmpty() ? "§8[§7Игрок§8]" : "§8[" + prefix + "§8]") + clan
-            + " " + nickColor + player.getName();
+        String clanPart = clan.isEmpty() ? "" : clan + " ";
+        return (prefix.isEmpty() ? "§8[§7Игрок§8]" : "§8[" + prefix + "§8]")
+            + clanPart + nickColor + player.getName();
     }
 
     private String formattedPrefix(Player player) {
-        String prefix = getDonatePrefix(player.getUniqueId());
+        UUID uuid = player.getUniqueId();
+        String staff = staffRank(uuid);
+        String prefix = staff.isEmpty() ? getDonatePrefix(uuid) : staffLabel(staff);
         String prefixStyle = data.getString(path(player) + ".prefix-style", "normal");
         if ("hidden".equalsIgnoreCase(prefixStyle)) prefix = "";
         else if ("plain".equalsIgnoreCase(prefixStyle)) prefix = prefix.replace("[", "").replace("]", "");
@@ -377,6 +381,18 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             prefix = prefixColor + prefix.replaceAll("(?i)§[0-9a-fk-or]", "");
         }
         return prefix;
+    }
+
+    private String staffLabel(String rank) {
+        return switch (rank) {
+            case "helper" -> "ХЕЛПЕР";
+            case "junior_moder" -> "МЛАДШИЙ МОДЕРАТОР";
+            case "moder" -> "МОДЕРАТОР";
+            case "senior_moder" -> "СТАРШИЙ МОДЕРАТОР";
+            case "admin" -> "АДМИНИСТРАТОР";
+            case "staff" -> "ГЛАВНЫЙ АДМИНИСТРАТОР";
+            default -> "";
+        };
     }
 
     private void refreshSurvivalDisplay(Player player) {
