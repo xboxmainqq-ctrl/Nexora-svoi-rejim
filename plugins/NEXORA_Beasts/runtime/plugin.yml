@@ -2,6 +2,7 @@ name: NEXORA_Beasts
 main: ru.nexora.beasts.NEXORABeasts
 version: "0.1.0-SNAPSHOT"
 api: ["1.0.0"]
+softdepend: ["NEXORA_Donate"]
 author: NEXORA
 description: "Creature collection, egg hatching and wild taming for NEXORA: BEASTS"
 commands:
