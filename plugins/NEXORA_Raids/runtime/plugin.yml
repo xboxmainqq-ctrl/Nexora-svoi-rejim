@@ -1,6 +1,6 @@
 name: NEXORA_Raids
 main: ru.nexora.raids.NEXORARaids
-version: "1.0.0"
+version: "1.0.1"
 api: ["1.0.0"]
 softdepend: ["NEXORA_Donate"]
 author: NEXORA
