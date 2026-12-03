@@ -26,6 +26,7 @@ import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import java.util.List;
+import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.IntConsumer;
@@ -200,7 +201,23 @@ extends PluginBase {
     }
 
     static boolean isAdmin(CommandSender sender) {
-        return sender.isOp() || sender.hasPermission("nexora.survival.admin");
+        if (sender.isOp() || sender.hasPermission("nexora.survival.admin")) {
+            return true;
+        }
+        if (!(sender instanceof Player player)) {
+            return false;
+        }
+        Plugin donate = player.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+        if (donate == null || !donate.isEnabled()) {
+            return false;
+        }
+        try {
+            Method method = donate.getClass().getMethod("hasPermission", UUID.class, String.class);
+            Object allowed = method.invoke(donate, player.getUniqueId(), "nexora.survival.admin");
+            return Boolean.TRUE.equals(allowed);
+        } catch (ReflectiveOperationException ignored) {
+            return false;
+        }
     }
 
     static String clean(String text) {
