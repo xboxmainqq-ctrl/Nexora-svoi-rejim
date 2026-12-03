@@ -153,13 +153,13 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 changed = true;
             }
         }
-        if (getConfig().getInt("config-version", 0) < 9) {
-            getConfig().set("config-version", 9);
+        if (getConfig().getInt("config-version", 0) < 10) {
+            getConfig().set("config-version", 10);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки донат-рангов обновлены до версии 9 без удаления пользовательских настроек.");
+            getLogger().info("Настройки рангов обновлены до версии 10 без удаления пользовательских настроек.");
         }
     }
 
