@@ -10,6 +10,8 @@ on:
       - "plugins/NEXORA_Donate/**"
       - "plugins/NEXORA_PvP/**"
       - "plugins/NEXORA_Scoreboard/**"
+      - "plugins/NEXORA_Beasts/**"
+      - "plugins/NEXORA_Cosmetics/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,6 +34,8 @@ jobs:
           mvn -B -f plugins/NEXORA_Donate/pom.xml clean package
           mvn -B -f plugins/NEXORA_PvP/pom.xml clean package
           mvn -B -f plugins/NEXORA_Scoreboard/pom.xml clean package
+          mvn -B -f plugins/NEXORA_Beasts/pom.xml clean package
+          mvn -B -f plugins/NEXORA_Cosmetics/pom.xml clean package
       - name: Assemble ready-to-install package
         run: |
           mkdir -p package/plugins
@@ -40,10 +44,12 @@ jobs:
           cp plugins/NEXORA_Donate/target/NEXORA_Donate.jar package/plugins/
           cp plugins/NEXORA_PvP/target/NEXORA_PvP.jar package/plugins/
           cp plugins/NEXORA_Scoreboard/target/NEXORA_Scoreboard.jar package/plugins/
+          cp plugins/NEXORA_Beasts/target/nexora-beasts-0.1.1.jar package/plugins/NEXORA_Beasts.jar
+          cp plugins/NEXORA_Cosmetics/target/NEXORA_Cosmetics.jar package/plugins/
           cat > package/INSTALL.txt <<'EOF'
           NEXORA — plugin update
 
-          Copy all five JAR files from the plugins folder into your Nukkit-MOT server's plugins folder.
+          Copy all seven JAR files from the plugins folder into your Nukkit-MOT server's plugins folder.
           Stop the server first and back up your existing JAR files and plugin data folders.
           Start the server after replacing the files.
 
@@ -53,6 +59,8 @@ jobs:
           - NEXORA_Donate.jar — privileges catalogue
           - NEXORA_PvP.jar — combat mode and PvP statistics
           - NEXORA_Scoreboard.jar — server HUD
+          - NEXORA_Beasts.jar — creature collection and companion system
+          - NEXORA_Cosmetics.jar — auras, chat/nickname/prefix colors and join/kill effects
           EOF
           zip -r NEXORA_Server_Update.zip package
       - uses: actions/upload-artifact@v4
