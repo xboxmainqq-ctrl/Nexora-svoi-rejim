@@ -274,11 +274,11 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     }
 
     private void openAuraStyleMenu(Player player) {
-        String[] names = {"Классический эффект", "Сигилы (эффекты ресурс-пака)"};
+        String[] names = {"Классический эффект", "Сигилы (клиентский пак)"};
         String[] styles = {"classic", "sigils"};
         String current = data.getString(path(player) + ".aura.style", "classic");
         FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fСТИЛЬ АУРЫ",
-            "§7Выбери способ отображения.\n§7Сигилы требуют установленный ресурс-пак NEXORA.\n§7Если сервер не сможет отправить сигилы, будет использован классический эффект.");
+            "§7Выбери способ отображения.\n§7Сигилы требуют клиентский ресурс-пак с эффектами nexora:aura_*.\n§7Если сервер не сможет отправить сигилы, будет использован классический эффект.");
         for (int i = 0; i < names.length; i++) {
             boolean selected = styles[i].equalsIgnoreCase(current);
             String color = i == 0 ? "§a" : "§d";
