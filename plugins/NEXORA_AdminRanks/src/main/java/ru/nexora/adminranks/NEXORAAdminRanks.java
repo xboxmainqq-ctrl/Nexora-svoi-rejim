@@ -64,7 +64,7 @@ extends PluginBase {
         }
         if (args.length < 2) {
             sender.sendMessage("\u00a7e/adminrank <\u0438\u0433\u0440\u043e\u043a> <\u0440\u0430\u043d\u0433|remove>");
-            sender.sendMessage("\u00a77\u0420\u0430\u043d\u0433\u0438: " + String.join((CharSequence)", ", LABELS.keySet()) + " \u00a78(staff = \u0413\u041b\u0410\u0412\u041d\u042b\u0419 \u0410\u0414\u041c\u0418\u041d\u0418\u0421\u0422\u0420\u0410\u0422\u041e\u0420, \u0442\u0430\u043a\u0436\u0435 chief_admin)");
+            sender.sendMessage("§7Ранги: " + String.join(", ", LABELS.keySet()) + " §8(staff = ВЛАДЕЛЕЦ)");
             return true;
         }
         Player target = this.getServer().getPlayer(args[0]);
