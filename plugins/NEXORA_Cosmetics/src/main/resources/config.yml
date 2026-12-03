@@ -1,0 +1,28 @@
+config-version: 1
+aura:
+  enabled: true
+  interval-ticks: 5
+  hide-while-sneaking: false
+  names: [COMMON, UNCOMMON, RARE, EPIC, LEGENDARY, MYTHIC, ANCIENT, DIVINE, FORBIDDEN, ABSOLUTE]
+  colors: ["§7", "§a", "§b", "§5", "§6", "§d", "§3", "§e", "§c", "§d"]
+  # Maximum aura tier unlocked by each donation rank.
+  ranks:
+    nova: 2
+    pulse: 3
+    vortex: 4
+    eclipse: 5
+    astral: 6
+    phantom: 7
+    sovereign: 8
+    infinity: 9
+colors:
+  options:
+    - {name: "Белый", code: "§f"}
+    - {name: "Серый", code: "§7"}
+    - {name: "Красный", code: "§c"}
+    - {name: "Зелёный", code: "§a"}
+    - {name: "Голубой", code: "§b"}
+    - {name: "Синий", code: "§9"}
+    - {name: "Фиолетовый", code: "§5"}
+    - {name: "Золотой", code: "§6"}
+    - {name: "Розовый", code: "§d"}
