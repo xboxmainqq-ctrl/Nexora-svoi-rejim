@@ -61,7 +61,13 @@ default-commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, w
 # "*" keeps the current staff command access; replace it with an explicit list to restrict a rank.
 # Permission nodes are denied unless explicitly listed (or "*" is configured).
 staff-ranks:
+  junior_helper:
+    commands: ["*"]
+    permissions: []
   helper:
+    commands: ["*"]
+    permissions: []
+  senior_helper:
     commands: ["*"]
     permissions: []
   junior_moder:
