@@ -51,7 +51,7 @@ public final class NEXORAMapBuilder extends PluginBase {
 
     private boolean hasUnifiedPermission(CommandSender sender, String permission) {
         if (sender instanceof Player player) {
-            Plugin donate = this.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            cn.nukkit.plugin.Plugin donate = this.getServer().getPluginManager().getPlugin("NEXORA_Donate");
             if (donate != null && donate.isEnabled()) {
                 try {
                     Object allowed = donate.getClass().getMethod("hasPermission", java.util.UUID.class, String.class)
