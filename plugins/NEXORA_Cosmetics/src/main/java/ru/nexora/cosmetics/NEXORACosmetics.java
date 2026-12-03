@@ -282,6 +282,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             if (choice >= 0 && choice < styles.length) {
                 data.set(path(player) + ".prefix-style", styles[choice]);
                 data.save();
+                refreshSurvivalDisplay(player);
                 player.sendMessage("§aСтиль префикса сохранён.");
             }
             openMainMenu(player);
@@ -303,11 +304,13 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             if (choice >= 0 && choice < COLOR_CODES.length) {
                 data.set(path(player) + "." + key, COLOR_CODES[choice]);
                 data.save();
+                refreshSurvivalDisplay(player);
                 player.sendMessage("§aЦвет сохранён.");
                 openMainMenu(player);
             } else if (choice == COLOR_CODES.length) {
                 data.remove(path(player) + "." + key);
                 data.save();
+                refreshSurvivalDisplay(player);
                 player.sendMessage("§aЦвет сброшен.");
                 openMainMenu(player);
             } else {
@@ -337,11 +340,34 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         }
     }
 
-    @EventHandler
-    public void onPlayerChat(PlayerChatEvent event) {
-        Player player = event.getPlayer();
+    /** Shared formatter used by NEXORA_Survival's custom chat pipeline. */
+    public String formatChat(Player player, String clanTag, String message) {
         UUID uuid = player.getUniqueId();
-        String prefix = getDonatePrefix(uuid);
+        String prefix = formattedPrefix(player);
+        String rank = donorRank(uuid);
+        if (rank.isEmpty()) rank = staffRank(uuid);
+        String rankDefault = getConfig().getString("chat.rank-colors." + rank, "§f");
+        String nickColor = data.getString(path(player) + ".nickname-color", rankDefault);
+        String chatColor = data.getString(path(player) + ".chat-color", "§f");
+        String clan = clanTag == null || clanTag.isBlank() ? "" : " " + clanTag;
+        return (prefix.isEmpty() ? "" : prefix + " ") + clan + " " + nickColor + player.getName()
+            + "§7: " + chatColor + message;
+    }
+
+    /** Shared display-name formatter used for the nametag above the player. */
+    public String formatDisplayName(Player player, String clanTag) {
+        String prefix = formattedPrefix(player);
+        String rank = donorRank(player.getUniqueId());
+        if (rank.isEmpty()) rank = staffRank(player.getUniqueId());
+        String nickColor = data.getString(path(player) + ".nickname-color",
+            getConfig().getString("chat.rank-colors." + rank, "§f"));
+        String clan = clanTag == null || clanTag.isBlank() ? "" : " " + clanTag;
+        return (prefix.isEmpty() ? "§8[§7Игрок§8]" : "§8[" + prefix + "§8]") + clan
+            + " " + nickColor + player.getName();
+    }
+
+    private String formattedPrefix(Player player) {
+        String prefix = getDonatePrefix(player.getUniqueId());
         String prefixStyle = data.getString(path(player) + ".prefix-style", "normal");
         if ("hidden".equalsIgnoreCase(prefixStyle)) prefix = "";
         else if ("plain".equalsIgnoreCase(prefixStyle)) prefix = prefix.replace("[", "").replace("]", "");
@@ -350,12 +376,21 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         if (!prefixColor.isEmpty() && !prefix.isEmpty()) {
             prefix = prefixColor + prefix.replaceAll("(?i)§[0-9a-fk-or]", "");
         }
-        String rank = donorRank(uuid);
-        if (rank.isEmpty()) rank = staffRank(uuid);
-        String rankDefault = getConfig().getString("chat.rank-colors." + rank, "§f");
-        String nickColor = data.getString(path(player) + ".nickname-color", rankDefault);
-        String chatColor = data.getString(path(player) + ".chat-color", "§f");
-        event.setFormat(prefix + (prefix.isEmpty() ? "" : " ") + nickColor + "%1$s§7: " + chatColor + "%2$s");
+        return prefix;
+    }
+
+    private void refreshSurvivalDisplay(Player player) {
+        Plugin survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
+        if (survival == null || !survival.isEnabled()) return;
+        try {
+            survival.getClass().getMethod("refreshRankDisplay", Player.class).invoke(survival, player);
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
+    }
+
+    @EventHandler
+    public void onPlayerChat(PlayerChatEvent event) {
+        Player player = event.getPlayer();
+        event.setFormat(formatChat(player, "", "%2$s"));
     }
 
     private String getDonatePrefix(UUID uuid) {
