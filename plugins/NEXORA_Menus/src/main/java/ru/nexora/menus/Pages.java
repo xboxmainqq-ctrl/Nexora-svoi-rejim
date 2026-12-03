@@ -495,8 +495,8 @@ final class Pages {
             case "pulse": return Items.stack("minecraft:lapis_lazuli", 351, 4);
             case "vortex": return Items.stack("minecraft:ender_eye", 381, 0);
             case "eclipse": return Items.stack("minecraft:obsidian", 49, 0);
-            case "astral": return Items.stack("minecraft:amethyst_shard", 406, 0);
-            case "phantom": return Items.stack("minecraft:phantom_membrane", 450, 0);
+            case "astral": return Items.stack("minecraft:glowstone_dust", 348, 0);
+            case "phantom": return Items.stack("minecraft:bone", 352, 0);
             case "sovereign": return Items.stack("minecraft:totem_of_undying", 449, 0);
             case "infinity": return Items.star();
             default: return Items.star();
