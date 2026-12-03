@@ -123,6 +123,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
             getConfig().set("managed-commands", List.of("back", "rtp", "hat", "enderchest", "trash", "fly"));
             changed = true;
         }
+        if (!getConfig().exists("default-commands")) {
+            getConfig().set("default-commands", List.of("back", "rtp", "hat"));
+            changed = true;
+        }
         List<String> order = getConfig().getStringList("display-order");
         if (order.isEmpty() || !order.contains("nova") || !order.contains("infinity")) {
             getConfig().set("display-order", List.of(ids));
