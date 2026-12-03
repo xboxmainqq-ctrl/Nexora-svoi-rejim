@@ -376,7 +376,9 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         if ("hidden".equalsIgnoreCase(prefixStyle)) prefix = "";
         else if ("plain".equalsIgnoreCase(prefixStyle)) prefix = prefix.replace("[", "").replace("]", "");
         else if ("bold".equalsIgnoreCase(prefixStyle) && !prefix.isEmpty()) prefix = "§l" + prefix + "§r";
-        String prefixColor = data.getString(path(player) + ".prefix-color", "");
+        String rank = staff.isEmpty() ? donorRank(uuid) : staff;
+        String defaultPrefixColor = getConfig().getString("chat.rank-colors." + rank, "");
+        String prefixColor = data.getString(path(player) + ".prefix-color", defaultPrefixColor);
         if (!prefixColor.isEmpty() && !prefix.isEmpty()) {
             prefix = prefixColor + prefix.replaceAll("(?i)§[0-9a-fk-or]", "");
         }
