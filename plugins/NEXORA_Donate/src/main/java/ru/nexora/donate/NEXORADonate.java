@@ -67,8 +67,8 @@ public final class NEXORADonate extends PluginBase implements Listener {
      */
     private void ensureRankDefaults() {
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
-        String[] oldLabels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
-        String[] labels = {"§8[§a§lNOVA§8]", "§8[§b§lPULSE§8]", "§8[§3§lVORTEX§8]", "§8[§5§lECLIPSE§8]", "§8[§d§lASTRAL§8]", "§8[§7§lPHANTOM§8]", "§8[§6§lSOVEREIGN§8]", "§8[§c§lINFINITY§8]"};
+        String[] oldLabels = {"§8[§a§lNOVA§8]", "§8[§b§lPULSE§8]", "§8[§3§lVORTEX§8]", "§8[§5§lECLIPSE§8]", "§8[§d§lASTRAL§8]", "§8[§7§lPHANTOM§8]", "§8[§6§lSOVEREIGN§8]", "§8[§c§lINFINITY§8]", "§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
+        String[] labels = {"§aВИП", "§bПРЕМИУМ", "§dКРЕАТИВ", "§6КОРОЛЬ", "§cФЕНИКС", "§4ГРИФЕР", "§5МАГИСТР", "§eСОЗДАТЕЛЬ"};
         int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
         String[] commonCommands = {
             "balance", "pay", "baltop", "sethome", "home", "delhome", "homes", "spawn", "warp",
@@ -213,13 +213,13 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 }
             }
         }
-        if (getConfig().getInt("config-version", 0) < 14) {
-            getConfig().set("config-version", 14);
+        if (getConfig().getInt("config-version", 0) < 15) {
+            getConfig().set("config-version", 15);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки рангов обновлены до версии 14: добавлены команды и права без удаления пользовательских настроек.");
+            getLogger().info("Настройки рангов обновлены до версии 15: добавлены команды и права без удаления пользовательских настроек.");
         }
     }
 
@@ -254,7 +254,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             }
         }
         if (changed) {
-            getConfig().set("config-version", 14);
+            getConfig().set("config-version", 15);
             saveConfig();
             getLogger().info("Добавлены настройки донат-косметики (ауры и эффекты убийства).");
         }
