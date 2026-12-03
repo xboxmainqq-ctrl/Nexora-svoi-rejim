@@ -58,7 +58,16 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        migrateLegacySettings(event.getPlayer());
+        Player player = event.getPlayer();
+        migrateLegacySettings(player);
+        if (!getConfig().getBoolean("join.enabled", true)) return;
+        String rank = donorRank(player.getUniqueId());
+        String message = getConfig().getString("join.messages." + rank, "");
+        if (message != null && !message.isBlank()) {
+            event.setJoinMessage(message
+                .replace("%player%", player.getName())
+                .replace("%prefix%", getDonatePrefix(player.getUniqueId())));
+        }
     }
 
     private void migrateLegacySettings(Player player) {
