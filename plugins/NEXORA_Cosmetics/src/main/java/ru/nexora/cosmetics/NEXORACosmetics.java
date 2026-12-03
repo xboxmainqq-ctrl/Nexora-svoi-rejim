@@ -6,6 +6,7 @@ import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerChatEvent;
+import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
 import cn.nukkit.form.window.FormWindow;
@@ -49,6 +50,45 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         getServer().getScheduler().scheduleRepeatingTask(this, this::tickAuras,
             Math.max(5, Math.min(20, getConfig().getInt("aura.interval-ticks", 5))));
         getLogger().info("NEXORA Cosmetics 1.0.0 loaded.");
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        migrateLegacySettings(event.getPlayer());
+    }
+
+    private void migrateLegacySettings(Player player) {
+        String base = path(player);
+        if (data.exists(base + ".aura.enabled") || data.exists(base + ".aura.tier")) return;
+        UUID uuid = player.getUniqueId();
+        Plugin beasts = getServer().getPluginManager().getPlugin("NEXORA_Beasts");
+        if (beasts != null) {
+            File oldFile = new File(beasts.getDataFolder(), "players.yml");
+            if (oldFile.isFile()) {
+                Config old = new Config(oldFile, Config.YAML);
+                String oldBase = "players." + uuid + ".aura";
+                if (old.exists(oldBase + ".tier") || old.exists(oldBase + ".enabled")) {
+                    data.set(base + ".aura.tier", old.getInt(oldBase + ".tier", 0));
+                    data.set(base + ".aura.enabled", old.getBoolean(oldBase + ".enabled", true));
+                    data.set(base + ".aura.style", old.getString(oldBase + ".style", "classic"));
+                    data.save();
+                    player.sendMessage("§aТвои старые настройки ауры перенесены в NEXORA Cosmetics.");
+                    return;
+                }
+            }
+        }
+        Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
+        if (donate != null) {
+            File oldFile = new File(donate.getDataFolder(), "ranks.yml");
+            if (oldFile.isFile()) {
+                Config old = new Config(oldFile, Config.YAML);
+                if (old.exists("settings.aura." + uuid)) {
+                    data.set(base + ".aura.enabled", old.getBoolean("settings.aura." + uuid, true));
+                    data.save();
+                    player.sendMessage("§aСтарая настройка донат-ауры перенесена.");
+                }
+            }
+        }
     }
 
     private void disableLegacyPlayerAura() {
@@ -148,7 +188,10 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             if (getConfig().getBoolean("aura.hide-while-sneaking", false) && player.isSneaking()) continue;
             int tier = Math.max(0, Math.min(maxAuraTier(player),
                 data.getInt(path(player) + ".aura.tier", 0)));
-            RarityAuras.render(player.getLevel(), player.x, player.y, player.z, tier, phase);
+            String style = data.getString(path(player) + ".aura.style", "classic");
+            if (!("sigils".equalsIgnoreCase(style) && RarityAuras.sendCustom(player.getLevel(), player.x, player.y, player.z, tier))) {
+                RarityAuras.render(player.getLevel(), player.x, player.y, player.z, tier, phase);
+            }
         }
     }
 
