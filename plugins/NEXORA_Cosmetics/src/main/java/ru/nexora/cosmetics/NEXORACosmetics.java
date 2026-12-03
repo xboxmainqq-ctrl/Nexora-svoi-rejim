@@ -206,6 +206,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         form.addButton(new ElementButton("§l§bНикнейм\n§7Цвет имени в чате"));
         form.addButton(new ElementButton("§l§aЦвет чата\n§7Цвет твоих сообщений"));
         form.addButton(new ElementButton("§l§6Цвет префикса\n§7Цвет донат-привилегии"));
+        form.addButton(new ElementButton("§l§eСтиль префикса\n§7Вид отображения ранга"));
         form.addButton(new ElementButton("§cЗакрыть"));
         form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
             if (form.wasClosed() || !player.isOnline()) return;
@@ -214,6 +215,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
                 case 1 -> openColorMenu(player, "nickname-color", "ЦВЕТ НИКА");
                 case 2 -> openColorMenu(player, "chat-color", "ЦВЕТ ЧАТА");
                 case 3 -> openColorMenu(player, "prefix-color", "ЦВЕТ ПРЕФИКСА");
+                case 4 -> openPrefixStyleMenu(player);
                 default -> { }
             }
         }));
@@ -254,6 +256,26 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             } else {
                 openMainMenu(player);
             }
+        }));
+        player.showFormWindow((FormWindow) form);
+    }
+
+    private void openPrefixStyleMenu(Player player) {
+        String[] names = {"Обычный", "Без скобок", "Жирный", "Скрыть префикс"};
+        String[] styles = {"normal", "plain", "bold", "hidden"};
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §eСТИЛЬ ПРЕФИКСА",
+            "§7Выбери, как будет выглядеть твоя привилегия в чате.");
+        for (String name : names) form.addButton(new ElementButton("§e" + name));
+        form.addButton(new ElementButton("§7Назад"));
+        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (form.wasClosed() || !player.isOnline()) return;
+            int choice = form.getResponse().getClickedButtonId();
+            if (choice >= 0 && choice < styles.length) {
+                data.set(path(player) + ".prefix-style", styles[choice]);
+                data.save();
+                player.sendMessage("§aСтиль префикса сохранён.");
+            }
+            openMainMenu(player);
         }));
         player.showFormWindow((FormWindow) form);
     }
@@ -311,6 +333,10 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
         String prefix = getDonatePrefix(uuid);
+        String prefixStyle = data.getString(path(player) + ".prefix-style", "normal");
+        if ("hidden".equalsIgnoreCase(prefixStyle)) prefix = "";
+        else if ("plain".equalsIgnoreCase(prefixStyle)) prefix = prefix.replace("[", "").replace("]", "");
+        else if ("bold".equalsIgnoreCase(prefixStyle) && !prefix.isEmpty()) prefix = "§l" + prefix + "§r";
         String prefixColor = data.getString(path(player) + ".prefix-color", "");
         if (!prefixColor.isEmpty() && !prefix.isEmpty()) {
             prefix = prefixColor + prefix.replaceAll("(?i)§[0-9a-fk-or]", "");
