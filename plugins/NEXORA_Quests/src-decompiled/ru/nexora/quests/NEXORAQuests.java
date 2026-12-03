@@ -344,12 +344,11 @@ implements Listener {
 
     @EventHandler
     public void onMobDeath(EntityDeathEvent e) {
-        EntityDamageByEntityEvent damage;
-        EntityDamageEvent entityDamageEvent = e.getEntity().getLastDamageCause();
-        if (entityDamageEvent instanceof EntityDamageByEntityEvent && (entityDamageEvent = (damage = (EntityDamageByEntityEvent)entityDamageEvent).getDamager()) instanceof Player) {
-            Player p = (Player)entityDamageEvent;
-            this.add(p, "daily", "hunt", 1);
-            this.add(p, "weekly", "hunter", 1);
+        EntityDamageEvent lastDamage = e.getEntity().getLastDamageCause();
+        if (lastDamage instanceof EntityDamageByEntityEvent damage
+                && damage.getDamager() instanceof Player player) {
+            this.add(player, "daily", "hunt", 1);
+            this.add(player, "weekly", "hunter", 1);
         }
     }
 
