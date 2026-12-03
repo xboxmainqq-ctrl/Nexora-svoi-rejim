@@ -84,8 +84,25 @@ extends PluginBase {
     }
 
     private void ensureDonateKit() {
-        // All kit definitions now live in runtime/config.yml and are keyed by
-        // the real NEXORA_Donate privilege IDs (nova ... infinity).
+        // Keep stable internal kit IDs, but always refresh the player-facing names.
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] names = {
+            "§aВИП §8| §fPvP", "§bПРЕМИУМ §8| §fPvP", "§dКРЕАТИВ §8| §fPvP",
+            "§6КОРОЛЬ §8| §fPvP", "§cФЕНИКС §8| §fPvP", "§4ГРИФЕР §8| §fPvP",
+            "§5МАГИСТР §8| §fPvP", "§eСОЗДАТЕЛЬ §8| §fPvP"
+        };
+        boolean changed = false;
+        for (int i = 0; i < ids.length; i++) {
+            String path = "kits." + ids[i] + ".name";
+            if (!names[i].equals(getConfig().getString(path, ""))) {
+                getConfig().set(path, names[i]);
+                changed = true;
+            }
+        }
+        if (changed) {
+            saveConfig();
+            getLogger().info("Названия донат-китов обновлены под новые привилегии.");
+        }
     }
 
     public void onDisable() {
