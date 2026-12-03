@@ -145,6 +145,27 @@ implements Listener {
         return NEXORARegions.isAdmin((CommandSender)player) || this.ownerOf(claimKey).equals(player.getUniqueId().toString());
     }
 
+    private boolean charge(Player player, long amount) {
+        if (amount <= 0L || NEXORARegions.isAdmin((CommandSender) player)) return true;
+        Plugin economy = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Survival");
+        if (economy == null || !economy.isEnabled()) {
+            player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u042d\u043a\u043e\u043d\u043e\u043c\u0438\u043a\u0430 \u043d\u0435 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430. \u041f\u043e\u043a\u0443\u043f\u043a\u0430 \u043e\u0442\u043c\u0435\u043d\u0435\u043d\u0430.");
+            return false;
+        }
+        try {
+            Object result = economy.getClass()
+                .getMethod("withdraw", UUID.class, long.class)
+                .invoke(economy, player.getUniqueId(), amount);
+            if (Boolean.TRUE.equals(result)) return true;
+            player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043c\u043e\u043d\u0435\u0442. \u0426\u0435\u043d\u0430: \u00a7e" + NEXORARegions.money(amount));
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            this.plugin.getLogger().warning("Не удалось списать оплату за регион: " + error.getMessage());
+            player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0431\u0430\u043b\u0430\u043d\u0441. \u041f\u043e\u043a\u0443\u043f\u043a\u0430 \u043e\u0442\u043c\u0435\u043d\u0435\u043d\u0430.");
+            return false;
+        }
+    }
+
     private void showFlagHelp(Player player) {
         player.sendMessage("\u00a76\u00a7l\u2726 NEXORA \u2022 \u0424\u043b\u0430\u0433\u0438 \u0440\u0435\u0433\u0438\u043e\u043d\u0430");
         player.sendMessage("\u00a7e/rg flag \u00a77\u2014 \u043f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0432\u0441\u0435 \u0444\u043b\u0430\u0433\u0438 \u0438 \u0438\u0445 \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435.");
@@ -647,8 +668,10 @@ implements Listener {
         int maxX = Math.max(p[0], p[2]);
         int minZ = Math.min(p[1], p[3]);
         int maxZ = Math.max(p[1], p[3]);
-        long area = (long)(maxX - minX + 1) * (long)(maxZ - minZ + 1);
-        if (area > 65536L) {
+        long width = (long) maxX - (long) minX + 1L;
+        long depth = (long) maxZ - (long) minZ + 1L;
+        long area = width * depth;
+        if (width > 256L || depth > 256L || area > 65536L) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041c\u0430\u043a\u0441\u0438\u043c\u0430\u043b\u044c\u043d\u044b\u0439 \u0440\u0430\u0437\u043c\u0435\u0440 \u0440\u0435\u0433\u0438\u043e\u043d\u0430 \u2014 256\u00d7256 \u0431\u043b\u043e\u043a\u043e\u0432.");
             return;
         }
@@ -656,7 +679,7 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0420\u0435\u0433\u0438\u043e\u043d \u043f\u0435\u0440\u0435\u0441\u0435\u043a\u0430\u0435\u0442\u0441\u044f \u0441 \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044e\u0449\u0438\u043c \u043f\u0440\u0438\u0432\u0430\u0442\u043e\u043c.");
             return;
         }
-        if (this.plugin.inSpawnProtection(level, minX, minZ) || this.plugin.inSpawnProtection(level, maxX, maxZ) || this.plugin.inSpawnProtection(level, (minX + maxX) / 2, (minZ + maxZ) / 2)) {
+        if (this.plugin.intersectsSpawnProtection(level, minX, maxX, minZ, maxZ)) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u043f\u0440\u0438\u0432\u0430\u0442\u0438\u0442\u044c \u0442\u0435\u0440\u0440\u0438\u0442\u043e\u0440\u0438\u044e \u0432\u043e\u0437\u043b\u0435 \u0441\u043f\u0430\u0432\u043d\u0430.");
             return;
         }
@@ -665,7 +688,8 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041b\u0438\u043c\u0438\u0442 \u043f\u0440\u0438\u0432\u0430\u0442\u043e\u0432: \u00a7e" + limit + "\u00a7c. \u041e\u0441\u0432\u043e\u0431\u043e\u0434\u0438 \u043d\u0435\u043d\u0443\u0436\u043d\u044b\u0439: \u00a7e/rg unclaim");
             return;
         }
-        long price = 0L;
+        long price = Math.max(0L, this.plugin.getConfig().getLong("regions.price", 0L));
+        if (!this.charge(player, price)) return;
         String string = name = args.length > 0 ? NEXORARegions.clean(String.join((CharSequence)"_", args)) : "region";
         if (name.length() > 24) {
             name = name.substring(0, 24);
@@ -764,24 +788,25 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0420\u0430\u0441\u0448\u0438\u0440\u0435\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u0441\u0435\u043a\u0430\u0435\u0442\u0441\u044f \u0441 \u0434\u0440\u0443\u0433\u0438\u043c \u0440\u0435\u0433\u0438\u043e\u043d\u043e\u043c.");
             return;
         }
-        if (this.plugin.inSpawnProtection(level, minX, minZ) || this.plugin.inSpawnProtection(level, maxX, maxZ) || this.plugin.inSpawnProtection(level, (minX + maxX) / 2, (minZ + maxZ) / 2)) {
+        if (this.plugin.intersectsSpawnProtection(level, minX, maxX, minZ, maxZ)) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u0440\u0430\u0441\u0448\u0438\u0440\u044f\u0442\u044c \u0440\u0435\u0433\u0438\u043e\u043d \u0432 \u0437\u0430\u0449\u0438\u0449\u0451\u043d\u043d\u0443\u044e \u0437\u043e\u043d\u0443 \u0441\u043f\u0430\u0432\u043d\u0430.");
             return;
         }
         long addedBlocks = newArea - oldArea;
-        long rate = 0L;
+        long rate = Math.max(0L, this.plugin.getConfig().getLong("regions.expand-price-per-block", 0L));
         if (rate > 0L && addedBlocks > Long.MAX_VALUE / rate) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0421\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043d\u0438\u044f \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0432\u0435\u043b\u0438\u043a\u0430.");
             return;
         }
         long price = addedBlocks * rate;
+        if (!this.charge(player, price)) return;
         this.store.cfg.set(base + ".minX", (Object)minX);
         this.store.cfg.set(base + ".maxX", (Object)maxX);
         this.store.cfg.set(base + ".minZ", (Object)minZ);
         this.store.cfg.set(base + ".maxZ", (Object)maxZ);
         this.store.cfg.set(base + ".world", (Object)level.getName());
         this.store.touch();
-        player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7a\u0420\u0435\u0433\u0438\u043e\u043d \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043d \u043d\u0430 \u00a7f" + blocks + " \u00a7a\u0431\u043b\u043e\u043a\u043e\u0432 \u0432 \u0441\u0442\u043e\u0440\u043e\u043d\u0443 \u00a7f" + direction.toUpperCase(Locale.ROOT) + "\u00a7a. \u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e \u0431\u043b\u043e\u043a\u043e\u0432: \u00a7f" + addedBlocks + "\u00a7a. \u0421\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c: " + NEXORARegions.money(0L) + "\u00a7a.");
+        player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7a\u0420\u0435\u0433\u0438\u043e\u043d \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043d \u043d\u0430 \u00a7f" + blocks + " \u00a7a\u0431\u043b\u043e\u043a\u043e\u0432 \u0432 \u0441\u0442\u043e\u0440\u043e\u043d\u0443 \u00a7f" + direction.toUpperCase(Locale.ROOT) + "\u00a7a. \u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e \u0431\u043b\u043e\u043a\u043e\u0432: \u00a7f" + addedBlocks + "\u00a7a. \u0421\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c: " + NEXORARegions.money(price) + "\u00a7a.");
     }
 
     private void transfer(Player player, String[] args) {
