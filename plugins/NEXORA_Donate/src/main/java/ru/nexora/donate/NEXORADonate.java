@@ -140,7 +140,16 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 changed = true;
             }
             if (!getConfig().exists(staffPath + ".permissions")) {
-                getConfig().set(staffPath + ".permissions", List.of());
+                List<String> adminPermissions = List.of(
+                    "nexora.regions.admin",
+                    "nexora.raids.admin",
+                    "nexora.quests.admin",
+                    "nexora.beasts.admin",
+                    "nexora.admin",
+                    "nexora.pluginmanager.admin"
+                );
+                getConfig().set(staffPath + ".permissions",
+                    staffRank.equals("admin") || staffRank.equals("staff") ? adminPermissions : List.of());
                 changed = true;
             }
         }
