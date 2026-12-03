@@ -251,7 +251,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             }
         }
         if (changed) {
-            getConfig().set("config-version", 13);
+            getConfig().set("config-version", 14);
             saveConfig();
             getLogger().info("Добавлены настройки донат-косметики (ауры и эффекты убийства).");
         }
