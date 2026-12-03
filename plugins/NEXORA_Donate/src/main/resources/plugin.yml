@@ -10,10 +10,6 @@ commands:
     description: Открыть каталог донат-привилегий
     usage: "/donate"
     aliases: ["донат", "привилегии"]
-  aura:
-    description: Включить или отключить персональную донат-ауру
-    usage: "/aura [on|off]"
-    aliases: ["аура"]
   donaterank:
     description: Выдать или снять донат-привилегию
     usage: "/donaterank <игрок> <ранг|remove>"
