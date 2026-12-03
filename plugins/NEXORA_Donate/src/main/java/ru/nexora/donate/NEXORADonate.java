@@ -294,7 +294,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             return true;
         }
         if (args.length < 2) {
-            sender.sendMessage("§e/donaterank <игрок> <nova|pulse|vortex|eclipse|astral|phantom|sovereign|infinity|remove>");
+            sender.sendMessage("§e/donaterank <игрок> <ВИП|ПРЕМИУМ|КРЕАТИВ|КОРОЛЬ|ФЕНИКС|ГРИФЕР|МАГИСТР|СОЗДАТЕЛЬ|remove>");
             return true;
         }
         Player target = getServer().getPlayer(args[0]);
@@ -314,7 +314,18 @@ public final class NEXORADonate extends PluginBase implements Listener {
             sender.sendMessage("§cИгрок не найден. Он должен хотя бы один раз зайти на сервер.");
             return true;
         }
-        String rank = args[1].toLowerCase(Locale.ROOT);
+        String rankInput = args[1].toLowerCase(Locale.ROOT).replace("ё", "е").replace(".", "").replace("_", "").replace("-", "");
+        String rank = switch (rankInput) {
+            case "вип", "vip" -> "nova";
+            case "премиум", "premium" -> "pulse";
+            case "креатив", "creative" -> "vortex";
+            case "король", "king" -> "eclipse";
+            case "феникс", "phoenix" -> "astral";
+            case "грифер", "griefer" -> "phantom";
+            case "магистр", "magister" -> "sovereign";
+            case "создатель", "creator" -> "infinity";
+            default -> rankInput;
+        };
         if (rank.equals("remove") || rank.equals("none")) {
             removeRank(targetId);
             sender.sendMessage("§aПривилегия снята с " + targetName + ".");
