@@ -27,6 +27,6 @@ jobs:
         run: mvn -B -U clean package
       - uses: actions/upload-artifact@v4
         with:
-          name: NEXORA-PluginManager-1.0.0
+          name: NEXORA-PluginManager-1.0.1
           path: plugins/NEXORA_PluginManager/target/*.jar
           if-no-files-found: error
