@@ -25,7 +25,18 @@
 
 Список `managed-commands` определяет команды, для которых включена проверка рангов. Для этих команд доступ выдаётся из `privileges.<rank>.commands`. Игрокам без донат-ранга выдаются команды из `default-commands`.
 
-Сейчас права команд интегрированы с `NEXORA_Survival`:
+Проверки административных разрешений используют единый API `NEXORA_Donate`. Уже подключены `NEXORA_Survival`, `NEXORA_Regions`, `NEXORA_Raids`, `NEXORA_Quests`, `NEXORA_Beasts`, `NEXORA_MapBuilder` и `NEXORA_PluginManager`. `NEXORA_PvP` получает наборы через единый API, включая наборы административных рангов.
+
+Для `staff-ranks.<rank>.permissions` доступны следующие узлы, если нужно выдать соответствующие возможности рангу:
+
+- `nexora.regions.admin`
+- `nexora.raids.admin`
+- `nexora.quests.admin`
+- `nexora.beasts.admin`
+- `nexora.admin` (MapBuilder)
+- `nexora.pluginmanager.admin`
+
+Права команд `NEXORA_Survival` по-прежнему интегрированы отдельно:
 
 | Ранг | Дополнительные команды |
 |---|---|
