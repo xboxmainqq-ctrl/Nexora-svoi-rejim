@@ -24,10 +24,22 @@ staff-ranks:
     permissions: []
   admin:
     commands: ["*"]
-    permissions: []
+    permissions:
+      - nexora.regions.admin
+      - nexora.raids.admin
+      - nexora.quests.admin
+      - nexora.beasts.admin
+      - nexora.admin
+      - nexora.pluginmanager.admin
   staff:
     commands: ["*"]
-    permissions: []
+    permissions:
+      - nexora.regions.admin
+      - nexora.raids.admin
+      - nexora.quests.admin
+      - nexora.beasts.admin
+      - nexora.admin
+      - nexora.pluginmanager.admin
 privileges:
   nova:
     label: "§8[§a§lNOVA§8]"
