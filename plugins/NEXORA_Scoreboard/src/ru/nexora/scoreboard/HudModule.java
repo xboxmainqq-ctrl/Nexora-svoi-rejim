@@ -190,17 +190,9 @@ final class HudModule implements Listener {
     }
 
     private String readNexCoins(UUID id) {
-        String[] plugins = {"NEXORA_NexCoins", "NEXORA_Nexcoins", "NexCoins"};
-        String[] methods = {"getBalance", "getNexCoins", "getCoins"};
-        for (String pluginName : plugins) {
-            for (String method : methods) {
-                Object value = callPlugin(pluginName, method, id);
-                if (value instanceof Number number) {
-                    return formatCompact(number.longValue());
-                }
-            }
-        }
-        return "—";
+        // NEXCoins wallet is hosted by NEXORA_Donate, not a separate plugin.
+        Object value = callPlugin("NEXORA_Donate", "getNexCoins", id);
+        return value instanceof Number number ? formatCompact(number.longValue()) : "—";
     }
 
     private Object callPlugin(String pluginName, String methodName, UUID id) {
