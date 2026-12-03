@@ -26,3 +26,15 @@ colors:
     - {name: "Фиолетовый", code: "§5"}
     - {name: "Золотой", code: "§6"}
     - {name: "Розовый", code: "§d"}
+kill:
+  enabled: true
+  # Particle effects shown at the defeated player's location for direct PvP kills.
+  ranks:
+    nova: HEART
+    pulse: ELECTRIC_SPARK
+    vortex: SOUL
+    eclipse: ENCHANTING_TABLE_PARTICLE
+    astral: ENDROD
+    phantom: SCULK_SOUL
+    sovereign: TOTEM
+    infinity: EXPLOSION_DEATH
