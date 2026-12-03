@@ -149,6 +149,21 @@ commands:
   hat:
     description: Wear the item in your hand as a helmet
     usage: "/hat"
+  repair:
+    description: Repair the held item or all worn equipment
+    usage: "/repair [all]"
+  craft:
+    description: Open a workbench
+    usage: "/craft"
+  anvil:
+    description: Open an anvil
+    usage: "/anvil"
+  top:
+    description: Teleport to the highest safe point above you
+    usage: "/top"
+  ext:
+    description: Extinguish yourself
+    usage: "/ext"
   gear:
     description: Give NEXORA equipment (admin)
     usage: "/gear give <player> <id>"
