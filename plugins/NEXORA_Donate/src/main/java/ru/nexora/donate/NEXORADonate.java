@@ -52,8 +52,6 @@ public final class NEXORADonate extends PluginBase implements Listener {
         }
         ensureRankDefaults();
         ensureCosmeticDefaults();
-        getServer().getScheduler().scheduleRepeatingTask(this, this::updateDonorAuras,
-            Math.max(5, Math.min(40, getConfig().getInt("cosmetics.aura.interval-ticks", 10))));
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
         getServer().getPluginManager().registerEvents(this, this);
         getLogger().info("NEXORA Donate 2.3 loaded.");
