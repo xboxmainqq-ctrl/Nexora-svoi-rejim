@@ -1,4 +1,30 @@
-config-version: 11
+config-version: 12
+cosmetics:
+  chat:
+    # %prefix% is replaced by the player's rank prefix; %1$s = player name, %2$s = message.
+    default-format: "%prefix% §f%1$s§7: §f%2$s"
+    formats:
+      nova: "%prefix% §a%1$s§7: §f%2$s"
+      pulse: "%prefix% §b%1$s§7: §f%2$s"
+      vortex: "%prefix% §3%1$s§7: §f%2$s"
+      eclipse: "%prefix% §5%1$s§7: §f%2$s"
+      astral: "%prefix% §d%1$s§7: §f%2$s"
+      phantom: "%prefix% §7%1$s§7: §f%2$s"
+      sovereign: "%prefix% §6%1$s§7: §f%2$s"
+      infinity: "%prefix% §c§l%1$s§r§7: §f%2$s"
+  join:
+    enabled: true
+    # Custom join messages. Empty string disables the custom message for that rank.
+    messages:
+      nova: "§a✦ %prefix% §f%player% §7зашёл на сервер!"
+      pulse: "§b✦ %prefix% §f%player% §7появился в NEXORA!"
+      vortex: "§3✦ %prefix% §f%player% §7вернулся в игру!"
+      eclipse: "§5✦ %prefix% §f%player% §7вошёл в мир NEXORA!"
+      astral: "§d✦ %prefix% §f%player% §7присоединился к серверу!"
+      phantom: "§7✦ %prefix% §f%player% §7возвращается из тени!"
+      sovereign: "§6✦ %prefix% §f%player% §7прибыл на сервер!"
+      infinity: "§c✦ §lINFINITY §r§f%player% §7вошёл в NEXORA!"
+
 title: "§l§0✦ NEXORA §8| §fДОНАТ"
 subtitle: "§7Привилегии, команды и дополнительные возможности"
 purchase-enabled: false
