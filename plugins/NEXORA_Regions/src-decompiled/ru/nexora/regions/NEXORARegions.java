@@ -65,6 +65,18 @@ extends PluginBase {
         return Math.abs(x - spawn.getFloorX()) <= radius && Math.abs(z - spawn.getFloorZ()) <= radius;
     }
 
+    boolean intersectsSpawnProtection(Level level, int minX, int maxX, int minZ, int maxZ) {
+        int radius = Math.max(0, this.getConfig().getInt("spawn-protection.radius", 16));
+        if (radius == 0 || level == null) return false;
+        Position spawn = level.getSpawnLocation();
+        long spawnMinX = (long) spawn.getFloorX() - radius;
+        long spawnMaxX = (long) spawn.getFloorX() + radius;
+        long spawnMinZ = (long) spawn.getFloorZ() - radius;
+        long spawnMaxZ = (long) spawn.getFloorZ() + radius;
+        return (long) minX <= spawnMaxX && (long) maxX >= spawnMinX
+            && (long) minZ <= spawnMaxZ && (long) maxZ >= spawnMinZ;
+    }
+
     int claimLimit(Player player) {
         return NEXORARegions.isAdmin((CommandSender)player) ? 100 : Math.max(1, this.getConfig().getInt("regions.claim-limit", 3));
     }
