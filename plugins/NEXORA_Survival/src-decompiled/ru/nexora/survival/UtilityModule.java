@@ -22,8 +22,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Random;
+import java.lang.reflect.Method;
+import cn.nukkit.math.Vector3;
 
-/** Everyday player utilities: private messages, ignore, AFK, heal/feed and /back. */
+/** Everyday player utilities: private messages, ignore, AFK, repair and player conveniences. */
 final class UtilityModule implements Listener {
     private static final String PREFIX = NEXORASurvival.PREFIX;
     private final NEXORASurvival plugin;
@@ -113,6 +115,21 @@ final class UtilityModule implements Listener {
             case "hat":
                 hat(sender);
                 return true;
+            case "repair":
+                repair(sender, args);
+                return true;
+            case "craft":
+                openUtilityWindow(sender, "openWorkbench", "верстак");
+                return true;
+            case "anvil":
+                openUtilityWindow(sender, "openAnvil", "наковальня");
+                return true;
+            case "top":
+                teleportTop(sender);
+                return true;
+            case "ext":
+                extinguish(sender);
+                return true;
             default:
                 return false;
         }
@@ -166,6 +183,130 @@ final class UtilityModule implements Listener {
         p.getInventory().setItemInHand(helmet == null || helmet.getId() == 0 ? Item.get(0) : helmet);
         p.getInventory().sendContents(p);
         p.sendMessage(PREFIX + "§aПредмет надет на голову.");
+    }
+
+    /** Repair the held item, or held item + worn armor with /repair all. */
+    private void repair(CommandSender sender, String[] args) {
+        Player p = player(sender);
+        if (p == null) return;
+        boolean all = args.length > 0 && args[0].equalsIgnoreCase("all");
+        if (args.length > 0 && !all) {
+            p.sendMessage(PREFIX + "§e/repair §7— предмет в руке; §e/repair all §7— предмет и броня.");
+            return;
+        }
+        int repaired = 0;
+        Item held = p.getInventory().getItemInHand();
+        if (repairItem(held)) {
+            p.getInventory().setItemInHand(held);
+            repaired++;
+        }
+        if (all) {
+            Item[] armor = {
+                p.getInventory().getHelmet(),
+                p.getInventory().getChestplate(),
+                p.getInventory().getLeggings(),
+                p.getInventory().getBoots()
+            };
+            for (int i = 0; i < armor.length; i++) {
+                if (repairItem(armor[i])) {
+                    switch (i) {
+                        case 0 -> p.getInventory().setHelmet(armor[i]);
+                        case 1 -> p.getInventory().setChestplate(armor[i]);
+                        case 2 -> p.getInventory().setLeggings(armor[i]);
+                        case 3 -> p.getInventory().setBoots(armor[i]);
+                    }
+                    repaired++;
+                }
+            }
+        }
+        p.getInventory().sendContents(p);
+        p.getInventory().sendArmorContents(p);
+        p.sendMessage(PREFIX + (repaired == 0
+            ? "§7Нет повреждённых предметов для починки."
+            : "§aПочинено предметов: §e" + repaired + "§a."));
+    }
+
+    private boolean repairItem(Item item) {
+        if (item == null || item.getId() == 0 || item.getCount() <= 0) return false;
+        try {
+            Method getDamage = item.getClass().getMethod("getDamage");
+            Object damage = getDamage.invoke(item);
+            if (!(damage instanceof Number number) || number.intValue() <= 0) return false;
+            Method setter;
+            try {
+                setter = item.getClass().getMethod("setDamage", int.class);
+                setter.invoke(item, 0);
+            } catch (NoSuchMethodException ignored) {
+                setter = item.getClass().getMethod("setDamage", Integer.class);
+                setter.invoke(item, Integer.valueOf(0));
+            }
+            return true;
+        } catch (ReflectiveOperationException ex) {
+            plugin.getLogger().warning("Не удалось починить предмет: " + ex.getMessage());
+            return false;
+        }
+    }
+
+    /** Open the server-provided utility inventory without depending on one API signature. */
+    private void openUtilityWindow(CommandSender sender, String methodName, String displayName) {
+        Player p = player(sender);
+        if (p == null) return;
+        try {
+            Method method;
+            try {
+                method = p.getClass().getMethod(methodName, Vector3.class, boolean.class);
+                method.invoke(p, p.getPosition(), true);
+            } catch (NoSuchMethodException ignored) {
+                method = p.getClass().getMethod(methodName, Vector3.class);
+                method.invoke(p, p.getPosition());
+            }
+        } catch (ReflectiveOperationException ex) {
+            p.sendMessage(PREFIX + "§cНа этом ядре не удалось открыть " + displayName + ".");
+            plugin.getLogger().warning("API " + methodName + " недоступен: " + ex.getMessage());
+        }
+    }
+
+    private void teleportTop(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        int x = (int) Math.floor(p.getX());
+        int z = (int) Math.floor(p.getZ());
+        var level = p.getLevel();
+        int y = level.getHighestBlockAt(x, z);
+        if (y < 1 || y >= 250) {
+            p.sendMessage(PREFIX + "§cНе удалось найти безопасную точку над тобой.");
+            return;
+        }
+        int ground = level.getBlockIdAt(x, y, z);
+        int feet = level.getBlockIdAt(x, y + 1, z);
+        int head = level.getBlockIdAt(x, y + 2, z);
+        if (feet != 0 || head != 0 || ground == 8 || ground == 9 || ground == 10 || ground == 11) {
+            p.sendMessage(PREFIX + "§cНад этим местом нет безопасной площадки.");
+            return;
+        }
+        if (p.teleport(new Location(x + 0.5, y + 1.0, z + 0.5, p.getYaw(), p.getPitch(), level))) {
+            p.sendMessage(PREFIX + "§aТы поднят на верхнюю безопасную точку.");
+        } else {
+            p.sendMessage(PREFIX + "§cНе удалось телепортироваться.");
+        }
+    }
+
+    private void extinguish(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        try {
+            Method method = p.getClass().getMethod("extinguish");
+            method.invoke(p);
+        } catch (ReflectiveOperationException ignored) {
+            try {
+                Method method = p.getClass().getMethod("setOnFire", int.class);
+                method.invoke(p, 0);
+            } catch (ReflectiveOperationException ex) {
+                p.sendMessage(PREFIX + "§cНе удалось потушить персонажа на этом ядре.");
+                return;
+            }
+        }
+        p.sendMessage(PREFIX + "§aТы потушен.");
     }
 
     private void suicide(CommandSender sender) {
