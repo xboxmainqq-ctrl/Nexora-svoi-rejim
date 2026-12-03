@@ -7,6 +7,10 @@ import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerChatEvent;
 import cn.nukkit.event.player.PlayerJoinEvent;
+import cn.nukkit.event.player.PlayerDeathEvent;
+import cn.nukkit.event.entity.EntityDamageByEntityEvent;
+import cn.nukkit.level.ParticleEffect;
+import cn.nukkit.math.Vector3;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
 import cn.nukkit.form.window.FormWindow;
@@ -143,7 +147,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     }
 
     private boolean isAuraEnabled(UUID uuid) {
-        return data.getBoolean("players." + uuid + ".aura.enabled", true);
+        return data.getBoolean("players." + uuid + ".aura.enabled", false);
     }
 
     private void setAuraEnabled(Player player, boolean enabled) {
@@ -155,7 +159,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     private int maxAuraTier(Player player) {
         if (player.isOp() || !staffRank(player.getUniqueId()).isEmpty()) return 9;
         String rank = donorRank(player.getUniqueId());
-        return rank.isEmpty() ? 1 : Math.max(1, Math.min(9, getConfig().getInt("aura.ranks." + rank, 1)));
+        return rank.isEmpty() ? 0 : Math.max(1, Math.min(9, getConfig().getInt("aura.ranks." + rank, 1)));
     }
 
     private String donorRank(UUID uuid) {
@@ -280,6 +284,26 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             }
         }));
         player.showFormWindow((FormWindow) form);
+    }
+
+    @EventHandler
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        if (!getConfig().getBoolean("kill.enabled", true)) return;
+        if (!(event.getEntity().getLastDamageCause() instanceof EntityDamageByEntityEvent damage)) return;
+        if (!(damage.getDamager() instanceof Player killer)) return;
+        String rank = donorRank(killer.getUniqueId());
+        if (rank.isEmpty()) return;
+        String particleName = getConfig().getString("kill.ranks." + rank, "");
+        if (particleName == null || particleName.isBlank()) return;
+        try {
+            ParticleEffect effect = ParticleEffect.valueOf(particleName.trim().toUpperCase(Locale.ROOT));
+            Player victim = event.getEntity();
+            victim.getLevel().addParticleEffect(
+                new Vector3(victim.getX(), victim.getY() + 1.0, victim.getZ()), effect
+            );
+        } catch (IllegalArgumentException ignored) {
+            getLogger().warning("Неизвестный эффект убийства для ранга " + rank + ": " + particleName);
+        }
     }
 
     @EventHandler
