@@ -1,4 +1,4 @@
-config-version: 13
+config-version: 14
 cosmetics:
   chat:
     # %prefix% is replaced by the player's rank prefix; %1$s = player name, %2$s = message.
