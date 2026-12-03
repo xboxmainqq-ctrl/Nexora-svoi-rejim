@@ -343,6 +343,16 @@ public final class NEXORADonate extends PluginBase implements Listener {
     }
 
     public boolean hasKit(UUID uuid, String kit) {
+        if (kit == null || kit.isBlank()) return false;
+        Plugin staff = getServer().getPluginManager().getPlugin("NEXORA_AdminRanks");
+        if (staff != null && staff.isEnabled()) {
+            try {
+                Object allowed = staff.getClass().getMethod("hasKit", UUID.class, String.class).invoke(staff, uuid, kit);
+                if (Boolean.TRUE.equals(allowed)) return true;
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // Fall through to the donation-rank configuration.
+            }
+        }
         String rank = getRankId(uuid);
         return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".kits").contains(kit);
     }
