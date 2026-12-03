@@ -329,24 +329,6 @@ public final class NEXORADonate extends PluginBase implements Listener {
         }
     }
 
-    /** Show the killer's rank effect only for a direct player-versus-player kill. */
-    @EventHandler
-    public void onPlayerDeath(PlayerDeathEvent event) {
-        if (!getConfig().getBoolean("cosmetics.kill.enabled", true)) return;
-        if (!(event.getEntity().getLastDamageCause() instanceof EntityDamageByEntityEvent damage)) return;
-        if (!(damage.getDamager() instanceof Player killer)) return;
-
-        String rank = getRankId(killer.getUniqueId());
-        if (rank.isEmpty()) return;
-        String particleName = getConfig().getString("cosmetics.kill.ranks." + rank, "");
-        ParticleEffect effect = parseParticle(particleName);
-        if (effect == null) return;
-
-        Player victim = event.getEntity();
-        Vector3 position = new Vector3(victim.getX(), victim.getY() + 1.0, victim.getZ());
-        victim.getLevel().addParticleEffect(position, effect);
-    }
-
     /** Toggle a donor's personal aura preference, persisted by UUID. */
     private void toggleAura(Player player, String[] args) {
         UUID uuid = player.getUniqueId();
