@@ -1,0 +1,266 @@
+package ru.nexora.cosmetics;
+
+import cn.nukkit.Player;
+import cn.nukkit.command.Command;
+import cn.nukkit.command.CommandSender;
+import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.Listener;
+import cn.nukkit.event.player.PlayerChatEvent;
+import cn.nukkit.form.element.ElementButton;
+import cn.nukkit.form.handler.FormResponseHandler;
+import cn.nukkit.form.window.FormWindow;
+import cn.nukkit.form.window.FormWindowSimple;
+import cn.nukkit.plugin.Plugin;
+import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.utils.Config;
+import ru.nexora.cosmetics.aura.RarityAuras;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+public final class NEXORACosmetics extends PluginBase implements Listener {
+    private static final String[] AURA_NAMES = {
+        "Обычная", "Необычная", "Редкая", "Эпическая", "Легендарная",
+        "Мифическая", "Древняя", "Божественная", "Запретная", "Абсолютная"
+    };
+    private static final String[] AURA_COLORS = {
+        "§7", "§a", "§b", "§5", "§6", "§d", "§3", "§e", "§c", "§d"
+    };
+    private static final String[] COLOR_NAMES = {
+        "Белый", "Серый", "Красный", "Зелёный", "Голубой",
+        "Синий", "Фиолетовый", "Золотой", "Розовый"
+    };
+    private static final String[] COLOR_CODES = {
+        "§f", "§7", "§c", "§a", "§b", "§9", "§5", "§6", "§d"
+    };
+    private Config data;
+    private int auraTicks;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        if (!getDataFolder().exists()) getDataFolder().mkdirs();
+        data = new Config(new File(getDataFolder(), "players.yml"), Config.YAML);
+        disableLegacyPlayerAura();
+        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getScheduler().scheduleRepeatingTask(this, this::tickAuras,
+            Math.max(5, Math.min(20, getConfig().getInt("aura.interval-ticks", 5))));
+        getLogger().info("NEXORA Cosmetics 1.0.0 loaded.");
+    }
+
+    private void disableLegacyPlayerAura() {
+        Plugin beasts = getServer().getPluginManager().getPlugin("NEXORA_Beasts");
+        if (beasts == null || !beasts.isEnabled()) return;
+        try {
+            beasts.getConfig().set("player-aura", false);
+            beasts.saveConfig();
+            getLogger().info("Старая аура владельца отключена; ауры существ NEXORA_Beasts сохранены.");
+        } catch (RuntimeException error) {
+            getLogger().warning("Не удалось автоматически отключить старую ауру BEASTS: " + error.getMessage());
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        if (data != null) data.save();
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("Команда доступна только игроку.");
+            return true;
+        }
+        if (command.getName().equalsIgnoreCase("cosmetics")) {
+            openMainMenu(player);
+            return true;
+        }
+        if (command.getName().equalsIgnoreCase("aura")) {
+            if (args.length == 0) {
+                openAuraMenu(player);
+                return true;
+            }
+            String choice = args[0].toLowerCase(Locale.ROOT);
+            if (choice.equals("on") || choice.equals("вкл") || choice.equals("включить")) {
+                setAuraEnabled(player, true);
+            } else if (choice.equals("off") || choice.equals("выкл") || choice.equals("выключить")) {
+                setAuraEnabled(player, false);
+            } else if (choice.equals("toggle") || choice.equals("переключить")) {
+                setAuraEnabled(player, !isAuraEnabled(player.getUniqueId()));
+            } else {
+                player.sendMessage("§eИспользуй: /aura, /aura on или /aura off");
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private String path(Player player) {
+        return "players." + player.getUniqueId();
+    }
+
+    private boolean isAuraEnabled(UUID uuid) {
+        return data.getBoolean("players." + uuid + ".aura.enabled", true);
+    }
+
+    private void setAuraEnabled(Player player, boolean enabled) {
+        data.set(path(player) + ".aura.enabled", enabled);
+        data.save();
+        player.sendMessage(enabled ? "§a✦ Аура включена." : "§7Аура отключена.");
+    }
+
+    private int maxAuraTier(Player player) {
+        if (player.isOp() || !staffRank(player.getUniqueId()).isEmpty()) return 9;
+        String rank = donorRank(player.getUniqueId());
+        return rank.isEmpty() ? 1 : Math.max(1, Math.min(9, getConfig().getInt("aura.ranks." + rank, 1)));
+    }
+
+    private String donorRank(UUID uuid) {
+        Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
+        if (donate == null || !donate.isEnabled()) return "";
+        try {
+            Object value = donate.getClass().getMethod("getRankId", UUID.class).invoke(donate, uuid);
+            return value instanceof String ? ((String) value).toLowerCase(Locale.ROOT) : "";
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return "";
+        }
+    }
+
+    private String staffRank(UUID uuid) {
+        Plugin staff = getServer().getPluginManager().getPlugin("NEXORA_AdminRanks");
+        if (staff == null || !staff.isEnabled()) return "";
+        try {
+            Object value = staff.getClass().getMethod("getAdminRankId", UUID.class).invoke(staff, uuid);
+            return value instanceof String ? ((String) value).toLowerCase(Locale.ROOT) : "";
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return "";
+        }
+    }
+
+    private void tickAuras() {
+        if (!getConfig().getBoolean("aura.enabled", true)) return;
+        double phase = ++auraTicks * 0.22;
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            if (!isAuraEnabled(player.getUniqueId())) continue;
+            if (getConfig().getBoolean("aura.hide-while-sneaking", false) && player.isSneaking()) continue;
+            int tier = Math.max(0, Math.min(maxAuraTier(player),
+                data.getInt(path(player) + ".aura.tier", 0)));
+            RarityAuras.render(player.getLevel(), player.x, player.y, player.z, tier, phase);
+        }
+    }
+
+    private void openMainMenu(Player player) {
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §dКОСМЕТИКА",
+            "§7Настрой внешний вид персонажа. Настройки сохраняются по UUID.");
+        form.addButton(new ElementButton("§l§d✦ АУРЫ\n§7Эффекты вокруг персонажа"));
+        form.addButton(new ElementButton("§l§bНикнейм\n§7Цвет имени в чате"));
+        form.addButton(new ElementButton("§l§aЦвет чата\n§7Цвет твоих сообщений"));
+        form.addButton(new ElementButton("§l§6Цвет префикса\n§7Цвет донат-привилегии"));
+        form.addButton(new ElementButton("§cЗакрыть"));
+        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (form.wasClosed() || !player.isOnline()) return;
+            switch (form.getResponse().getClickedButtonId()) {
+                case 0 -> openAuraMenu(player);
+                case 1 -> openColorMenu(player, "nickname-color", "ЦВЕТ НИКА");
+                case 2 -> openColorMenu(player, "chat-color", "ЦВЕТ ЧАТА");
+                case 3 -> openColorMenu(player, "prefix-color", "ЦВЕТ ПРЕФИКСА");
+                default -> { }
+            }
+        }));
+        player.showFormWindow((FormWindow) form);
+    }
+
+    private void openAuraMenu(Player player) {
+        int unlocked = maxAuraTier(player);
+        int selected = data.getInt(path(player) + ".aura.tier", 0);
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §dАУРЫ",
+            "§7Выбери эффект. Доступно: §f" + (unlocked + 1) + "§7/10\n" +
+            "§7Сейчас: " + AURA_COLORS[Math.max(0, Math.min(9, selected))] +
+            AURA_NAMES[Math.max(0, Math.min(9, selected))] +
+            (isAuraEnabled(player.getUniqueId()) ? " §a(включена)" : " §c(выключена)"));
+        for (int i = 0; i < AURA_NAMES.length; i++) {
+            String state = i <= unlocked ? "§aДоступна" : "§cНужна привилегия";
+            form.addButton(new ElementButton(AURA_COLORS[i] + "✦ " + AURA_NAMES[i] + "\n§7" + state));
+        }
+        form.addButton(new ElementButton(isAuraEnabled(player.getUniqueId()) ? "§cОтключить ауру" : "§aВключить ауру"));
+        form.addButton(new ElementButton("§7Назад"));
+        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (form.wasClosed() || !player.isOnline()) return;
+            int choice = form.getResponse().getClickedButtonId();
+            if (choice >= 0 && choice < AURA_NAMES.length) {
+                if (choice > maxAuraTier(player)) {
+                    player.sendMessage("§cЭта аура закрыта. Нужна более высокая привилегия.");
+                    openAuraMenu(player);
+                    return;
+                }
+                data.set(path(player) + ".aura.tier", choice);
+                data.set(path(player) + ".aura.enabled", true);
+                data.save();
+                player.sendMessage(AURA_COLORS[choice] + "✦ Выбрана аура: " + AURA_NAMES[choice]);
+                openAuraMenu(player);
+            } else if (choice == AURA_NAMES.length) {
+                setAuraEnabled(player, !isAuraEnabled(player.getUniqueId()));
+                openAuraMenu(player);
+            } else {
+                openMainMenu(player);
+            }
+        }));
+        player.showFormWindow((FormWindow) form);
+    }
+
+    private void openColorMenu(Player player, String key, String title) {
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §f" + title,
+            "§7Выбери цвет. Изменение применяется к следующим сообщениям.");
+        for (int i = 0; i < COLOR_NAMES.length; i++) {
+            form.addButton(new ElementButton(COLOR_CODES[i] + "■ " + COLOR_NAMES[i]));
+        }
+        form.addButton(new ElementButton("§7Сбросить"));
+        form.addButton(new ElementButton("§7Назад"));
+        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (form.wasClosed() || !player.isOnline()) return;
+            int choice = form.getResponse().getClickedButtonId();
+            if (choice >= 0 && choice < COLOR_CODES.length) {
+                data.set(path(player) + "." + key, COLOR_CODES[choice]);
+                data.save();
+                player.sendMessage("§aЦвет сохранён.");
+                openMainMenu(player);
+            } else if (choice == COLOR_CODES.length) {
+                data.remove(path(player) + "." + key);
+                data.save();
+                player.sendMessage("§aЦвет сброшен.");
+                openMainMenu(player);
+            } else {
+                openMainMenu(player);
+            }
+        }));
+        player.showFormWindow((FormWindow) form);
+    }
+
+    @EventHandler
+    public void onPlayerChat(PlayerChatEvent event) {
+        Player player = event.getPlayer();
+        UUID uuid = player.getUniqueId();
+        String prefix = getDonatePrefix(uuid);
+        String prefixColor = data.getString(path(player) + ".prefix-color", "");
+        if (!prefixColor.isEmpty() && !prefix.isEmpty()) {
+            prefix = prefixColor + prefix.replaceAll("(?i)§[0-9a-fk-or]", "");
+        }
+        String nickColor = data.getString(path(player) + ".nickname-color", "§f");
+        String chatColor = data.getString(path(player) + ".chat-color", "§f");
+        event.setFormat(prefix + (prefix.isEmpty() ? "" : " ") + nickColor + "%1$s§7: " + chatColor + "%2$s");
+    }
+
+    private String getDonatePrefix(UUID uuid) {
+        Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
+        if (donate == null || !donate.isEnabled()) return "";
+        try {
+            Object value = donate.getClass().getMethod("getPrefix", UUID.class).invoke(donate, uuid);
+            return value instanceof String ? (String) value : "";
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return "";
+        }
+    }
+}
