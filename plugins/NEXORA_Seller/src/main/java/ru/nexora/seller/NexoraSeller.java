@@ -49,6 +49,8 @@ import java.util.function.Predicate;
  */
 public final class NexoraSeller extends PluginBase implements Listener {
     private static final String PREFIX = "§6✦ NEXORA §8» ";
+    /** Version of the config layout and price level; an older config is replaced (the old one is kept). */
+    private static final int CONFIG_VERSION = 3;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<String, Item> icons = new HashMap<>();
@@ -111,19 +113,25 @@ public final class NexoraSeller extends PluginBase implements Listener {
 
     // ------------------------------------------------------------------ price list
 
-    /** The first version kept its prices in "economy.sell-prices"; its config is set aside and replaced. */
+    /**
+     * The first version kept its prices in "economy.sell-prices", version 2.0 had the old (half as high) price
+     * level; such a config is set aside as config-old.yml and replaced by the current one.
+     */
     private void migrateOldConfig() {
-        if (getConfig().exists("categories")) {
+        if (getConfig().exists("categories") && getConfig().getInt("config-version", 1) >= CONFIG_VERSION) {
             return;
         }
         File file = new File(getDataFolder(), "config.yml");
         File backup = new File(getDataFolder(), "config-old.yml");
+        if (backup.exists() && !backup.delete()) {
+            getLogger().warning("Скупщик: не удалось удалить прежний config-old.yml");
+        }
         if (file.exists() && !file.renameTo(backup)) {
             getLogger().warning("Скупщик: не удалось переименовать старый config.yml в config-old.yml");
         }
         saveResource("config.yml", true);
         reloadConfig();
-        getLogger().info("Скупщик: старый config.yml сохранён как config-old.yml, создан новый со списком отделов.");
+        getLogger().info("Скупщик: прежний config.yml сохранён как config-old.yml, создан новый (новые цены и список отделов).");
     }
 
     private void loadBook() {

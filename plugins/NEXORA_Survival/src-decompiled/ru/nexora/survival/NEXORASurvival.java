@@ -61,6 +61,7 @@ extends PluginBase {
         }
         this.saveDefaultConfig();
         this.ensureDonateKit();
+        this.ensureSellPrices();
         this.rankBridge = new RankBridge(this);
         this.economy = new EconomyModule(this);
         this.teleports = new TeleportModule(this);
@@ -76,6 +77,30 @@ extends PluginBase {
         }
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this::flushAll, 1200);
         this.getLogger().info("NEXORA_Survival \u0432\u043a\u043b\u044e\u0447\u0451\u043d: \u044d\u043a\u043e\u043d\u043e\u043c\u0438\u043a\u0430, \u0442\u0435\u043b\u0435\u043f\u043e\u0440\u0442\u044b, \u043a\u043b\u0430\u043d\u044b, \u0447\u0430\u0442, \u043a\u0438\u0442\u044b \u0438 \u0430\u0440\u0441\u0435\u043d\u0430\u043b. \u0420\u0430\u043d\u0433\u0438 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u044b \u0438\u0437 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0445 \u043f\u043b\u0430\u0433\u0438\u043d\u043e\u0432.");
+    }
+
+    /**
+     * Version 2 of the price list: every sell price is about twice as high (farm three times). The shop and the
+     * seller (NEXORA_Seller) follow these numbers, so an older config is brought up to date once.
+     */
+    private void ensureSellPrices() {
+        if (this.getConfig().getInt("economy.sell-prices-version", 1) >= 2) {
+            return;
+        }
+        int[][] prices = {
+            {263, 4}, {265, 12}, {266, 16}, {264, 100}, {388, 60}, {331, 2}, {296, 3}, {391, 3},
+            {392, 3}, {338, 3}, {287, 4}, {289, 6}, {352, 2}, {260, 4}, {297, 6}, {320, 10},
+            {363, 4}, {364, 12}, {349, 4}, {350, 8}, {393, 6}, {400, 14}, {1, 2}, {4, 2},
+            {5, 2}, {12, 2}, {13, 2}, {17, 4}, {45, 8}, {49, 16}, {82, 4}, {87, 2},
+            {121, 8}, {295, 3}, {360, 3}, {361, 2}, {362, 2}, {86, 9}, {103, 12}, {288, 4},
+            {334, 6}, {341, 8}, {367, 2}, {375, 6}
+        };
+        for (int[] price : prices) {
+            this.getConfig().set("economy.sell-prices." + price[0] + ".price", price[1]);
+        }
+        this.getConfig().set("economy.sell-prices-version", 2);
+        this.saveConfig();
+        this.getLogger().info("Цены скупки обновлены до версии 2 (примерно x2, ферма x3).");
     }
 
     private void ensureDonateKit() {
