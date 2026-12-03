@@ -139,5 +139,7 @@ extends PluginBase {
         return kits.contains(kit);
     }
 
+    static {
+        for (String[] row : RANK_TABLE) LABELS.put(row[0], row[1]);
+    }
 }
-
