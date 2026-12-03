@@ -177,7 +177,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
-        String[] staffRanks = {"helper", "junior_moder", "moder", "senior_moder", "admin", "staff"};
+        String[] staffRanks = {"junior_helper", "helper", "senior_helper", "junior_moder", "moder", "senior_moder", "admin", "staff"};
         for (String staffRank : staffRanks) {
             String staffPath = "staff-ranks." + staffRank;
             if (!getConfig().exists(staffPath + ".commands")) {
