@@ -162,6 +162,9 @@ public final class NEXORADonate extends PluginBase implements Listener {
             changed = true;
         }
         List<String> defaults = new ArrayList<>(getConfig().getStringList("default-commands"));
+        // These are donor perks, not free commands. Remove legacy defaults from old configs.
+        defaults.removeAll(List.of("back", "rtp", "hat", "enderchest", "trash", "fly",
+            "repair", "craft", "anvil", "top", "ext"));
         for (String command : defaultCommands) {
             if (!defaults.contains(command)) defaults.add(command);
         }
