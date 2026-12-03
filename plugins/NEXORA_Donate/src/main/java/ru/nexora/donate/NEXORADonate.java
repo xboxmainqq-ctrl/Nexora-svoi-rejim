@@ -293,15 +293,6 @@ public final class NEXORADonate extends PluginBase implements Listener {
             ranks.save();
         }
 
-        if (getConfig().getBoolean("cosmetics.join.enabled", true)) {
-            String rank = getRankId(player.getUniqueId());
-            String message = rank.isEmpty() ? "" : getConfig().getString("cosmetics.join.messages." + rank, "");
-            if (!message.isBlank()) {
-                event.setJoinMessage(message
-                    .replace("%player%", player.getName())
-                    .replace("%prefix%", getPrefix(player.getUniqueId())));
-            }
-        }
     }
 
     /** Emit a lightweight rank-specific particle ring around online donors. */
