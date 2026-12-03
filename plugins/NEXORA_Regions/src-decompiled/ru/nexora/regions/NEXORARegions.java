@@ -70,6 +70,18 @@ extends PluginBase {
     }
 
     static boolean isAdmin(CommandSender sender) {
+        if (sender instanceof Player player) {
+            cn.nukkit.plugin.Plugin donate = player.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if (donate != null && donate.isEnabled()) {
+                try {
+                    Object allowed = donate.getClass().getMethod("hasPermission", java.util.UUID.class, String.class)
+                        .invoke(donate, player.getUniqueId(), "nexora.regions.admin");
+                    if (Boolean.TRUE.equals(allowed)) return true;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Preserve native Nukkit permissions when the bridge is unavailable.
+                }
+            }
+        }
         return sender.isOp() || sender.hasPermission("nexora.regions.admin");
     }
 
