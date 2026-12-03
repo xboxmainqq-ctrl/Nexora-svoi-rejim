@@ -134,6 +134,10 @@ extends PluginBase {
         this.economy.deposit(id, amount);
     }
 
+    public boolean withdraw(UUID id, long amount) {
+        return this.economy.withdraw(id, amount);
+    }
+
     /** Opens the existing Survival shop directly for NEXORA_Menus without dispatching a chat command. */
     public boolean menuOpenShop(Player player) {
         return player != null && this.shop != null && this.shop.handle(player, "shop", new String[0]);
