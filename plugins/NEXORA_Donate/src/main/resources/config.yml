@@ -1,4 +1,4 @@
-config-version: 12
+config-version: 13
 cosmetics:
   chat:
     # %prefix% is replaced by the player's rank prefix; %1$s = player name, %2$s = message.
@@ -24,6 +24,31 @@ cosmetics:
       phantom: "§7✦ %prefix% §f%player% §7возвращается из тени!"
       sovereign: "§6✦ %prefix% §f%player% §7прибыл на сервер!"
       infinity: "§c✦ §lINFINITY §r§f%player% §7вошёл в NEXORA!"
+  aura:
+    enabled: true
+    interval-ticks: 10
+    # Particle names are Nukkit-MOT ParticleEffect enum values.
+    ranks:
+      nova: HEART
+      pulse: ENDROD
+      vortex: SOUL
+      eclipse: ENCHANTING_TABLE_PARTICLE
+      astral: ELECTRIC_SPARK
+      phantom: SCULK_SOUL
+      sovereign: TOTEM
+      infinity: BLUE_FLAME
+  kill:
+    enabled: true
+    # Shown at the defeated player's location for direct PvP kills.
+    ranks:
+      nova: HEART
+      pulse: ELECTRIC_SPARK
+      vortex: SOUL
+      eclipse: ENCHANTING_TABLE_PARTICLE
+      astral: ENDROD
+      phantom: SCULK_SOUL
+      sovereign: TOTEM
+      infinity: EXPLOSION_DEATH
 
 title: "§l§0✦ NEXORA §8| §fДОНАТ"
 subtitle: "§7Привилегии, команды и дополнительные возможности"
