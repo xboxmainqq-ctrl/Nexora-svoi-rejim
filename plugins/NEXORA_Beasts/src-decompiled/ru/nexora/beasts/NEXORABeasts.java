@@ -479,29 +479,12 @@ implements Listener {
         long now = System.currentTimeMillis();
         String attackKey = String.valueOf(owner.getUniqueId()) + ":ai:" + slot;
         long attackReady = this.companionAttackCooldowns.getOrDefault(attackKey, 0L);
-        switch (species) {
-            case "bee": 
-            case "dolphin": 
-            case "parrot": {
-                double d = 3.2;
-                break;
-            }
-            case "dragon": {
-                double d = 4.8;
-                break;
-            }
-            case "turtle": 
-            case "panda": 
-            case "polarbear": 
-            case "polar_bear": 
-            case "horse": {
-                double d = 2.6;
-                break;
-            }
-            default: {
-                double d = attackRange = 2.2;
-            }
-        }
+        attackRange = switch (species) {
+            case "bee", "dolphin", "parrot" -> 3.2;
+            case "dragon" -> 4.8;
+            case "turtle", "panda", "polarbear", "polar_bear", "horse" -> 2.6;
+            default -> 2.2;
+        };
         if (nearestDistance > attackRange * attackRange) {
             double distance = Math.sqrt(nearestDistance);
             double speciesSpeed = switch (species) {
