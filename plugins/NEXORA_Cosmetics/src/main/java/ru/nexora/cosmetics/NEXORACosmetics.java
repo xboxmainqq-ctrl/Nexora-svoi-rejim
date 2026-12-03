@@ -243,7 +243,9 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             String state = i <= unlocked ? "§aДоступна" : "§cНужна привилегия";
             form.addButton(new ElementButton(AURA_COLORS[i] + AURA_NAMES[i] + "\n§7" + state));
         }
+        String currentStyle = data.getString(path(player) + ".aura.style", "classic");
         form.addButton(new ElementButton(isAuraEnabled(player.getUniqueId()) ? "§cОтключить ауру" : "§aВключить ауру"));
+        form.addButton(new ElementButton("§bСтиль эффекта: " + ("sigils".equalsIgnoreCase(currentStyle) ? "Сигилы" : "Классический")));
         form.addButton(new ElementButton("§7Назад"));
         form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
             if (form.wasClosed() || !player.isOnline()) return;
@@ -262,9 +264,33 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             } else if (choice == AURA_NAMES.length) {
                 setAuraEnabled(player, !isAuraEnabled(player.getUniqueId()));
                 openAuraMenu(player);
+            } else if (choice == AURA_NAMES.length + 1) {
+                openAuraStyleMenu(player);
             } else {
                 openMainMenu(player);
             }
+        }));
+        player.showFormWindow((FormWindow) form);
+    }
+
+    private void openAuraStyleMenu(Player player) {
+        String[] names = {"Классический эффект", "Сигилы (эффекты клиента)"};
+        String[] styles = {"classic", "sigils"};
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fСТИЛЬ АУРЫ",
+            "§7Выбери способ отображения ауры.\n§7Если сигилы недоступны на клиенте, включится классический эффект.");
+        for (int i = 0; i < names.length; i++) {
+            form.addButton(new ElementButton((i == 0 ? "§a" : "§d") + names[i]));
+        }
+        form.addButton(new ElementButton("§7Назад"));
+        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (form.wasClosed() || !player.isOnline()) return;
+            int choice = form.getResponse().getClickedButtonId();
+            if (choice >= 0 && choice < styles.length) {
+                data.set(path(player) + ".aura.style", styles[choice]);
+                data.save();
+                player.sendMessage("§aСтиль ауры сохранён.");
+            }
+            openAuraMenu(player);
         }));
         player.showFormWindow((FormWindow) form);
     }
