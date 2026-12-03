@@ -452,6 +452,20 @@ implements Listener {
         }
         Player p = (Player)sender;
         if (args.length > 0) {
+            if (args[0].equalsIgnoreCase("leave")) {
+                RaidRun run = this.runs.get(p.getUniqueId());
+                if (run == null) {
+                    p.sendMessage("\u00a77Ты не участвуешь в рейде.");
+                    return true;
+                }
+                this.cleanup(run);
+                Position exit = this.readPosition("exit");
+                if (exit != null) {
+                    p.teleport(exit);
+                }
+                p.sendMessage("\u00a7eТы покинул рейд без награды.");
+                return true;
+            }
             if (!this.hasUnifiedPermission(p, "nexora.raids.admin")) {
                 p.sendMessage("\u00a7c\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043f\u0440\u0430\u0432.");
                 return true;
