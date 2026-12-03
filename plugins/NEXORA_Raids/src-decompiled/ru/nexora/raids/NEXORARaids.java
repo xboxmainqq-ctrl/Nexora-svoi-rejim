@@ -429,6 +429,22 @@ implements Listener {
         }
     }
 
+    private boolean hasUnifiedPermission(CommandSender sender, String permission) {
+        if (sender instanceof Player player) {
+            Plugin donate = this.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if (donate != null && donate.isEnabled()) {
+                try {
+                    Object allowed = donate.getClass().getMethod("hasPermission", java.util.UUID.class, String.class)
+                        .invoke(donate, player.getUniqueId(), permission);
+                    if (Boolean.TRUE.equals(allowed)) return true;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Preserve native Nukkit permissions when the bridge is unavailable.
+                }
+            }
+        }
+        return sender.isOp() || sender.hasPermission(permission);
+    }
+
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player)) {
             sender.sendMessage("\u00a7c\u041a\u043e\u043c\u0430\u043d\u0434\u0430 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430 \u0442\u043e\u043b\u044c\u043a\u043e \u0438\u0433\u0440\u043e\u043a\u0443.");
@@ -436,7 +452,7 @@ implements Listener {
         }
         Player p = (Player)sender;
         if (args.length > 0) {
-            if (!p.hasPermission("nexora.raids.admin") && !p.isOp()) {
+            if (!this.hasUnifiedPermission(p, "nexora.raids.admin")) {
                 p.sendMessage("\u00a7c\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043f\u0440\u0430\u0432.");
                 return true;
             }
