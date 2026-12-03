@@ -107,12 +107,12 @@ public final class NEXORADonate extends PluginBase implements Listener {
         boolean changed = false;
         for (int i = 0; i < ids.length; i++) {
             String base = "privileges." + ids[i];
+            // Rank display names are centrally managed: always apply the current approved labels.
+            // This intentionally replaces old/custom rank titles while leaving IDs, permissions and prices intact.
             String currentLabel = getConfig().getString(base + ".label", "");
-            if (currentLabel.isEmpty() || currentLabel.equals(oldLabels[i])) {
-                if (!currentLabel.equals(labels[i])) {
-                    getConfig().set(base + ".label", labels[i]);
-                    changed = true;
-                }
+            if (!labels[i].equals(currentLabel)) {
+                getConfig().set(base + ".label", labels[i]);
+                changed = true;
             }
             if (!getConfig().exists(base + ".homes")) {
                 getConfig().set(base + ".homes", homes[i]);
@@ -213,13 +213,13 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 }
             }
         }
-        if (getConfig().getInt("config-version", 0) < 15) {
-            getConfig().set("config-version", 15);
+        if (getConfig().getInt("config-version", 0) < 16) {
+            getConfig().set("config-version", 16);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки рангов обновлены до версии 15: добавлены команды и права без удаления пользовательских настроек.");
+            getLogger().info("Настройки рангов обновлены до версии 16: добавлены команды и права без удаления пользовательских настроек.");
         }
     }
 
@@ -254,7 +254,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             }
         }
         if (changed) {
-            getConfig().set("config-version", 15);
+            getConfig().set("config-version", 16);
             saveConfig();
             getLogger().info("Добавлены настройки донат-косметики (ауры и эффекты убийства).");
         }
