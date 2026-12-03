@@ -232,6 +232,14 @@ public final class NEXORADonate extends PluginBase implements Listener {
             openCatalog(player);
             return true;
         }
+        if (command.getName().equalsIgnoreCase("aura")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Команда доступна только игроку.");
+                return true;
+            }
+            toggleAura(player, args);
+            return true;
+        }
         if (!command.getName().equalsIgnoreCase("donaterank")) return false;
         if (!sender.isOp() && !sender.hasPermission("nexora.donate.manage")) {
             sender.sendMessage("§cНедостаточно прав.");
@@ -303,7 +311,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         if (!getConfig().getBoolean("cosmetics.aura.enabled", true)) return;
         for (Player player : getServer().getOnlinePlayers().values()) {
             String rank = getRankId(player.getUniqueId());
-            if (rank.isEmpty()) continue;
+            if (rank.isEmpty() || !isAuraEnabled(player.getUniqueId())) continue;
             String particleName = getConfig().getString("cosmetics.aura.ranks." + rank, "");
             if (particleName.isBlank()) continue;
             ParticleEffect effect = parseParticle(particleName);
@@ -339,6 +347,38 @@ public final class NEXORADonate extends PluginBase implements Listener {
         Player victim = event.getEntity();
         Vector3 position = new Vector3(victim.getX(), victim.getY() + 1.0, victim.getZ());
         victim.getLevel().addParticleEffect(position, effect);
+    }
+
+    /** Toggle a donor's personal aura preference, persisted by UUID. */
+    private void toggleAura(Player player, String[] args) {
+        UUID uuid = player.getUniqueId();
+        if (getRankId(uuid).isEmpty()) {
+            player.sendMessage("§cАура доступна только обладателям донат-привилегии.");
+            return;
+        }
+        if (!getConfig().getBoolean("cosmetics.aura.enabled", true)) {
+            player.sendMessage("§cАуры временно отключены администрацией.");
+            return;
+        }
+        String choice = args.length == 0 ? "toggle" : args[0].toLowerCase(Locale.ROOT);
+        boolean enabled;
+        if (choice.equals("on") || choice.equals("вкл") || choice.equals("включить")) {
+            enabled = true;
+        } else if (choice.equals("off") || choice.equals("выкл") || choice.equals("выключить")) {
+            enabled = false;
+        } else if (choice.equals("toggle") || choice.equals("переключить")) {
+            enabled = !isAuraEnabled(uuid);
+        } else {
+            player.sendMessage("§eИспользуй: /aura, /aura on или /aura off");
+            return;
+        }
+        ranks.set("settings.aura." + uuid, enabled);
+        ranks.save();
+        player.sendMessage(enabled ? "§aАура включена." : "§7Аура отключена.");
+    }
+
+    private boolean isAuraEnabled(UUID uuid) {
+        return ranks == null || ranks.getBoolean("settings.aura." + uuid, true);
     }
 
     private ParticleEffect parseParticle(String name) {
@@ -422,6 +462,9 @@ public final class NEXORADonate extends PluginBase implements Listener {
         text.append(getConfig().getString(path + ".description", "§7Описание скоро появится.")).append("\n\n");
         text.append("§l§fВОЗМОЖНОСТИ\n");
         for (String benefit : getConfig().getStringList(path + ".benefits")) text.append(benefit).append("\n");
+        text.append("\n§l§fКОСМЕТИКА\n");
+        text.append("§d• §fПерсональная частица-аура\n");
+        text.append("§7Управление: §e/aura §7или §e/aura on/off\n");
         text.append("\n§l§fДОПОЛНИТЕЛЬНЫЕ КОМАНДЫ\n");
         for (String command : getConfig().getStringList(path + ".commands")) text.append("§e/").append(command).append("\n");
         text.append("\n§7Лимит домов: §f").append(getConfig().getInt(path + ".homes", 3));
