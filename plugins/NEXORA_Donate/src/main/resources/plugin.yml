@@ -13,6 +13,12 @@ commands:
   donaterank:
     description: Выдать или снять донат-привилегию
     usage: "/donaterank <игрок> <ранг|remove>"
+  nexcoins:
+    description: Показать баланс премиальной валюты NEXCoins
+    usage: "/nexcoins [игрок]"
+  nexcoin:
+    description: Управление балансом NEXCoins (админ)
+    usage: "/nexcoin <give|take|set> <игрок> <количество>"
 permissions:
   nexora.donate.manage:
     description: Управление донат-привилегиями
