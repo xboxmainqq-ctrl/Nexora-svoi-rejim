@@ -4,6 +4,7 @@ subtitle: "§7Привилегии, команды и дополнительны
 purchase-enabled: false
 display-order: [nova, pulse, vortex, eclipse, astral, phantom, sovereign, infinity]
 managed-commands: [back, rtp, hat, enderchest, trash, fly]
+default-commands: [back, rtp, hat]
 privileges:
   nova:
     label: "§8[§a§lNOVA§8]"
