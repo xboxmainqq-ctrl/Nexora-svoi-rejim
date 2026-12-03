@@ -48,7 +48,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         ensureRankDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
         getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("NEXORA Donate 2.2 loaded.");
+        getLogger().info("NEXORA Donate 2.3 loaded.");
     }
 
     /**
@@ -150,7 +150,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки донат-рангов обновлены до версии 8 без удаления пользовательских настроек.");
+            getLogger().info("Настройки донат-рангов обновлены до версии 9 без удаления пользовательских настроек.");
         }
     }
 
