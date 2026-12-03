@@ -10,7 +10,6 @@ commands:
     description: Управление загруженными плагинами NEXORA
     usage: "/plugin <list|info|reload|reloadall>"
     aliases: [nexoraplugins, nplugins, npl]
-    permission: nexora.pluginmanager.admin
 permissions:
   nexora.pluginmanager.admin:
     description: Управление плагинами сервера
