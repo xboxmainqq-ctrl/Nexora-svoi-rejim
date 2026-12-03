@@ -10,7 +10,7 @@
 
 ## Настройка config.yml
 
-Файл обновляется до `config-version: 8`. При обновлении существующего конфига новые поля добавляются без перезаписи пользовательских описаний, цен и лимитов.
+Файл обновляется до `config-version: 9`. При обновлении существующего конфига новые поля добавляются без перезаписи пользовательских описаний, цен и лимитов.
 
 Для каждого ранга в `privileges.<rank>` доступны:
 
@@ -19,6 +19,8 @@
 - `kits` — доступные наборы; наборы более низких рангов включены в следующие уровни.
 - `commands` — дополнительные команды, доступные рангу.
 - `permissions` — узлы прав, которые плагины NEXORA могут проверять через API.
+
+Для административных рангов `helper`, `junior_moder`, `moder`, `senior_moder`, `admin` и `staff` используются отдельные списки `staff-ranks.<rank>.commands` и `staff-ranks.<rank>.permissions`. По умолчанию `commands: ["*"]` сохраняет прежний доступ персонала, а `permissions: []` не выдаёт новые узлы прав автоматически. Укажи явный список команд или узлов либо `*` для полного доступа.
 - `description`, `short`, `benefits`, `price` — описание для каталога.
 
 Список `managed-commands` определяет команды, для которых включена проверка рангов. Для этих команд доступ выдаётся из `privileges.<rank>.commands`. Игрокам без донат-ранга выдаются команды из `default-commands`.
@@ -42,12 +44,13 @@
 - `getHomesLimit(UUID)`
 - `hasKit(UUID, String)`
 - `hasCommand(UUID, String)`
-- `hasPermission(UUID, String)`
+- `hasPermission(UUID, String)` / `hasAccess(UUID, String)`
+- Для административных рангов API получает роль через публичный `NEXORA_AdminRanks.getAdminRankId(UUID)`.
 - `setRank(UUID, String)`
 - `removeRank(UUID)`
 
 ## Сборка
 
-Java-исходники находятся в `src/main/java`, Maven-проект — в `pom.xml`. Целевая платформа — Nukkit-MOT, Java 21.
+Текущая версия — `2.3.0`. Java-исходники находятся в `src/main/java`, Maven-проект — в `pom.xml`. Целевая платформа — Nukkit-MOT, Java 21.
 
 Контрольный бинарный архив находится в `artifacts/`; он не заменяет Maven-исходники.
