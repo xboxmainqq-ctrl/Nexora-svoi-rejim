@@ -12,9 +12,10 @@ rarity-looks: true
 # false - classic coloured text (works everywhere).
 gradient-glyphs: false
 
-# true  - a particle aura around the owner, shape/colour by the highest rarity
+# Legacy owner aura is now managed by NEXORA_Cosmetics. Keep false to avoid duplicate rendering.
+# true  - legacy particle aura around the owner, shape/colour by the highest rarity
 #         among summoned pets (hidden while sneaking).
-player-aura: true
+player-aura: false
 
 # true  - the aura uses the custom particles of the NEXORA resource pack (magic
 #         circles with runes, sparkles, petals, feathers, halo...). Needs the pack.
