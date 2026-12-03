@@ -59,7 +59,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
     private void ensureRankDefaults() {
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
         String[] oldLabels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
-        String[] labels = {" §a§lNOVA", " §b§lPULSE", " §3§lVORTEX", " §5§lECLIPSE", " §d§lASTRAL", " §7§lPHANTOM", " §6§lSOVEREIGN", " §c§lINFINITY"};
+        String[] labels = {"§8[§a§lNOVA§8]", "§8[§b§lPULSE§8]", "§8[§3§lVORTEX§8]", "§8[§5§lECLIPSE§8]", "§8[§d§lASTRAL§8]", "§8[§7§lPHANTOM§8]", "§8[§6§lSOVEREIGN§8]", "§8[§c§lINFINITY§8]"};
         int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
         String[][] commands = {
             {"back", "rtp", "hat"},
