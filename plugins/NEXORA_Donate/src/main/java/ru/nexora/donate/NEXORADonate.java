@@ -154,7 +154,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 changed = true;
             }
             if (staffRank.equals("admin") || staffRank.equals("staff")) {
-                List<String> staffPermissions = getConfig().getStringList(staffPath + ".permissions");
+                List<String> staffPermissions = new ArrayList<>(getConfig().getStringList(staffPath + ".permissions"));
                 if (!staffPermissions.contains("nexora.worldgen.create")) {
                     staffPermissions.add("nexora.worldgen.create");
                     getConfig().set(staffPath + ".permissions", staffPermissions);
