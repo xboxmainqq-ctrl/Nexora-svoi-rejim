@@ -38,3 +38,15 @@ kill:
     phantom: SCULK_SOUL
     sovereign: TOTEM
     infinity: EXPLOSION_DEATH
+
+chat:
+  # Default nickname colors by donor rank; player selection in /cosmetics overrides these.
+  rank-colors:
+    nova: "§a"
+    pulse: "§b"
+    vortex: "§3"
+    eclipse: "§5"
+    astral: "§d"
+    phantom: "§7"
+    sovereign: "§6"
+    infinity: "§c"
