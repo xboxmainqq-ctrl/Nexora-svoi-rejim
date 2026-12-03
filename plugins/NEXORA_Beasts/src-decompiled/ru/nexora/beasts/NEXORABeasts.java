@@ -397,16 +397,16 @@ implements Listener {
     private void tickCompanions() {
         boolean auraTick = ++this.companionAuraTicks % 4 == 0;
         for (Player player : this.getServer().getOnlinePlayers().values()) {
-            Map<Integer, Object> companions = this.activeCompanions.get(player.getUniqueId());
+            Map<Integer, Entity> companions = this.activeCompanions.get(player.getUniqueId());
             if (companions == null) {
                 companions = Map.of();
             }
             this.renderPlayerAura(player, companions);
             if (companions.isEmpty()) continue;
-            for (Map.Entry<Integer, Object> entry : companions.entrySet()) {
+            for (Map.Entry<Integer, Entity> entry : companions.entrySet()) {
                 double hoverHeight;
                 String beastId;
-                Entity pet = (Entity)entry.getValue();
+                Entity pet = entry.getValue();
                 if (pet == null || pet.isClosed()) continue;
                 if (auraTick && !(beastId = this.data.getString(this.playerPath(player) + ".team." + String.valueOf(entry.getKey()), "")).isEmpty() && this.hasBeast(player, beastId)) {
                     this.spawnRarityAura(pet, this.data.getString(this.beastPath(player, beastId) + ".rarity", "common"));
@@ -1382,7 +1382,7 @@ implements Listener {
             int n = autoIndex = sigils ? -1 : 0;
             if (!sigils && choice == autoIndex) {
                 this.data.set(path + ".style", (Object)"classic");
-                this.data.set(path + ".tier", (Object)-1);
+                this.data.set(path + ".tier", Integer.valueOf(-1));
                 this.data.set(path + ".enabled", (Object)true);
                 this.data.save();
                 player.sendMessage("\u00a7b\u2727 \u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0430\u044f \u043a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0430\u044f \u0430\u0443\u0440\u0430 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u0430.");
