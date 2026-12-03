@@ -1,7 +1,7 @@
 package ru.nexora.menus;
 
 import cn.nukkit.Player;
-import cn.nukkit.inventory.BaseInventory;
+import cn.nukkit.inventory.ContainerInventory;
 import cn.nukkit.inventory.InventoryType;
 import cn.nukkit.item.Item;
 import cn.nukkit.network.protocol.ContainerOpenPacket;
@@ -11,7 +11,7 @@ import cn.nukkit.network.protocol.ContainerOpenPacket;
  * Slots are written with "logical" numbers, row by row from the top left; if the client shows the
  * two halves of the chest the other way round, "swap-halves" in config.yml turns them over.
  */
-final class ChestMenu extends BaseInventory {
+final class ChestMenu extends ContainerInventory {
     static final int SIZE = 54;
 
     private final NexoraMenus plugin;
@@ -64,7 +64,9 @@ final class ChestMenu extends BaseInventory {
 
     @Override
     public void onOpen(Player player) {
-        super.onOpen(player);
+        // ContainerInventory.onOpen() would announce the window at x=y=z=0; the client needs the position
+        // of the fake chests, so the open packet is built here (the viewer bookkeeping is the same).
+        viewers.add(player);
         Session session = plugin.session(player);
         if (session == null) {
             return;
@@ -81,10 +83,10 @@ final class ChestMenu extends BaseInventory {
 
     @Override
     public void onClose(Player player) {
-        // BaseInventory.onClose() sends no packet (only ContainerInventory does), so a close made by the
-        // server is announced by NexoraMenus.closeServerWindow() before the window is removed.
-        // If the client closed the window, its own close packet has already arrived.
-        // Do not send a ContainerClosePacket from this callback.
+        // ContainerInventory.onClose() sends the ContainerClosePacket the client expects: marked
+        // "server initiated" when the plugin closes the window, and as the answer ("response") when the
+        // client closed it itself. Without that answer the client keeps waiting for it and refuses to
+        // open the next container.
         super.onClose(player);
         plugin.onMenuClosed(player, this);
     }

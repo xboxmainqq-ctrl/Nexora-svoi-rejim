@@ -24,7 +24,6 @@ import cn.nukkit.network.protocol.BlockEntityDataPacket;
 import cn.nukkit.network.protocol.ContainerClosePacket;
 import cn.nukkit.network.protocol.InventoryTransactionPacket;
 import cn.nukkit.network.protocol.types.NetworkInventoryAction;
-import cn.nukkit.network.protocol.types.inventory.ContainerType;
 import cn.nukkit.network.protocol.UpdateBlockPacket;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
@@ -188,18 +187,13 @@ public final class NexoraMenus extends PluginBase implements Listener {
     }
 
     /**
-     * Bedrock distinguishes a server-initiated close from the client's close response.
-     * Send the proper close packet before removing the old window, otherwise a delayed
-     * client close response can arrive after its window id has already been removed.
+     * Closes the window from the server side. ChestMenu (a ContainerInventory) sends the close packet itself,
+     * marked as server initiated; here only the window id is remembered, because the client answers with
+     * a close packet of its own (see {@link #swallowCloseConfirmation}).
      */
     private void closeServerWindow(Player player, ChestMenu menu) {
         int windowId = player.getWindowId(menu);
         if (windowId >= 0) {
-            ContainerClosePacket close = new ContainerClosePacket();
-            close.windowId = windowId;
-            close.type = ContainerType.CONTAINER;
-            close.wasServerInitiated = true;
-            player.dataPacket(close);
             rememberServerClose(player, windowId);
         }
         player.removeWindow(menu);
@@ -428,11 +422,21 @@ public final class NexoraMenus extends PluginBase implements Listener {
      */
     private void swallowCloseConfirmation(DataPacketReceiveEvent event, ContainerClosePacket packet) {
         Session session = sessions.get(event.getPlayer().getUniqueId());
+        if (getConfig().getBoolean("debug", false)) {
+            getLogger().info("[debug] ContainerClose от " + event.getPlayer().getName() + ": window=" + packet.windowId
+                    + " serverInitiated=" + packet.wasServerInitiated + " type=" + packet.type
+                    + " ждём подтверждения=" + (session == null ? "[]" : session.serverClosed.keySet()));
+        }
         if (session == null || session.serverClosed.isEmpty()) {
             return;
         }
-        Long until = session.serverClosed.remove(packet.windowId);
-        if (until != null && until >= System.currentTimeMillis()) {
+        long now = System.currentTimeMillis();
+        session.serverClosed.values().removeIf(until -> until < now);
+        // Normally the client repeats the id of the window; some 1.21+ clients send -1 instead.
+        Integer key = session.serverClosed.containsKey(packet.windowId) ? Integer.valueOf(packet.windowId)
+                : packet.windowId == -1 && !session.serverClosed.isEmpty() ? session.serverClosed.keySet().iterator().next() : null;
+        if (key != null) {
+            session.serverClosed.remove(key);
             event.setCancelled();
         }
     }
