@@ -6,6 +6,7 @@ import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerJoinEvent;
+import cn.nukkit.event.player.PlayerChatEvent;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
 import cn.nukkit.form.window.FormWindow;
@@ -241,6 +242,29 @@ public final class NEXORADonate extends PluginBase implements Listener {
             ranks.set(path, uuid);
             ranks.save();
         }
+
+        if (getConfig().getBoolean("cosmetics.join.enabled", true)) {
+            String rank = getRankId(player.getUniqueId());
+            String message = rank.isEmpty() ? "" : getConfig().getString("cosmetics.join.messages." + rank, "");
+            if (!message.isBlank()) {
+                event.setJoinMessage(message
+                    .replace("%player%", player.getName())
+                    .replace("%prefix%", getPrefix(player.getUniqueId())));
+            }
+        }
+    }
+
+    /** Apply the donor rank's chat styling without changing messages from unranked players. */
+    @EventHandler
+    public void onPlayerChat(PlayerChatEvent event) {
+        Player player = event.getPlayer();
+        String rank = getRankId(player.getUniqueId());
+        if (rank.isEmpty()) return;
+
+        String prefix = getPrefix(player.getUniqueId());
+        String format = getConfig().getString("cosmetics.chat.formats." + rank,
+            getConfig().getString("cosmetics.chat.default-format", "%prefix% §f%1$s§7: §f%2$s"));
+        event.setFormat(format.replace("%prefix%", prefix));
     }
 
     private List<String> privilegeIds() {
