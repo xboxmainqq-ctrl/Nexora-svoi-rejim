@@ -10,7 +10,7 @@
 
 ## Настройка config.yml
 
-Файл обновляется до `config-version: 10`. При обновлении существующего конфига новые поля добавляются без перезаписи пользовательских описаний, цен и лимитов.
+Файл обновляется до `config-version: 11`. При обновлении существующего конфига новые поля добавляются без перезаписи пользовательских описаний, цен и лимитов.
 
 Для каждого ранга в `privileges.<rank>` доступны:
 
@@ -25,7 +25,7 @@
 
 Список `managed-commands` определяет команды, для которых включена проверка рангов. Для этих команд доступ выдаётся из `privileges.<rank>.commands`. Игрокам без донат-ранга выдаются команды из `default-commands`.
 
-Проверки административных разрешений используют единый API `NEXORA_Donate`. Уже подключены `NEXORA_Survival`, `NEXORA_Regions`, `NEXORA_Raids`, `NEXORA_Quests`, `NEXORA_Beasts`, `NEXORA_MapBuilder` и `NEXORA_PluginManager`. `NEXORA_PvP` получает наборы через единый API, включая наборы административных рангов.
+Проверки административных разрешений используют единый API `NEXORA_Donate`. Уже подключены `NEXORA_Survival`, `NEXORA_Regions`, `NEXORA_Raids`, `NEXORA_Quests`, `NEXORA_Beasts`, `NEXORA_MapBuilder`, `NEXORA_PluginManager` и `NEXORA_RealisticWorldGen`. `NEXORA_PvP` получает наборы через единый API, включая наборы административных рангов.
 
 Для `staff-ranks.<rank>.permissions` доступны следующие узлы, если нужно выдать соответствующие возможности рангу:
 
@@ -35,6 +35,7 @@
 - `nexora.beasts.admin`
 - `nexora.admin` (MapBuilder)
 - `nexora.pluginmanager.admin`
+- `nexora.worldgen.create`
 
 Права команд `NEXORA_Survival` по-прежнему интегрированы отдельно:
 
