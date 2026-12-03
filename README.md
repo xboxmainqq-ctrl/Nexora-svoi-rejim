@@ -4,7 +4,7 @@
 
 ## Состав активной ветки
 
-В активной ветке `feature/nexora-menus-v2` находится 14 плагинов:
+В активной ветке `feature/nexora-menus-v2` находится 13 плагинов:
 
 - `NEXORA_AdminRanks`
 - `NEXORA_Beasts`
@@ -14,7 +14,6 @@
 - `NEXORA_PluginManager`
 - `NEXORA_PvP`
 - `NEXORA_Quests`
-- `NEXORA_Raids`
 - `NEXORA_RealisticWorldGen`
 - `NEXORA_Regions`
 - `NEXORA_Scoreboard`
