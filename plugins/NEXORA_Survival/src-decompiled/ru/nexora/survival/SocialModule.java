@@ -133,7 +133,10 @@ implements Listener {
                     .getMethod("formatChat", Player.class, String.class, String.class)
                     .invoke(cosmetics, player, clanTag, message);
                 if (value instanceof String text && !text.isBlank()) line = text;
-            } catch (ReflectiveOperationException | RuntimeException ignored) { }
+            } catch (ReflectiveOperationException | RuntimeException error) {
+                this.plugin.getLogger().warning("Не удалось применить формат чата NEXORA_Cosmetics: "
+                    + error.getClass().getSimpleName() + ": " + error.getMessage());
+            }
         }
         if (line == null) {
             String rankPrefix = this.prefix(player);
