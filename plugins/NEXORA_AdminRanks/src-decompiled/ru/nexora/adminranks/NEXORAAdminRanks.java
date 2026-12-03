@@ -26,15 +26,12 @@ import java.util.UUID;
 
 public final class NEXORAAdminRanks
 extends PluginBase {
-    private static final int GLYPH_BASE = 63312;
-    private static final int STAFF_GLYPH_START = 51;
-    private static final String[][] RANK_TABLE = new String[][]{{"helper", "\u0425\u0415\u041b\u041f\u0415\u0420"}, {"junior_moder", "\u041c\u041b\u0410\u0414\u0428\u0418\u0419 \u041c\u041e\u0414\u0415\u0420\u0410\u0422\u041e\u0420"}, {"moder", "\u041c\u041e\u0414\u0415\u0420\u0410\u0422\u041e\u0420"}, {"senior_moder", "\u0421\u0422\u0410\u0420\u0428\u0418\u0419 \u041c\u041e\u0414\u0415\u0420\u0410\u0422\u041e\u0420"}, {"admin", "\u0410\u0414\u041c\u0418\u041d\u0418\u0421\u0422\u0420\u0410\u0422\u041e\u0420"}, {"staff", "\u0413\u041b\u0410\u0412\u041d\u042b\u0419 \u0410\u0414\u041c\u0418\u041d\u0418\u0421\u0422\u0420\u0410\u0422\u041e\u0420"}};
+    private static final String[][] RANK_TABLE = new String[][]{{"junior_helper", "§7МЛ. ХЕЛПЕР"}, {"helper", "§aХЕЛПЕР"}, {"senior_helper", "§2СТ. ХЕЛПЕР"}, {"junior_moder", "§bМЛ. МОДЕР"}, {"moder", "§9МОДЕР"}, {"senior_moder", "§3СТ. МОДЕР"}, {"admin", "§cАДМИН"}, {"staff", "§6ВЛАДЕЛЕЦ"}};
     private static final Map<String, String> LABELS = new LinkedHashMap<String, String>();
-    private static final Map<String, Integer> OFFSETS = new LinkedHashMap<String, Integer>();
-    private static final Map<String, Integer> DEFAULT_HOMES = Map.of("helper", 3, "junior_moder", 3, "moder", 10, "senior_moder", 10, "admin", 20, "staff", 20);
+    private static final Map<String, Integer> DEFAULT_HOMES = Map.of("junior_helper", 3, "helper", 3, "senior_helper", 5, "junior_moder", 5, "moder", 10, "senior_moder", 10, "admin", 20, "staff", 30);
     private static final List<String> BASIC_KITS = List.of("start", "daily");
     private static final List<String> FULL_KITS = List.of("start", "daily", "vip");
-    private static final Map<String, String> ALIASES = Map.of("chief_admin", "staff", "chiefadmin", "staff", "main_admin", "staff", "glav_admin", "staff", "glavadmin", "staff", "\u0433\u043b\u0430\u0432\u0430\u0434\u043c\u0438\u043d", "staff", "\u0433\u043b\u0430\u0432\u043d\u044b\u0439_\u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440", "staff");
+    private static final Map<String, String> ALIASES = Map.ofEntries(Map.entry("chief_admin", "staff"), Map.entry("chiefadmin", "staff"), Map.entry("main_admin", "staff"), Map.entry("glav_admin", "staff"), Map.entry("glavadmin", "staff"), Map.entry("owner", "staff"), Map.entry("владелец", "staff"), Map.entry("ml_helper", "junior_helper"), Map.entry("старший_хелпер", "senior_helper"), Map.entry("старший_модер", "senior_moder"));
     private Config ranks;
 
     public void onEnable() {
@@ -125,22 +122,7 @@ extends PluginBase {
 
     public String getPrefix(UUID id) {
         String rank = this.getAdminRankId(id);
-        return rank.isEmpty() ? "" : this.gradient(LABELS.get(rank), OFFSETS.get(rank));
-    }
-
-    private String gradient(String value, int offset) {
-        StringBuilder out = new StringBuilder();
-        int pos = 0;
-        for (int i = 0; i < value.length(); ++i) {
-            char ch = value.charAt(i);
-            if (ch == ' ') {
-                out.append(' ');
-                continue;
-            }
-            out.appendCodePoint(63312 + offset + pos);
-            ++pos;
-        }
-        return out.toString();
+        return rank.isEmpty() ? "" : LABELS.get(rank);
     }
 
     public int getHomesLimit(UUID id) {
@@ -153,17 +135,9 @@ extends PluginBase {
         if (rank.isEmpty()) {
             return false;
         }
-        List<String> kits = this.getConfig().exists("ranks." + rank + ".kits") ? this.getConfig().getStringList("ranks." + rank + ".kits") : (rank.equals("helper") || rank.equals("junior_moder") ? BASIC_KITS : FULL_KITS);
+        List<String> kits = this.getConfig().exists("ranks." + rank + ".kits") ? this.getConfig().getStringList("ranks." + rank + ".kits") : (rank.equals("junior_helper") || rank.equals("helper") || rank.equals("senior_helper") || rank.equals("junior_moder") ? BASIC_KITS : FULL_KITS);
         return kits.contains(kit);
     }
 
-    static {
-        int offset = 51;
-        for (String[] row : RANK_TABLE) {
-            LABELS.put(row[0], row[1]);
-            OFFSETS.put(row[0], offset);
-            offset += row[1].replace(" ", "").length();
-        }
-    }
 }
 
