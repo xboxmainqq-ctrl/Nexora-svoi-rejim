@@ -49,8 +49,24 @@ public final class NEXORAMapBuilder extends PluginBase {
         getLogger().info("NEXORA MapBuilder загружен. Точек: " + locations.getSection("locations").size());
     }
 
+    private boolean hasUnifiedPermission(CommandSender sender, String permission) {
+        if (sender instanceof Player player) {
+            Plugin donate = this.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if (donate != null && donate.isEnabled()) {
+                try {
+                    Object allowed = donate.getClass().getMethod("hasPermission", java.util.UUID.class, String.class)
+                        .invoke(donate, player.getUniqueId(), permission);
+                    if (Boolean.TRUE.equals(allowed)) return true;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Preserve native Nukkit permissions when the bridge is unavailable.
+                }
+            }
+        }
+        return sender.isOp() || sender.hasPermission(permission);
+    }
+
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission("nexora.admin") && !sender.isOp()) {
+        if (!this.hasUnifiedPermission(sender, "nexora.admin")) {
             sender.sendMessage("§cНедостаточно прав."); return true;
         }
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) { help(sender); return true; }
