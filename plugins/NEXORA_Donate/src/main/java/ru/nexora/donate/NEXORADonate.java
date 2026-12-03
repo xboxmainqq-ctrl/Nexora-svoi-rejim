@@ -333,7 +333,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
         String normalized = command == null ? "" : command.toLowerCase(Locale.ROOT).replaceFirst("^/", "");
         if (normalized.isEmpty() || !getConfig().getStringList("managed-commands").contains(normalized)) return true;
         String rank = getRankId(uuid);
-        return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".commands").contains(normalized);
+        List<String> allowed = rank.isEmpty()
+            ? getConfig().getStringList("default-commands")
+            : getConfig().getStringList("privileges." + rank + ".commands");
+        return allowed.contains(normalized);
     }
 
     /** Rank permission nodes exposed for integrations such as NEXORA_Survival. */
