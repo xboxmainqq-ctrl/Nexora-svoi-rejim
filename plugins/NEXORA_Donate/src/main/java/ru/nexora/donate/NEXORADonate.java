@@ -272,7 +272,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
         text.append(getConfig().getString(path + ".description", "§7Описание скоро появится.")).append("\n\n");
         text.append("§l§fВОЗМОЖНОСТИ\n");
         for (String benefit : getConfig().getStringList(path + ".benefits")) text.append(benefit).append("\n");
-        text.append("\n§l§fСТОИМОСТЬ\n").append(getConfig().getString(path + ".price", "§eСкоро на сайте"));
+        text.append("\n§l§fДОПОЛНИТЕЛЬНЫЕ КОМАНДЫ\n");
+        for (String command : getConfig().getStringList(path + ".commands")) text.append("§e/").append(command).append("\n");
+        text.append("\n§7Лимит домов: §f").append(getConfig().getInt(path + ".homes", 3));
+        text.append("\n\n§l§fСТОИМОСТЬ\n").append(getConfig().getString(path + ".price", "§eСкоро на сайте"));
         if (!getConfig().getBoolean("purchase-enabled", false)) {
             text.append("\n\n§8Покупка появится после запуска сайта NEXORA.");
         }
