@@ -31,6 +31,7 @@ import java.util.UUID;
 public final class NEXORADonate extends PluginBase implements Listener {
     private Config ranks;
     private NexCoinsModule nexCoins;
+    private NexShopModule nexShop;
 
     @Override
     public void onEnable() {
@@ -55,8 +56,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
         ensureCosmeticDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
         nexCoins = new NexCoinsModule(this);
+        nexShop = new NexShopModule(this);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(nexCoins, this);
+        getServer().getPluginManager().registerEvents(nexShop, this);
         getLogger().info("NEXORA Donate 2.3 loaded.");
     }
 
@@ -222,11 +225,15 @@ public final class NEXORADonate extends PluginBase implements Listener {
     public void onDisable() {
         if (ranks != null) ranks.save();
         if (nexCoins != null) nexCoins.flush();
+        if (nexShop != null) nexShop.flush();
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String commandName = command.getName().toLowerCase(Locale.ROOT);
+        if (commandName.equals("nexshop") || commandName.equals("nexcase")) {
+            return nexShop.handle(sender, commandName, args);
+        }
         if (commandName.equals("nexcoins") || commandName.equals("nexcoin")) {
             return nexCoins.handle(sender, commandName, args);
         }
