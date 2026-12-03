@@ -274,12 +274,15 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     }
 
     private void openAuraStyleMenu(Player player) {
-        String[] names = {"Классический эффект", "Сигилы (эффекты клиента)"};
+        String[] names = {"Классический эффект", "Сигилы (эффекты ресурс-пака)"};
         String[] styles = {"classic", "sigils"};
+        String current = data.getString(path(player) + ".aura.style", "classic");
         FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fСТИЛЬ АУРЫ",
-            "§7Выбери способ отображения ауры.\n§7Если сигилы недоступны на клиенте, включится классический эффект.");
+            "§7Выбери способ отображения.\n§7Сигилы требуют установленный ресурс-пак NEXORA.\n§7Если сервер не сможет отправить сигилы, будет использован классический эффект.");
         for (int i = 0; i < names.length; i++) {
-            form.addButton(new ElementButton((i == 0 ? "§a" : "§d") + names[i]));
+            boolean selected = styles[i].equalsIgnoreCase(current);
+            String color = i == 0 ? "§a" : "§d";
+            form.addButton(new ElementButton(color + names[i] + (selected ? " §f(выбрано)" : "")));
         }
         form.addButton(new ElementButton("§7Назад"));
         form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
@@ -288,7 +291,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             if (choice >= 0 && choice < styles.length) {
                 data.set(path(player) + ".aura.style", styles[choice]);
                 data.save();
-                player.sendMessage("§aСтиль ауры сохранён.");
+                player.sendMessage("§aСтиль ауры сохранён: " + names[choice] + ".");
             }
             openAuraMenu(player);
         }));
