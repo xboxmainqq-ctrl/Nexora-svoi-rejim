@@ -9,6 +9,7 @@ broadcast-rare:
   nexcoins: true
   kits: true
   auras: true
+  donate: true
 cases:
   keys:
     rewards:
@@ -57,19 +58,19 @@ cases:
         weight: 55
         type: command
         commands:
-          - "kit nova %player%"
+          - "kit give %player% nova"
       - name: "Кит ПРЕМИУМ"
         rarity: "РЕДКАЯ"
         weight: 30
         type: command
         commands:
-          - "kit pulse %player%"
+          - "kit give %player% pulse"
       - name: "Кит СОЗДАТЕЛЬ"
         rarity: "ЛЕГЕНДАРНАЯ"
         weight: 15
         type: command
         commands:
-          - "kit infinity %player%"
+          - "kit give %player% infinity"
   auras:
     rewards:
       - name: "Обычная аура"
@@ -87,3 +88,54 @@ cases:
         weight: 15
         type: aura
         tier: 9
+
+  donate:
+    rewards:
+      - name: "Донат ВИП"
+        rarity: "ОБЫЧНАЯ"
+        weight: 8
+        type: command
+        commands:
+          - "donaterank %player% nova"
+      - name: "Донат ПРЕМИУМ"
+        rarity: "ОБЫЧНАЯ"
+        weight: 7
+        type: command
+        commands:
+          - "donaterank %player% pulse"
+      - name: "Донат КРЕАТИВ"
+        rarity: "РЕДКАЯ"
+        weight: 6
+        type: command
+        commands:
+          - "donaterank %player% vortex"
+      - name: "Донат КОРОЛЬ"
+        rarity: "РЕДКАЯ"
+        weight: 5
+        type: command
+        commands:
+          - "donaterank %player% eclipse"
+      - name: "Донат ФЕНИКС"
+        rarity: "ЭПИЧЕСКАЯ"
+        weight: 4
+        type: command
+        commands:
+          - "donaterank %player% astral"
+      - name: "Донат ГРИФЕР"
+        rarity: "ЭПИЧЕСКАЯ"
+        weight: 3
+        type: command
+        commands:
+          - "donaterank %player% phantom"
+      - name: "Донат МАГИСТР"
+        rarity: "ЛЕГЕНДАРНАЯ"
+        weight: 2
+        type: command
+        commands:
+          - "donaterank %player% sovereign"
+      - name: "Донат СОЗДАТЕЛЬ"
+        rarity: "МИФИЧЕСКАЯ"
+        weight: 1
+        type: command
+        commands:
+          - "donaterank %player% infinity"
