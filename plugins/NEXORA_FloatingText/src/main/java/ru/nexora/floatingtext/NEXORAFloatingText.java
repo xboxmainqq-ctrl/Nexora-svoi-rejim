@@ -89,7 +89,7 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
 
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
-        Player victim = event.getEntity();
+        if (!(event.getEntity() instanceof Player victim)) return;
         UUID killer = lastDamager.remove(victim.getUniqueId());
         if (killer != null && !killer.equals(victim.getUniqueId())) {
             String path = "players." + killer + ".kills";
@@ -119,6 +119,7 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
         String action = args[0].toLowerCase(Locale.ROOT);
         if (action.equals("welcome")) {
             saveLocation("welcome", player);
+            particles.remove("welcome");
             holograms.set("texts.welcome", getConfig().getString("spawn.welcome"));
             holograms.save();
             spawnText("welcome", player.getLevel(), player, "§l§6✦ NEXORA ✦", "§fДобро пожаловать на сервер!\n§7Приятной игры!");
@@ -132,6 +133,7 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
                 return true;
             }
             saveLocation(type, player);
+            particles.remove(type);
             holograms.save();
             refreshBoards();
             player.sendMessage("§aТоп " + type + " установлен здесь.");
