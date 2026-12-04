@@ -281,6 +281,11 @@ public final class NEXORACases extends PluginBase {
         }
         caseBlocks.set("locations", entries);
         caseBlocks.save();
+        Plugin floating = getServer().getPluginManager().getPlugin("NEXORA_FloatingText");
+        if (floating != null && floating.isEnabled()) {
+            try { floating.getClass().getMethod("refreshCaseHolograms").invoke(floating); }
+            catch (ReflectiveOperationException ignored) { }
+        }
     }
 
     private String normalizeCase(String value) {
