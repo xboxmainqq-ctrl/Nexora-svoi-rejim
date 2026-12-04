@@ -1,0 +1,89 @@
+# Все кейсы открываются только отдельными ключами.
+# Никакая игровая валюта и NEXCoins не списываются.
+# Вес награды влияет на вероятность относительно суммы весов внутри кейса.
+# Для kit/keys/nexcoins наград указывай команды сервера в commands.
+# Для ауры используй type: aura и tier: 0..9 (требуется NEXORA_Cosmetics с API выдачи).
+broadcast-rare:
+  enabled: true
+  keys: true
+  nexcoins: true
+  kits: true
+  auras: true
+cases:
+  keys:
+    rewards:
+      - name: "Набор новичка"
+        rarity: "ОБЫЧНАЯ"
+        weight: 55
+        type: command
+        commands:
+          - "kit start %player%"
+      - name: "Набор ресурсов"
+        rarity: "РЕДКАЯ"
+        weight: 30
+        type: command
+        commands:
+          - "kit daily %player%"
+      - name: "Особый приз"
+        rarity: "ЛЕГЕНДАРНАЯ"
+        weight: 15
+        type: command
+        commands:
+          - "give %player% diamond 8"
+  nexcoins:
+    rewards:
+      - name: "50 NEXCoins"
+        rarity: "ОБЫЧНАЯ"
+        weight: 55
+        type: command
+        commands:
+          - "nexcoin give %player% 50"
+      - name: "150 NEXCoins"
+        rarity: "РЕДКАЯ"
+        weight: 30
+        type: command
+        commands:
+          - "nexcoin give %player% 150"
+      - name: "500 NEXCoins"
+        rarity: "ЛЕГЕНДАРНАЯ"
+        weight: 15
+        type: command
+        commands:
+          - "nexcoin give %player% 500"
+  kits:
+    rewards:
+      - name: "Кит ВИП"
+        rarity: "ОБЫЧНАЯ"
+        weight: 55
+        type: command
+        commands:
+          - "kit nova %player%"
+      - name: "Кит ПРЕМИУМ"
+        rarity: "РЕДКАЯ"
+        weight: 30
+        type: command
+        commands:
+          - "kit pulse %player%"
+      - name: "Кит СОЗДАТЕЛЬ"
+        rarity: "ЛЕГЕНДАРНАЯ"
+        weight: 15
+        type: command
+        commands:
+          - "kit infinity %player%"
+  auras:
+    rewards:
+      - name: "Обычная аура"
+        rarity: "ОБЫЧНАЯ"
+        weight: 55
+        type: aura
+        tier: 0
+      - name: "Редкая аура"
+        rarity: "РЕДКАЯ"
+        weight: 30
+        type: aura
+        tier: 2
+      - name: "Абсолютная аура"
+        rarity: "ЛЕГЕНДАРНАЯ"
+        weight: 15
+        type: aura
+        tier: 9
