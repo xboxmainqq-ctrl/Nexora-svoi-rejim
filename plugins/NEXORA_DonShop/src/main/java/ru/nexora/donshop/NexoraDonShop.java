@@ -244,7 +244,7 @@ public final class NexoraDonShop extends PluginBase {
     /** Puts the items into the inventory; what does not fit drops at the feet of the player. */
     private void hand(Player player, List<Item> items) {
         for (Item item : items) {
-            for (Item left : player.getInventory().addItem(item.clone()).values()) {
+            for (Item left : player.getInventory().addItem(item.clone())) {
                 player.getLevel().dropItem(player, left);
             }
         }

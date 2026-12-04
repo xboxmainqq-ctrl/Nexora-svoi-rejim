@@ -42,7 +42,7 @@ final class Catalog {
         }
 
         Item icon() {
-            return icon(iconName, iconId);
+            return plainIcon(iconName, iconId);
         }
     }
 
@@ -239,7 +239,7 @@ final class Catalog {
 
     // ------------------------------------------------------------------ item builders
 
-    private static Item icon(String name, int legacyId) {
+    private static Item plainIcon(String name, int legacyId) {
         Item item = ChestIcons.named(name, legacyId, 0);
         return ChestIcons.valid(item) ? item : ChestIcons.paper();
     }
@@ -253,7 +253,7 @@ final class Catalog {
     }
 
     private static Item talisman(String name, int legacy, String title, String id, String... buffs) {
-        Item item = icon(name, legacy).clone();
+        Item item = plainIcon(name, legacy).clone();
         item.setCustomName(title);
         List<String> lore = new ArrayList<>(List.of("§7Талисман · работает, пока лежит в инвентаре", "", "§6Баффы:"));
         lore.addAll(List.of(buffs));
@@ -265,7 +265,7 @@ final class Catalog {
     }
 
     private static Item orb(String name, int legacy, String title, String id, String... buffs) {
-        Item item = icon(name, legacy).clone();
+        Item item = plainIcon(name, legacy).clone();
         item.setCustomName(title);
         List<String> lore = new ArrayList<>(List.of("§7Сфера · кладётся в левую руку", "", "§6Баффы в левой руке:"));
         lore.addAll(List.of(buffs));
@@ -277,7 +277,7 @@ final class Catalog {
     }
 
     private static Item sword(String name, int legacy, String title, String id, String[] lore, int[][] enchants) {
-        Item item = icon(name, legacy).clone();
+        Item item = plainIcon(name, legacy).clone();
         item.setCustomName(title);
         List<String> lines = new ArrayList<>(List.of("§7Донат-меч", ""));
         lines.addAll(List.of(lore));
@@ -292,7 +292,7 @@ final class Catalog {
         String[] names = {"Шлем ", "Нагрудник ", "Поножи ", "Сапоги "};
         List<Item> pieces = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
-            Item item = icon(prefix + kinds[i], firstLegacyId + i).clone();
+            Item item = plainIcon(prefix + kinds[i], firstLegacyId + i).clone();
             item.setCustomName(color + names[i] + owner);
             List<String> lines = new ArrayList<>(List.of("§7Донат-броня · часть " + (i + 1) + " из 4", ""));
             lines.addAll(List.of(bonus));
