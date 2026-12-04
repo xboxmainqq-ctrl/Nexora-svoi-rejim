@@ -408,7 +408,7 @@ public final class NEXORACases extends PluginBase {
                     cancel();
                     try {
                         grantReward(player, caseId, reward);
-                        saveHistory(player, caseId, rewardName, "");
+                        saveHistory(player, caseId, rewardName);
                         if (player.isOnline()) {
                             player.sendTitle("§l§d✦ NEXORA ✦", "§f" + rewardName, 5, 55, 10);
                             player.sendMessage("§8[§dNEXORA§8] §aТвоя награда: §f" + rewardName);
@@ -506,7 +506,7 @@ public final class NEXORACases extends PluginBase {
         }
     }
 
-    private void saveHistory(Player player, String caseId, String name, String rarity) {
+    private void saveHistory(Player player, String caseId, String name) {
         String path = "players." + player.getUniqueId();
         List<String> entries = history.getStringList(path);
         entries.add(0, new Date().toString() + " | " + caseId + " | " + name);
@@ -515,9 +515,4 @@ public final class NEXORACases extends PluginBase {
         history.save();
     }
 
-    private boolean isRare(String rarity) {
-        String r = rarity.toLowerCase(Locale.ROOT);
-        return r.contains("легенд") || r.contains("мифик") || r.contains("божеств")
-            || r.contains("абсолют") || r.contains("legend") || r.contains("mythic");
-    }
 }
