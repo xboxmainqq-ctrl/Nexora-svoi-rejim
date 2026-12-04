@@ -28,6 +28,7 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
     private final Map<UUID, Long> joinedAt = new HashMap<>();
     private final Map<UUID, UUID> lastDamager = new HashMap<>();
     private final Map<String, Object> particles = new HashMap<>();
+    private final Map<String, Level> particleLevels = new HashMap<>();
 
     @Override
     public void onEnable() {
@@ -119,7 +120,7 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
         String action = args[0].toLowerCase(Locale.ROOT);
         if (action.equals("welcome")) {
             saveLocation("welcome", player);
-            particles.remove("welcome");
+            hideParticle("welcome");
             holograms.set("texts.welcome", getConfig().getString("spawn.welcome"));
             holograms.save();
             spawnText("welcome", player.getLevel(), player, "§l§6✦ NEXORA ✦", "§fДобро пожаловать на сервер!\n§7Приятной игры!");
@@ -133,7 +134,7 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
                 return true;
             }
             saveLocation(type, player);
-            particles.remove(type);
+            hideParticle(type);
             holograms.save();
             refreshBoards();
             player.sendMessage("§aТоп " + type + " установлен здесь.");
@@ -147,7 +148,7 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
             }
             holograms.set("locations." + id, null);
             holograms.save();
-            particles.remove(id);
+            hideParticle(id);
             player.sendMessage("§aТочка текста удалена. При необходимости используй /floattext refresh.");
             return true;
         }
@@ -320,7 +321,10 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
 
     private String shortId(String id) { return id.length()>8 ? id.substring(0,8) : id; }
 
+    public void refreshCaseHolograms() { refreshCaseLabels(); }
+
     private void refreshCaseLabels() {
+        Set<String> active = new HashSet<>();
         Plugin cases = getServer().getPluginManager().getPlugin("NEXORA_Cases");
         if (cases == null || !cases.isEnabled()) return;
         File file = new File(cases.getDataFolder(), "case-blocks.yml");
@@ -335,8 +339,13 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
             Level level=getServer().getLevelByName(p[0]);
             if(level==null) continue;
             Vector3 pos=new Vector3(Double.parseDouble(p[1])+0.5,Double.parseDouble(p[2])+1.65,Double.parseDouble(p[3])+0.5);
-            spawnRaw("case_"+p[0]+"_"+p[1]+"_"+p[2]+"_"+p[3],level,pos,title,"§7Нажми, чтобы открыть");
+            String id = "case_"+p[0]+"_"+p[1]+"_"+p[2]+"_"+p[3];
+            active.add(id);
+            spawnRaw(id,level,pos,title,"§7Нажми, чтобы открыть");
         }
+        List<String> stale = new ArrayList<>();
+        for (String id : particles.keySet()) if (id.startsWith("case_") && !active.contains(id)) stale.add(id);
+        for (String id : stale) hideParticle(id);
     }
 
     private Location location(String id) {
@@ -356,6 +365,10 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
         try {
             Class<?> type=Class.forName("cn.nukkit.level.particle.FloatingTextParticle");
             Object particle=particles.get(id);
+            if(particle!=null && particleLevels.get(id)!=level) {
+                hideParticle(id);
+                particle=null;
+            }
             if(particle==null){
                 Constructor<?> constructor=type.getConstructor(Vector3.class,String.class,String.class);
                 particle=constructor.newInstance(pos,title,body);
@@ -364,16 +377,31 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
                 invokeTextSetter(particle,"setTitle",title);
                 invokeTextSetter(particle,"setText",body);
             }
-            for(Method method:level.getClass().getMethods()){
-                if(method.getName().equals("addParticle") && method.getParameterCount()==1 && method.getParameterTypes()[0].isInstance(particle)){
-                    method.invoke(level,particle);
-                    return;
-                }
-            }
-            getLogger().warning("В этой сборке Nukkit-MOT не найден Level.addParticle для летающего текста.");
+            particleLevels.put(id,level);
+            sendParticle(level,particle);
         } catch (ReflectiveOperationException error) {
             getLogger().warning("Не удалось создать летающий текст: "+error.getMessage());
         }
+    }
+
+    private void hideParticle(String id) {
+        Object particle=particles.remove(id);
+        Level level=particleLevels.remove(id);
+        if(particle==null || level==null) return;
+        try {
+            particle.getClass().getMethod("setInvisible",boolean.class).invoke(particle,true);
+            sendParticle(level,particle);
+        } catch (ReflectiveOperationException ignored) {}
+    }
+
+    private void sendParticle(Level level,Object particle) throws ReflectiveOperationException {
+        for(Method method:level.getClass().getMethods()){
+            if(method.getName().equals("addParticle") && method.getParameterCount()==1 && method.getParameterTypes()[0].isInstance(particle)){
+                method.invoke(level,particle);
+                return;
+            }
+        }
+        getLogger().warning("В этой сборке Nukkit-MOT не найден Level.addParticle для летающего текста.");
     }
 
     private void invokeTextSetter(Object particle,String methodName,String value) {
