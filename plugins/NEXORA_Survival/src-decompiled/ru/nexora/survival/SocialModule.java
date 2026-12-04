@@ -25,6 +25,7 @@ import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.math.Vector3;
+import cn.nukkit.plugin.Plugin;
 import cn.nukkit.utils.ConfigSection;
 import java.io.File;
 import java.util.ArrayList;

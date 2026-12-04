@@ -11,7 +11,7 @@
 # и напишет об этом в консоль. Максимум 9 разделов на главную страницу.
 # При обновлении плагина старый shop.yml сохраняется как shop-old.yml и заменяется (shop-version).
 
-shop-version: 2
+shop-version: 3
 
 sections:
   food:
@@ -152,6 +152,10 @@ sections:
       diamond_edge: {gear: "diamond_edge"}
       war_axe: {gear: "war_axe"}
       arcane_staff: {gear: "arcane_staff"}
+      assassin_dagger: {gear: "assassin_dagger"}
+      blood_blade: {gear: "blood_blade"}
+      frost_sword: {gear: "frost_sword"}
+      thunder_hammer: {gear: "thunder_hammer"}
       arrows: {name: "§fСтрелы", desc: "Для лука", item: "262", count: 32, price: 105}
 
   misc:
