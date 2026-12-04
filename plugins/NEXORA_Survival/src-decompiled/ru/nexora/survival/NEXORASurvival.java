@@ -147,6 +147,11 @@ extends PluginBase {
         return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args) || this.kits.handle(sender, name, args);
     }
 
+    /** API for NEXORA_Cases: grants a kit without rank/cooldown restrictions. */
+    public boolean giveCaseKit(Player player, String id) {
+        return player != null && this.kits != null && this.kits.giveFromCase(player, id);
+    }
+
     public long getBalance(UUID id) {
         return this.economy.balance(id);
     }
