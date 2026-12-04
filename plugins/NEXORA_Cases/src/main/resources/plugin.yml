@@ -10,6 +10,10 @@ commands:
     description: Открыть меню кейсов
     usage: "/cases"
     aliases: ["кейс", "кейсы"]
+  casecreate:
+    description: Создать кейс из сундука или убрать привязку
+    usage: "/casecreate <keys|nexcoins|kits|auras|remove|cancel>"
+    permission: nexora.cases.admin
   casekey:
     description: Управление отдельными ключами кейсов
     usage: "/casekey give|take|set <игрок> <тип> [количество]"
