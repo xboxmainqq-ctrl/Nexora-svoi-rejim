@@ -65,11 +65,42 @@ implements Listener {
     }
 
     private void applyDisplay(Player player) {
-        String rank = prefix(player);
-        String display = (rank == null || rank.isBlank() ? "§7Игрок" : rank)
-                + " §f" + player.getName();
+        String clanTag = this.plugin.clans().tag(player);
+        String display = cosmeticsDisplay(player, clanTag);
+        if (display == null || display.isBlank()) {
+            String rank = prefix(player);
+            display = (rank == null || rank.isBlank() ? "§7Игрок" : rank)
+                    + (clanTag == null || clanTag.isBlank() ? "" : " " + clanTag)
+                    + " §f" + player.getName();
+        }
         player.setDisplayName(display);
         player.setNameTag(display);
+    }
+
+    private String cosmeticsDisplay(Player player, String clanTag) {
+        Plugin cosmetics = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
+        if (cosmetics == null || !cosmetics.isEnabled()) return null;
+        try {
+            Object value = cosmetics.getClass()
+                    .getMethod("formatDisplayName", Player.class, String.class)
+                    .invoke(cosmetics, player, clanTag);
+            return value instanceof String ? (String) value : null;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private String cosmeticsChat(Player player, String clanTag, String message) {
+        Plugin cosmetics = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
+        if (cosmetics == null || !cosmetics.isEnabled()) return null;
+        try {
+            Object value = cosmetics.getClass()
+                    .getMethod("formatChat", Player.class, String.class, String.class)
+                    .invoke(cosmetics, player, clanTag, message);
+            return value instanceof String ? (String) value : null;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return null;
+        }
     }
 
     void refreshDisplay(Player player) {
@@ -111,9 +142,14 @@ implements Listener {
         if (message.isEmpty()) {
             return;
         }
-        String rank = this.prefix(player);
-        String line = (rank == null || rank.isBlank() ? "§7Игрок" : rank)
-                + " §f" + player.getName() + "§7: §f" + message;
+        String clanTag = this.plugin.clans().tag(player);
+        String line = cosmeticsChat(player, clanTag, message);
+        if (line == null || line.isBlank()) {
+            String rank = this.prefix(player);
+            line = (rank == null || rank.isBlank() ? "§7Игрок" : rank)
+                    + (clanTag == null || clanTag.isBlank() ? "" : " " + clanTag)
+                    + " §f" + player.getName() + "§7: §f" + message;
+        }
         this.plugin.getServer().broadcastMessage(line);
     }
 
