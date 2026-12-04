@@ -12,24 +12,24 @@ broadcast-rare:
 cases:
   keys:
     rewards:
-      - name: "Набор новичка"
+      - name: "1 ключ кейса ключей"
         rarity: "ОБЫЧНАЯ"
         weight: 55
-        type: command
-        commands:
-          - "kit start %player%"
-      - name: "Набор ресурсов"
+        type: case_key
+        case: keys
+        amount: 1
+      - name: "2 ключа кейса китов"
         rarity: "РЕДКАЯ"
         weight: 30
-        type: command
-        commands:
-          - "kit daily %player%"
-      - name: "Особый приз"
+        type: case_key
+        case: kits
+        amount: 2
+      - name: "1 ключ кейса аур"
         rarity: "ЛЕГЕНДАРНАЯ"
         weight: 15
-        type: command
-        commands:
-          - "give %player% diamond 8"
+        type: case_key
+        case: auras
+        amount: 1
   nexcoins:
     rewards:
       - name: "50 NEXCoins"
