@@ -33,6 +33,7 @@ public final class NEXORACases extends PluginBase {
     private final Map<UUID, String> pendingChestAction = new HashMap<>();
     private final Map<String, String> registeredChests = new HashMap<>();
     private final Set<UUID> opening = new HashSet<>();
+    private final Map<UUID, Vector3> openingCenters = new HashMap<>();
     private final Random random = new Random();
 
     @Override
@@ -72,6 +73,7 @@ public final class NEXORACases extends PluginBase {
                 String caseId = registeredChests.get(location);
                 if (caseId != null) {
                     event.setCancelled(true);
+                    openingCenters.put(player.getUniqueId(), new Vector3(block.getX() + 0.5, block.getY() + 1.0, block.getZ() + 0.5));
                     openCase(player, caseId);
                 }
             }
@@ -85,6 +87,7 @@ public final class NEXORACases extends PluginBase {
         if (history != null) history.save();
         if (caseBlocks != null) caseBlocks.save();
         opening.clear();
+        openingCenters.clear();
         pendingChestAction.clear();
     }
 
@@ -366,6 +369,7 @@ public final class NEXORACases extends PluginBase {
             player.sendMessage("§cКейс уже открывается.");
             return;
         }
+        openingCenters.putIfAbsent(uuid, new Vector3(player.getX(), player.getY() + 1.0, player.getZ()));
         String keyPath = "players." + uuid + "." + caseId;
         int amount = keys.getInt(keyPath, 0);
         if (amount <= 0) {
@@ -401,6 +405,7 @@ public final class NEXORACases extends PluginBase {
                 if (player.isOnline()) {
                     int delay = current < 12 ? 0 : current < 20 ? 1 : 2;
                     String shown = reel[(current + random.nextInt(reel.length)) % reel.length];
+                    spawnCaseParticles(player, caseId, current);
                     String title = switch (caseId) {
                         case "keys" -> "§l§b✦ §3KEY DROP §b✦";
                         case "nexcoins" -> "§l§6◆ NEXCOINS ◆";
@@ -428,6 +433,7 @@ public final class NEXORACases extends PluginBase {
                         getLogger().warning("Ошибка выдачи награды " + rewardName + " игроку " + player.getName() + ": " + error.getMessage());
                     } finally {
                         opening.remove(uuid);
+                        openingCenters.remove(uuid);
                     }
                 }
             }
@@ -465,6 +471,20 @@ public final class NEXORACases extends PluginBase {
             keys.set(path, keys.getInt(path, 0) + amount);
             keys.save();
             player.sendMessage("§aПолучено ключей кейса " + targetCase + ": +" + amount);
+            return;
+        }
+        if (type.equals("kit")) {
+            String kitId = String.valueOf(reward.getOrDefault("kit", ""));
+            Plugin survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
+            if (survival != null && survival.isEnabled()) {
+                try {
+                    Method method = survival.getClass().getMethod("giveCaseKit", Player.class, String.class);
+                    if (Boolean.TRUE.equals(method.invoke(survival, player, kitId))) return;
+                } catch (ReflectiveOperationException | RuntimeException error) {
+                    getLogger().warning("Не удалось выдать кит из кейса: " + error.getMessage());
+                }
+            }
+            player.sendMessage("§cНе удалось выдать кит. Проверь NEXORA_Survival и название набора.");
             return;
         }
         if (type.equals("donate_rank")) {
