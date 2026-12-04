@@ -190,26 +190,32 @@ public final class NEXORACases extends PluginBase {
         getServer().getScheduler().scheduleRepeatingTask(new Task() {
             @Override
             public void onRun(int currentTick) {
-                if (!player.isOnline()) {
-                    cancel();
-                    opening.remove(uuid);
-                    return;
-                }
                 int current = frame[0]++;
-                String shown = reel[(current + random.nextInt(reel.length)) % reel.length];
-                player.sendTitle("§l§dNEXORA", "§f" + shown, 0, 5, 0);
+                if (player.isOnline()) {
+                    String shown = reel[(current + random.nextInt(reel.length)) % reel.length];
+                    player.sendTitle("§l§dNEXORA", "§f" + shown, 0, 5, 0);
+                }
                 if (current >= 18) {
                     cancel();
-                    grantReward(player, caseId, reward);
-                    player.sendTitle("§l§6" + rarity, "§f" + rewardName, 5, 45, 10);
-                    player.sendMessage("§8[§dNEXORA§8] §aВыпало: " + rarity + " §f" + rewardName);
-                    saveHistory(player, caseId, rewardName, rarity);
-                    if (getConfig().getBoolean("broadcast-rare.enabled", true)
-                        && isRare(rarity) && getConfig().getBoolean("broadcast-rare." + caseId, true)) {
-                        getServer().broadcastMessage("§8[§dNEXORA§8] §f" + player.getName()
-                            + " §7выбил(а) " + rarity + " §f" + rewardName + " §7из кейса " + TITLES.get(caseId));
+                    try {
+                        // Do not discard a paid reward if the player disconnects during the roulette.
+                        grantReward(player, caseId, reward);
+                        saveHistory(player, caseId, rewardName, rarity);
+                        if (player.isOnline()) {
+                            player.sendTitle("§l§6" + rarity, "§f" + rewardName, 5, 45, 10);
+                            player.sendMessage("§8[§dNEXORA§8] §aВыпало: " + rarity + " §f" + rewardName);
+                        }
+                        if (getConfig().getBoolean("broadcast-rare.enabled", true)
+                            && isRare(rarity) && getConfig().getBoolean("broadcast-rare." + caseId, true)) {
+                            getServer().broadcastMessage("§8[§dNEXORA§8] §f" + player.getName()
+                                + " §7выбил(а) " + rarity + " §f" + rewardName + " §7из кейса " + TITLES.get(caseId));
+                        }
+                    } catch (RuntimeException error) {
+                        getLogger().warning("Ошибка выдачи награды " + rewardName + " игроку "
+                            + player.getName() + ": " + error.getMessage());
+                    } finally {
+                        opening.remove(uuid);
                     }
-                    opening.remove(uuid);
                 }
             }
         }, 3, false);
@@ -254,8 +260,10 @@ public final class NEXORACases extends PluginBase {
             if (cosmetics != null && cosmetics.isEnabled()) {
                 try {
                     Method method = cosmetics.getClass().getMethod("grantAuraTier", UUID.class, int.class);
-                    method.invoke(cosmetics, player.getUniqueId(), tier);
-                    return;
+                    Object result = method.invoke(cosmetics, player.getUniqueId(), tier);
+                    if (Boolean.TRUE.equals(result)) return;
+                    getLogger().warning("NEXORA_Cosmetics отклонил выдачу aura tier=" + tier
+                        + " для " + player.getName());
                 } catch (ReflectiveOperationException | RuntimeException error) {
                     getLogger().warning("Не удалось выдать ауру через NEXORA_Cosmetics: " + error.getMessage());
                 }
