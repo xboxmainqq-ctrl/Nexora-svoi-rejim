@@ -1,6 +1,10 @@
 package ru.nexora.cases;
 
 import cn.nukkit.Player;
+import cn.nukkit.block.Block;
+import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.Listener;
+import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.form.element.ElementButton;
@@ -25,6 +29,9 @@ public final class NEXORACases extends PluginBase {
     );
     private Config keys;
     private Config history;
+    private Config caseBlocks;
+    private final Map<UUID, String> pendingChestAction = new HashMap<>();
+    private final Map<String, String> registeredChests = new HashMap<>();
     private final Set<UUID> opening = new HashSet<>();
     private final Random random = new Random();
 
@@ -34,7 +41,40 @@ public final class NEXORACases extends PluginBase {
         saveDefaultConfig();
         keys = new Config(new File(getDataFolder(), "keys.yml"), Config.YAML);
         history = new Config(new File(getDataFolder(), "history.yml"), Config.YAML);
-        getServer().getPluginManager().registerEvents(new cn.nukkit.event.Listener() {}, this);
+        caseBlocks = new Config(new File(getDataFolder(), "case-blocks.yml"), Config.YAML);
+        loadCaseBlocks();
+        getServer().getPluginManager().registerEvents(new Listener() {
+            @EventHandler
+            public void onChestInteract(PlayerInteractEvent event) {
+                if (event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
+                Player player = event.getPlayer();
+                Block block = event.getBlock();
+                if (block == null || (block.getId() != 54 && block.getId() != 146)) return;
+                String location = chestKey(block);
+                String pending = pendingChestAction.get(player.getUniqueId());
+                if (pending != null) {
+                    event.setCancelled(true);
+                    pendingChestAction.remove(player.getUniqueId());
+                    if ("remove".equals(pending)) {
+                        if (registeredChests.remove(location) != null) {
+                            saveCaseBlocks();
+                            player.sendMessage("§aКейс-сундук удалён. Теперь это обычный сундук.");
+                        } else player.sendMessage("§cНа этом сундуке кейс не установлен.");
+                    } else {
+                        registeredChests.put(location, pending);
+                        saveCaseBlocks();
+                        player.sendMessage("§aСундук успешно превращён в " + TITLES.get(pending) + "§a!");
+                        player.sendMessage("§7Теперь игроки могут нажать на него, чтобы открыть кейс.");
+                    }
+                    return;
+                }
+                String caseId = registeredChests.get(location);
+                if (caseId != null) {
+                    event.setCancelled(true);
+                    openCase(player, caseId);
+                }
+            }
+        }, this);
         getLogger().info("NEXORA Cases включён. У каждого кейса отдельный ключ.");
     }
 
@@ -42,7 +82,9 @@ public final class NEXORACases extends PluginBase {
     public void onDisable() {
         if (keys != null) keys.save();
         if (history != null) history.save();
+        if (caseBlocks != null) caseBlocks.save();
         opening.clear();
+        pendingChestAction.clear();
     }
 
     @Override
@@ -54,6 +96,39 @@ public final class NEXORACases extends PluginBase {
                 return true;
             }
             openMenu(player);
+            return true;
+        }
+        if (cmd.equals("casecreate")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("§cЭту команду нужно выполнить в игре.");
+                return true;
+            }
+            if (!sender.hasPermission("nexora.cases.admin")) {
+                sender.sendMessage("§cНедостаточно прав.");
+                return true;
+            }
+            if (args.length != 1) {
+                sender.sendMessage("§eИспользование: /casecreate <keys|nexcoins|kits|auras|remove|cancel>");
+                sender.sendMessage("§7После команды нажми ПКМ по обычному или ловушечному сундуку.");
+                return true;
+            }
+            String requested = args[0].toLowerCase(Locale.ROOT);
+            if (requested.equals("cancel") || requested.equals("отмена")) {
+                pendingChestAction.remove(player.getUniqueId());
+                sender.sendMessage("§7Создание кейса отменено.");
+                return true;
+            }
+            String action = requested.equals("remove") || requested.equals("удалить")
+                ? "remove" : normalizeCase(requested);
+            if (action == null) {
+                sender.sendMessage("§cТип: keys, nexcoins, kits, auras или remove.");
+                return true;
+            }
+            pendingChestAction.put(player.getUniqueId(), action);
+            sender.sendMessage(action.equals("remove")
+                ? "§eНажми ПКМ по сундуку с кейсом, чтобы убрать привязку."
+                : "§aВыбран " + TITLES.get(action) + "§a. Нажми ПКМ по сундуку, чтобы превратить его в кейс.");
+            sender.sendMessage("§7Отмена: §f/casecreate cancel");
             return true;
         }
         if (cmd.equals("casekey")) {
@@ -89,6 +164,29 @@ public final class NEXORACases extends PluginBase {
             return true;
         }
         return false;
+    }
+
+    private String chestKey(Block block) {
+        return block.getLevel().getName() + "|" + block.getX() + "|" + block.getY() + "|" + block.getZ();
+    }
+
+    private void loadCaseBlocks() {
+        registeredChests.clear();
+        for (String entry : caseBlocks.getStringList("locations")) {
+            String[] parts = entry.split("\\|", 5);
+            if (parts.length != 5) continue;
+            String caseId = normalizeCase(parts[4]);
+            if (caseId != null) registeredChests.put(parts[0] + "|" + parts[1] + "|" + parts[2] + "|" + parts[3], caseId);
+        }
+    }
+
+    private void saveCaseBlocks() {
+        List<String> entries = new ArrayList<>();
+        for (Map.Entry<String, String> entry : registeredChests.entrySet()) {
+            entries.add(entry.getKey() + "|" + entry.getValue());
+        }
+        caseBlocks.set("locations", entries);
+        caseBlocks.save();
     }
 
     private String normalizeCase(String value) {
