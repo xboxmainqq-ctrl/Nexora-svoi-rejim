@@ -97,15 +97,15 @@ cases:
           - "kit give %player% infinity"
   auras:
     rewards:
-      - name: "Обычная аура"
+      - name: "Аура искр"
         weight: 55
         type: aura
         tier: 0
-      - name: "Редкая аура"
+      - name: "Аура душ"
         weight: 30
         type: aura
         tier: 2
-      - name: "Абсолютная аура"
+      - name: "Аура абсолютного сияния"
         weight: 15
         type: aura
         tier: 9
