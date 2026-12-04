@@ -169,6 +169,60 @@ public final class NEXORACases extends PluginBase {
 
 
     private void ensureCaseDefaults() {
+        boolean changed = false;
+        String[] rankIds = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] rankNames = {"ВИП", "ПРЕМИУМ", "КРЕАТИВ", "КОРОЛЬ", "ФЕНИКС", "ГРИФЕР", "МАГИСТР", "СОЗДАТЕЛЬ"};
+
+        List<Map> coinRewards = new ArrayList<>();
+        int[] amounts = {10, 25, 50, 100, 200, 350, 500, 750, 1000, 1500, 2500, 5000};
+        int[] weights = {20, 18, 16, 14, 10, 8, 6, 4, 3, 2, 1, 1};
+        for (int i = 0; i < amounts.length; i++) {
+            coinRewards.add(commandReward(amounts[i] + " NEXCoins", "", weights[i],
+                "nexcoin give %player% " + amounts[i]));
+        }
+        List<Map> existingCoins = getConfig().getMapList("cases.nexcoins.rewards");
+        if (existingCoins.size() <= 3) {
+            getConfig().set("cases.nexcoins.rewards", coinRewards);
+            changed = true;
+        }
+
+        List<Map> donateRewards = new ArrayList<>();
+        int[] donateWeights = {24, 20, 16, 12, 9, 7, 5, 2};
+        for (int i = 0; i < rankIds.length; i++) {
+            Map<String, Object> reward = new LinkedHashMap<>();
+            reward.put("name", "Привилегия " + rankNames[i]);
+            reward.put("weight", donateWeights[i]);
+            reward.put("type", "donate_rank");
+            reward.put("rank", rankIds[i]);
+            donateRewards.add(reward);
+        }
+        List<Map> existingDonate = getConfig().getMapList("cases.donate.rewards");
+        boolean migrateDonate = existingDonate.isEmpty();
+        if (!migrateDonate) {
+            for (Map reward : existingDonate) {
+                if (!"donate_rank".equalsIgnoreCase(String.valueOf(reward.get("type")))) {
+                    migrateDonate = true;
+                    break;
+                }
+            }
+        }
+        if (migrateDonate) {
+            getConfig().set("cases.donate.rewards", donateRewards);
+            changed = true;
+        }
+
+        for (String caseId : CASES) {
+            List<Map> rewards = getConfig().getMapList("cases." + caseId + ".rewards");
+            boolean stripped = false;
+            for (Map reward : rewards) {
+                if (reward.remove("rarity") != null) stripped = true;
+            }
+            if (stripped) {
+                getConfig().set("cases." + caseId + ".rewards", rewards);
+                changed = true;
+            }
+        }
+
         List<Map> kitRewards = getConfig().getMapList("cases.kits.rewards");
         boolean kitsChanged = false;
         for (Map reward : kitRewards) {
@@ -185,24 +239,11 @@ public final class NEXORACases extends PluginBase {
             }
             if (kitsChanged) reward.put("commands", fixed);
         }
-        if (kitsChanged) getConfig().set("cases.kits.rewards", kitRewards);
-
-        if (getConfig().getMapList("cases.donate.rewards").isEmpty()) {
-            List<Map> rewards = new ArrayList<>();
-            rewards.add(commandReward("Донат ВИП", "ОБЫЧНАЯ", 8, "donaterank %player% nova"));
-            rewards.add(commandReward("Донат ПРЕМИУМ", "ОБЫЧНАЯ", 7, "donaterank %player% pulse"));
-            rewards.add(commandReward("Донат КРЕАТИВ", "РЕДКАЯ", 6, "donaterank %player% vortex"));
-            rewards.add(commandReward("Донат КОРОЛЬ", "РЕДКАЯ", 5, "donaterank %player% eclipse"));
-            rewards.add(commandReward("Донат ФЕНИКС", "ЭПИЧЕСКАЯ", 4, "donaterank %player% astral"));
-            rewards.add(commandReward("Донат ГРИФЕР", "ЭПИЧЕСКАЯ", 3, "donaterank %player% phantom"));
-            rewards.add(commandReward("Донат МАГИСТР", "ЛЕГЕНДАРНАЯ", 2, "donaterank %player% sovereign"));
-            rewards.add(commandReward("Донат СОЗДАТЕЛЬ", "МИФИЧЕСКАЯ", 1, "donaterank %player% infinity"));
-            getConfig().set("cases.donate.rewards", rewards);
-            getConfig().set("broadcast-rare.donate", true);
-            saveConfig();
-        } else if (kitsChanged) {
-            saveConfig();
+        if (kitsChanged) {
+            getConfig().set("cases.kits.rewards", kitRewards);
+            changed = true;
         }
+        if (changed) saveConfig();
     }
 
     private Map<String, Object> commandReward(String name, String rarity, int weight, String command) {
