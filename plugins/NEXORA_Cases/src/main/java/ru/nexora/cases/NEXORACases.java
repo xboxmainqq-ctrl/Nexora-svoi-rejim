@@ -109,11 +109,28 @@ public final class NEXORACases extends PluginBase {
             int amount = keys.getInt("players." + player.getUniqueId() + "." + id, 0);
             form.addButton(new ElementButton(TITLES.get(id) + "\n§7Твои ключи: §f" + amount));
         }
+        form.addButton(new ElementButton("§eИСТОРИЯ ОТКРЫТИЙ\n§7Последние 30 наград"));
         form.addButton(new ElementButton("§cЗакрыть"));
         form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
             if (form.wasClosed() || !player.isOnline()) return;
             int choice = form.getResponse().getClickedButtonId();
             if (choice >= 0 && choice < CASES.length) openCase(player, CASES[choice]);
+            else if (choice == CASES.length) openHistory(player);
+        }));
+        player.showFormWindow((FormWindow) form);
+    }
+
+    private void openHistory(Player player) {
+        List<String> entries = history.getStringList("players." + player.getUniqueId());
+        StringBuilder body = new StringBuilder("§7Последние открытия кейсов:\n\n");
+        if (entries.isEmpty()) body.append("§8История пока пуста.");
+        else {
+            for (String entry : entries) body.append("§f").append(entry).append("\n");
+        }
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fИСТОРИЯ", body.toString());
+        form.addButton(new ElementButton("§7Назад к кейсам"));
+        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (!form.wasClosed() && player.isOnline()) openMenu(player);
         }));
         player.showFormWindow((FormWindow) form);
     }
@@ -218,6 +235,19 @@ public final class NEXORACases extends PluginBase {
 
     private void grantReward(Player player, String caseId, Map reward) {
         String type = String.valueOf(reward.getOrDefault("type", "command")).toLowerCase(Locale.ROOT);
+        if (type.equals("case_key")) {
+            String targetCase = normalizeCase(String.valueOf(reward.getOrDefault("case", "keys")));
+            int amount = Math.max(1, number(reward.get("amount"), 1));
+            if (targetCase == null) {
+                player.sendMessage("§cНеверно настроена награда-ключ.");
+                return;
+            }
+            String path = "players." + player.getUniqueId() + "." + targetCase;
+            keys.set(path, keys.getInt(path, 0) + amount);
+            keys.save();
+            player.sendMessage("§aПолучено ключей кейса " + targetCase + ": +" + amount);
+            return;
+        }
         if (type.equals("aura")) {
             int tier = Math.max(0, Math.min(9, number(reward.get("tier"), 0)));
             Plugin cosmetics = getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
