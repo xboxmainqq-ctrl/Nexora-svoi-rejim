@@ -195,7 +195,7 @@ public final class NEXORACases extends PluginBase {
                     opening.remove(uuid);
                 }
             }
-        }, 3);
+        }, 3, false);
     }
 
     private Map chooseReward(List<Map> rewards) {
