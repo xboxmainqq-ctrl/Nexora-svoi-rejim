@@ -1,4 +1,4 @@
-name: Build NEXORA_Survival
+name: Build NEXORA_Survival # chat-cosmetics-fix
 on:
   push:
     paths:
