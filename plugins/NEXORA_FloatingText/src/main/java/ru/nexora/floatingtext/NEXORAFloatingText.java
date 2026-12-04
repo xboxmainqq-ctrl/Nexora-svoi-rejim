@@ -206,7 +206,14 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
         holograms.save();
     }
 
-    private void refreshWelcome() {\n        Location location = location("welcome");\n        if (location == null) return;\n        String body = holograms.getString("texts.welcome", getConfig().getString("spawn.welcome", "§fДобро пожаловать на сервер!"));\n        spawnRaw("welcome", location.level, location.position, "§l§6✦ NEXORA ✦", body);\n    }\n\n    private void refreshBoards() {
+    private void refreshWelcome() {
+        Location location = location("welcome");
+        if (location == null) return;
+        String body = holograms.getString("texts.welcome", getConfig().getString("spawn.welcome", "§fДобро пожаловать на сервер!"));
+        spawnRaw("welcome", location.level, location.position, "§l§6✦ NEXORA ✦", body);
+    }
+
+    private void refreshBoards() {
         refreshBoard("coins", "§l§6ТОП МОНЕТ", topCoins());
         refreshBoard("online", "§l§bТОП ОНЛАЙНА", topPlaytime());
         refreshBoard("kills", "§l§cТОП УБИЙСТВ", topKills());
