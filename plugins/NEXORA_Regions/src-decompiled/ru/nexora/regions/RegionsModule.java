@@ -35,6 +35,7 @@ import cn.nukkit.block.BlockPistonBase;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.entity.Entity;
 import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.EventPriority;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.block.BlockBreakEvent;
 import cn.nukkit.event.block.BlockBurnEvent;
@@ -321,12 +322,15 @@ implements Listener {
 
     private boolean allowed(Player player, Level level, int x, int z) {
         String owner;
+        // Spawn is a hard protected zone: only real server operators may modify it.
+        // Do this before the general region-admin bypass so non-OP ranks cannot break spawn.
+        if (this.plugin.inSpawnProtection(level, x, z)) {
+            if (player.isOp()) return true;
+            this.warn(player, "\u00a7c\u0421\u043f\u0430\u0432\u043d \u0437\u0430\u0449\u0438\u0449\u0451\u043d. \u041b\u043e\u043c\u0430\u0442\u044c \u0438 \u0441\u0442\u0440\u043e\u0438\u0442\u044c \u043c\u043e\u0436\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e OP.");
+            return false;
+        }
         if (NEXORARegions.isAdmin((CommandSender)player)) {
             return true;
-        }
-        if (this.plugin.inSpawnProtection(level, x, z)) {
-            this.warn(player, "\u00a7c\u0421\u043f\u0430\u0432\u043d \u0437\u0430\u0449\u0438\u0449\u0451\u043d \u043e\u0442 \u0441\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u0430.");
-            return false;
         }
         String claimKey = this.claimKeyAt(level, x, z);
         String string = owner = claimKey.isEmpty() ? "" : this.ownerOf(claimKey);

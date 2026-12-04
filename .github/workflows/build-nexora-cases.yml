@@ -5,6 +5,7 @@ on:
     paths:
       - "plugins/NEXORA_Cases/pom.xml"
       - "plugins/NEXORA_Cases/src/**"
+      - "plugins/NEXORA_Cases/pom.xml"
       - ".github/workflows/build-nexora-cases.yml"
   workflow_dispatch:
 permissions:
