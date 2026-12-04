@@ -249,16 +249,20 @@ public final class NEXORACases extends PluginBase {
         for (Map reward : kitRewards) {
             Object rawCommands = reward.get("commands");
             if (!(rawCommands instanceof List<?> commands)) continue;
-            List<String> fixed = new ArrayList<>();
             for (Object raw : commands) {
                 String value = String.valueOf(raw).trim();
-                if (value.matches("(?i)^kit\\s+(?!give\\s).+")) {
-                    value = value.replaceFirst("(?i)^kit\\s+", "kit give ");
-                    kitsChanged = true;
+                String prefix = "kit give %player% ";
+                if (value.toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                    String kitId = value.substring(prefix.length()).trim();
+                    if (!kitId.isEmpty() && !kitId.contains(" ")) {
+                        reward.put("type", "kit");
+                        reward.put("kit", kitId.toLowerCase(Locale.ROOT));
+                        reward.remove("commands");
+                        kitsChanged = true;
+                    }
+                    break;
                 }
-                fixed.add(value);
             }
-            if (kitsChanged) reward.put("commands", fixed);
         }
         if (kitsChanged) {
             getConfig().set("cases.kits.rewards", kitRewards);
