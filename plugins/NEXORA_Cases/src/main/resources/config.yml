@@ -1,8 +1,4 @@
-# Все кейсы открываются только отдельными ключами.
-# Никакая игровая валюта и NEXCoins не списываются.
-# Вес награды влияет на вероятность относительно суммы весов внутри кейса.
-# Для kit/keys/nexcoins наград указывай команды сервера в commands.
-# Для ауры используй type: aura и tier: 0..9 (требуется NEXORA_Cosmetics с API выдачи).
+# Награды кейсов. Киты выдаются напрямую через API NEXORA_Survival.
 broadcast-rare:
   enabled: true
   keys: true
@@ -13,134 +9,45 @@ broadcast-rare:
 cases:
   keys:
     rewards:
-      - name: "1 ключ кейса ключей"
-        weight: 55
-        type: case_key
-        case: keys
-        amount: 1
-      - name: "2 ключа кейса китов"
-        weight: 30
-        type: case_key
-        case: kits
-        amount: 2
-      - name: "1 ключ кейса аур"
-        weight: 15
-        type: case_key
-        case: auras
-        amount: 1
+      - {name: "Привилегия ВИП", weight: 24, type: donate_rank, rank: nova}
+      - {name: "Привилегия ПРЕМИУМ", weight: 20, type: donate_rank, rank: pulse}
+      - {name: "Привилегия КРЕАТИВ", weight: 16, type: donate_rank, rank: vortex}
+      - {name: "Привилегия КОРОЛЬ", weight: 12, type: donate_rank, rank: eclipse}
+      - {name: "Привилегия ФЕНИКС", weight: 9, type: donate_rank, rank: astral}
+      - {name: "Привилегия ГРИФЕР", weight: 7, type: donate_rank, rank: phantom}
+      - {name: "Привилегия МАГИСТР", weight: 5, type: donate_rank, rank: sovereign}
+      - {name: "Привилегия СОЗДАТЕЛЬ", weight: 2, type: donate_rank, rank: infinity}
   nexcoins:
     rewards:
-      - name: "10 NEXCoins"
-        weight: 20
-        type: command
-        commands: ["nexcoin give %player% 10"]
-      - name: "25 NEXCoins"
-        weight: 18
-        type: command
-        commands: ["nexcoin give %player% 25"]
-      - name: "50 NEXCoins"
-        weight: 16
-        type: command
-        commands: ["nexcoin give %player% 50"]
-      - name: "100 NEXCoins"
-        weight: 14
-        type: command
-        commands: ["nexcoin give %player% 100"]
-      - name: "200 NEXCoins"
-        weight: 10
-        type: command
-        commands: ["nexcoin give %player% 200"]
-      - name: "350 NEXCoins"
-        weight: 8
-        type: command
-        commands: ["nexcoin give %player% 350"]
-      - name: "500 NEXCoins"
-        weight: 6
-        type: command
-        commands: ["nexcoin give %player% 500"]
-      - name: "750 NEXCoins"
-        weight: 4
-        type: command
-        commands: ["nexcoin give %player% 750"]
-      - name: "1 000 NEXCoins"
-        weight: 3
-        type: command
-        commands: ["nexcoin give %player% 1000"]
-      - name: "1 500 NEXCoins"
-        weight: 2
-        type: command
-        commands: ["nexcoin give %player% 1500"]
-      - name: "2 500 NEXCoins"
-        weight: 1
-        type: command
-        commands: ["nexcoin give %player% 2500"]
-      - name: "5 000 NEXCoins — JACKPOT"
-        weight: 1
-        type: command
-        commands: ["nexcoin give %player% 5000"]
+      - {name: "10 NEXCoins", weight: 20, type: command, commands: ["nexcoin give %player% 10"]}
+      - {name: "25 NEXCoins", weight: 18, type: command, commands: ["nexcoin give %player% 25"]}
+      - {name: "50 NEXCoins", weight: 16, type: command, commands: ["nexcoin give %player% 50"]}
+      - {name: "100 NEXCoins", weight: 14, type: command, commands: ["nexcoin give %player% 100"]}
+      - {name: "200 NEXCoins", weight: 10, type: command, commands: ["nexcoin give %player% 200"]}
+      - {name: "350 NEXCoins", weight: 8, type: command, commands: ["nexcoin give %player% 350"]}
+      - {name: "500 NEXCoins", weight: 6, type: command, commands: ["nexcoin give %player% 500"]}
+      - {name: "750 NEXCoins", weight: 4, type: command, commands: ["nexcoin give %player% 750"]}
+      - {name: "1 000 NEXCoins", weight: 3, type: command, commands: ["nexcoin give %player% 1000"]}
+      - {name: "1 500 NEXCoins", weight: 2, type: command, commands: ["nexcoin give %player% 1500"]}
+      - {name: "2 500 NEXCoins", weight: 1, type: command, commands: ["nexcoin give %player% 2500"]}
+      - {name: "5 000 NEXCoins — JACKPOT", weight: 1, type: command, commands: ["nexcoin give %player% 5000"]}
   kits:
     rewards:
-      - name: "Кит ВИП"
-        weight: 55
-        type: command
-        commands:
-          - "kit give %player% nova"
-      - name: "Кит ПРЕМИУМ"
-        weight: 30
-        type: command
-        commands:
-          - "kit give %player% pulse"
-      - name: "Кит СОЗДАТЕЛЬ"
-        weight: 15
-        type: command
-        commands:
-          - "kit give %player% infinity"
+      - {name: "Кит ВИП", weight: 55, type: kit, kit: nova}
+      - {name: "Кит ПРЕМИУМ", weight: 30, type: kit, kit: pulse}
+      - {name: "Кит СОЗДАТЕЛЬ", weight: 15, type: kit, kit: infinity}
   auras:
     rewards:
-      - name: "Аура искр"
-        weight: 55
-        type: aura
-        tier: 0
-      - name: "Аура душ"
-        weight: 30
-        type: aura
-        tier: 2
-      - name: "Аура абсолютного сияния"
-        weight: 15
-        type: aura
-        tier: 9
-
+      - {name: "Аура искр", weight: 55, type: aura, tier: 0}
+      - {name: "Аура душ", weight: 30, type: aura, tier: 2}
+      - {name: "Аура абсолютного сияния", weight: 15, type: aura, tier: 9}
   donate:
     rewards:
-      - name: "Привилегия ВИП"
-        weight: 24
-        type: donate_rank
-        rank: nova
-      - name: "Привилегия ПРЕМИУМ"
-        weight: 20
-        type: donate_rank
-        rank: pulse
-      - name: "Привилегия КРЕАТИВ"
-        weight: 16
-        type: donate_rank
-        rank: vortex
-      - name: "Привилегия КОРОЛЬ"
-        weight: 12
-        type: donate_rank
-        rank: eclipse
-      - name: "Привилегия ФЕНИКС"
-        weight: 9
-        type: donate_rank
-        rank: astral
-      - name: "Привилегия ГРИФЕР"
-        weight: 7
-        type: donate_rank
-        rank: phantom
-      - name: "Привилегия МАГИСТР"
-        weight: 5
-        type: donate_rank
-        rank: sovereign
-      - name: "Привилегия СОЗДАТЕЛЬ"
-        weight: 2
-        type: donate_rank
-        rank: infinity
+      - {name: "Привилегия ВИП", weight: 24, type: donate_rank, rank: nova}
+      - {name: "Привилегия ПРЕМИУМ", weight: 20, type: donate_rank, rank: pulse}
+      - {name: "Привилегия КРЕАТИВ", weight: 16, type: donate_rank, rank: vortex}
+      - {name: "Привилегия КОРОЛЬ", weight: 12, type: donate_rank, rank: eclipse}
+      - {name: "Привилегия ФЕНИКС", weight: 9, type: donate_rank, rank: astral}
+      - {name: "Привилегия ГРИФЕР", weight: 7, type: donate_rank, rank: phantom}
+      - {name: "Привилегия МАГИСТР", weight: 5, type: donate_rank, rank: sovereign}
+      - {name: "Привилегия СОЗДАТЕЛЬ", weight: 2, type: donate_rank, rank: infinity}
