@@ -1,0 +1,259 @@
+package ru.nexora.cases;
+
+import cn.nukkit.Player;
+import cn.nukkit.command.Command;
+import cn.nukkit.command.CommandSender;
+import cn.nukkit.form.element.ElementButton;
+import cn.nukkit.form.handler.FormResponseHandler;
+import cn.nukkit.form.window.FormWindow;
+import cn.nukkit.form.window.FormWindowSimple;
+import cn.nukkit.plugin.Plugin;
+import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.utils.Config;
+
+import java.io.File;
+import java.lang.reflect.Method;
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+
+public final class NEXORACases extends PluginBase {
+    private static final String[] CASES = {"keys", "nexcoins", "kits", "auras"};
+    private static final Map<String, String> TITLES = Map.of(
+        "keys", "§bКЕЙС КЛЮЧЕЙ", "nexcoins", "§6КЕЙС NEXCOINS",
+        "kits", "§aКЕЙС КИТОВ", "auras", "§dКЕЙС АУР"
+    );
+    private Config keys;
+    private Config history;
+    private final Set<UUID> opening = new HashSet<>();
+    private final Random random = new Random();
+
+    @Override
+    public void onEnable() {
+        if (!getDataFolder().exists()) getDataFolder().mkdirs();
+        saveDefaultConfig();
+        keys = new Config(new File(getDataFolder(), "keys.yml"), Config.YAML);
+        history = new Config(new File(getDataFolder(), "history.yml"), Config.YAML);
+        getServer().getPluginManager().registerEvents(new cn.nukkit.event.Listener() {}, this);
+        getLogger().info("NEXORA Cases включён. У каждого кейса отдельный ключ.");
+    }
+
+    @Override
+    public void onDisable() {
+        if (keys != null) keys.save();
+        if (history != null) history.save();
+        opening.clear();
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        String cmd = command.getName().toLowerCase(Locale.ROOT);
+        if (cmd.equals("cases")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Команда доступна игроку.");
+                return true;
+            }
+            openMenu(player);
+            return true;
+        }
+        if (cmd.equals("casekey")) {
+            if (!sender.hasPermission("nexora.cases.admin")) {
+                sender.sendMessage("§cНедостаточно прав.");
+                return true;
+            }
+            if (args.length < 3) {
+                sender.sendMessage("§eИспользование: /casekey give|take|set <игрок> <keys|nexcoins|kits|auras> [количество]");
+                return true;
+            }
+            String action = args[0].toLowerCase(Locale.ROOT);
+            Player target = getServer().getPlayer(args[1]);
+            String caseId = normalizeCase(args[2]);
+            if (target == null || caseId == null) {
+                sender.sendMessage("§cИгрок должен быть онлайн, а тип кейса: keys, nexcoins, kits или auras.");
+                return true;
+            }
+            int amount = 1;
+            if (args.length >= 4) {
+                try { amount = Math.max(1, Integer.parseInt(args[3])); }
+                catch (NumberFormatException ex) { sender.sendMessage("§cКоличество должно быть числом."); return true; }
+            }
+            String path = "players." + target.getUniqueId() + "." + caseId;
+            int current = keys.getInt(path, 0);
+            if (action.equals("give")) keys.set(path, current + amount);
+            else if (action.equals("take")) keys.set(path, Math.max(0, current - amount));
+            else if (action.equals("set")) keys.set(path, amount);
+            else { sender.sendMessage("§cДействие: give, take или set."); return true; }
+            keys.save();
+            sender.sendMessage("§aКлючи кейса " + caseId + " обновлены. Теперь: " + keys.getInt(path, 0));
+            target.sendMessage("§aТвои ключи кейса " + TITLES.get(caseId) + "§a: " + keys.getInt(path, 0));
+            return true;
+        }
+        return false;
+    }
+
+    private String normalizeCase(String value) {
+        String v = value.toLowerCase(Locale.ROOT);
+        return switch (v) {
+            case "keys", "key", "ключи", "ключей" -> "keys";
+            case "nexcoins", "nexcoin", "nex", "некскоины" -> "nexcoins";
+            case "kits", "kit", "киты", "китов" -> "kits";
+            case "auras", "aura", "ауры", "аур" -> "auras";
+            default -> null;
+        };
+    }
+
+    private void openMenu(Player player) {
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fКЕЙСЫ",
+            "§7У каждого кейса собственный ключ. Ключи не взаимозаменяемы.\n§7Ключи можно будет выдавать через сайт.");
+        for (String id : CASES) {
+            int amount = keys.getInt("players." + player.getUniqueId() + "." + id, 0);
+            form.addButton(new ElementButton(TITLES.get(id) + "\n§7Твои ключи: §f" + amount));
+        }
+        form.addButton(new ElementButton("§cЗакрыть"));
+        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (form.wasClosed() || !player.isOnline()) return;
+            int choice = form.getResponse().getClickedButtonId();
+            if (choice >= 0 && choice < CASES.length) openCase(player, CASES[choice]);
+        }));
+        player.showFormWindow((FormWindow) form);
+    }
+
+    private void openCase(Player player, String caseId) {
+        String keyPath = "players." + player.getUniqueId() + "." + caseId;
+        int amount = keys.getInt(keyPath, 0);
+        if (amount <= 0) {
+            player.sendMessage("§cУ тебя нет ключа от этого кейса.");
+            openMenu(player);
+            return;
+        }
+        List<Map> rewards = getConfig().getMapList("cases." + caseId + ".rewards");
+        if (rewards.isEmpty()) {
+            player.sendMessage("§cВ этом кейсе пока нет наград. Сообщи администрации.");
+            return;
+        }
+        FormWindowSimple confirm = new FormWindowSimple(TITLES.get(caseId),
+            "§7Ключей: §f" + amount + "\n§7Нажми «Открыть», чтобы запустить рулетку.\n§8Ключ спишется один раз перед началом анимации.");
+        confirm.addButton(new ElementButton("§aОТКРЫТЬ КЕЙС"));
+        confirm.addButton(new ElementButton("§7Назад"));
+        confirm.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (confirm.wasClosed() || !player.isOnline()) return;
+            if (confirm.getResponse().getClickedButtonId() == 0) startOpening(player, caseId);
+            else openMenu(player);
+        }));
+        player.showFormWindow((FormWindow) confirm);
+    }
+
+    private void startOpening(Player player, String caseId) {
+        UUID uuid = player.getUniqueId();
+        if (!opening.add(uuid)) {
+            player.sendMessage("§cКейс уже открывается.");
+            return;
+        }
+        String keyPath = "players." + uuid + "." + caseId;
+        int amount = keys.getInt(keyPath, 0);
+        if (amount <= 0) {
+            opening.remove(uuid);
+            player.sendMessage("§cУ тебя больше нет ключа от этого кейса.");
+            return;
+        }
+        List<Map> rewards = getConfig().getMapList("cases." + caseId + ".rewards");
+        Map reward = chooseReward(rewards);
+        if (reward == null) {
+            opening.remove(uuid);
+            player.sendMessage("§cНе удалось выбрать награду. Попробуй позже.");
+            return;
+        }
+        keys.set(keyPath, amount - 1);
+        keys.save();
+        String rewardName = String.valueOf(reward.getOrDefault("name", "Сюрприз"));
+        String rarity = String.valueOf(reward.getOrDefault("rarity", "ОБЫЧНАЯ"));
+        player.sendMessage("§8[§dNEXORA§8] §7Рулетка запускается...");
+        final int[] frame = {0};
+        final String[] reel = {"§7Камень", "§aНабор", "§bРедкая награда", "§dЭпическая награда", "§6Легендарная награда"};
+        getServer().getScheduler().scheduleRepeatingTask(this, task -> {
+            if (!player.isOnline()) {
+                task.cancel();
+                opening.remove(uuid);
+                return;
+            }
+            int current = frame[0]++;
+            String shown = reel[(current + random.nextInt(reel.length)) % reel.length];
+            player.sendTitle("§l§dNEXORA", "§f" + shown, 0, 5, 0);
+            if (current >= 18) {
+                task.cancel();
+                grantReward(player, caseId, reward);
+                player.sendTitle("§l§6" + rarity, "§f" + rewardName, 5, 45, 10);
+                player.sendMessage("§8[§dNEXORA§8] §aВыпало: " + rarity + " §f" + rewardName);
+                saveHistory(player, caseId, rewardName, rarity);
+                if (getConfig().getBoolean("broadcast-rare.enabled", true)
+                    && isRare(rarity) && getConfig().getBoolean("broadcast-rare." + caseId, true)) {
+                    getServer().broadcastMessage("§8[§dNEXORA§8] §f" + player.getName()
+                        + " §7выбил(а) " + rarity + " §f" + rewardName + " §7из кейса " + TITLES.get(caseId));
+                }
+                opening.remove(uuid);
+            }
+        }, 3);
+    }
+
+    private Map chooseReward(List<Map> rewards) {
+        long total = 0;
+        for (Map reward : rewards) total += Math.max(0, number(reward.get("weight"), 1));
+        if (total <= 0) return null;
+        long roll = ThreadLocalRandom.current().nextLong(total);
+        for (Map reward : rewards) {
+            roll -= Math.max(0, number(reward.get("weight"), 1));
+            if (roll < 0) return reward;
+        }
+        return rewards.get(rewards.size() - 1);
+    }
+
+    private int number(Object value, int fallback) {
+        if (value instanceof Number n) return n.intValue();
+        try { return Integer.parseInt(String.valueOf(value)); }
+        catch (Exception ignored) { return fallback; }
+    }
+
+    private void grantReward(Player player, String caseId, Map reward) {
+        String type = String.valueOf(reward.getOrDefault("type", "command")).toLowerCase(Locale.ROOT);
+        if (type.equals("aura")) {
+            int tier = Math.max(0, Math.min(9, number(reward.get("tier"), 0)));
+            Plugin cosmetics = getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
+            if (cosmetics != null && cosmetics.isEnabled()) {
+                try {
+                    Method method = cosmetics.getClass().getMethod("grantAuraTier", UUID.class, int.class);
+                    method.invoke(cosmetics, player.getUniqueId(), tier);
+                    return;
+                } catch (ReflectiveOperationException | RuntimeException error) {
+                    getLogger().warning("Не удалось выдать ауру через NEXORA_Cosmetics: " + error.getMessage());
+                }
+            }
+            player.sendMessage("§cNEXORA_Cosmetics не найден или не поддерживает выдачу аур. Награда не потеряна: сообщи администрации.");
+            getLogger().warning("Aura reward not delivered for " + player.getName() + ", tier=" + tier);
+            return;
+        }
+        Object commands = reward.get("commands");
+        if (commands instanceof List<?> list) {
+            for (Object raw : list) {
+                String value = String.valueOf(raw).replace("%player%", player.getName());
+                if (!value.isBlank()) getServer().dispatchCommand(getServer().getConsoleSender(), value);
+            }
+        } else {
+            String value = String.valueOf(reward.getOrDefault("command", "")).replace("%player%", player.getName());
+            if (!value.isBlank()) getServer().dispatchCommand(getServer().getConsoleSender(), value);
+        }
+    }
+
+    private void saveHistory(Player player, String caseId, String name, String rarity) {
+        String path = "players." + player.getUniqueId();
+        List<String> entries = history.getStringList(path);
+        entries.add(0, new Date().toString() + " | " + caseId + " | " + rarity + " | " + name);
+        while (entries.size() > 30) entries.remove(entries.size() - 1);
+        history.set(path, entries);
+        history.save();
+    }
+
+    private boolean isRare(String rarity) {
+        String r = rarity.toLowerCase(Locale.ROOT);
+        return r.contains("легенд") || r.contains("мифик") || r.contains("божеств")
+            || r.contains("абсолют") || r.contains("legend") || r.contains("mythic");
+    }
+}
