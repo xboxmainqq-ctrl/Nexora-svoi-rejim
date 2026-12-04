@@ -91,6 +91,21 @@ implements Listener {
         return true;
     }
 
+    /** Every piece of gear by its id (weapons, armor, tools and donate gear), or null. */
+    static Gear lookup(String id) {
+        ArrayList<Gear> all = new ArrayList<Gear>();
+        all.addAll(WEAPONS);
+        all.addAll(ARMOR);
+        all.addAll(DONATE);
+        all.addAll(GearModule.tools());
+        for (Gear gear : all) {
+            if (gear.id().equalsIgnoreCase(id)) {
+                return gear;
+            }
+        }
+        return null;
+    }
+
     private Gear find(String id) {
         for (Gear gear : WEAPONS) {
             if (!gear.id().equalsIgnoreCase(id)) continue;

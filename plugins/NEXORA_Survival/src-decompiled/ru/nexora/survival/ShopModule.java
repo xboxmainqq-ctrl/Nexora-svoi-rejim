@@ -1,246 +1,425 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  cn.nukkit.Player
- *  cn.nukkit.command.CommandSender
- *  cn.nukkit.item.Item
- */
 package ru.nexora.survival;
 
 import cn.nukkit.Player;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.item.Item;
+import cn.nukkit.utils.Config;
+import cn.nukkit.utils.ConfigSection;
+
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
-import ru.nexora.survival.GearModule;
-import ru.nexora.survival.NEXORASurvival;
 
+/**
+ * The coin shop (/shop) as a chest window. The main page shows the sections, a section shows its goods, and a
+ * click on a good opens its page with the purchase buttons. All pages live in one window; moving between
+ * them redraws the window and does not close it.
+ *
+ * The catalog is the file shop.yml: sections, goods, prices. A good is either an item (item: "id" or
+ * "id:meta", count: pieces in a pack) or a piece of NEXORA gear (gear: "id", the price comes from the gear
+ * unless the record has its own price).
+ */
 final class ShopModule {
+    /** Version of the catalog that ships in the jar; an older shop.yml is replaced (the old one is kept). */
+    private static final int CATALOG_VERSION = 1;
+    /** The shop never sells for less than this multiple of the price the seller pays for the same item. */
     private static final double MIN_MARKUP = 1.5;
-    private static final int[] PACK_OPTIONS = new int[]{1, 2, 5};
-    private static final String LINE = "\u00a78\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n";
+    private static final int[] PACKS = {1, 5, 10};
+    private static final String PREFIX = "§6✦ NEXORA §8» ";
+    /** Where the sections stand on the main page: three rows of three. */
+    private static final int[] SPOTS = {11, 13, 15, 20, 22, 24, 29, 31, 33};
+    private static final int PER_PAGE = 45;
+
     private final NEXORASurvival plugin;
-    private final List<Section> sections = new ArrayList<Section>();
+    private final ChestService service;
+    private final List<Section> sections = new ArrayList<>();
+
+    /** What a window shows: the main page (section null), a section page, or a good. */
+    private static final class View {
+        Section section;
+        Good good;
+        int page;
+    }
+
+    private record Section(String id, String title, String hint, Item icon, List<Good> goods) {
+    }
+
+    private record Good(String name, String description, int price, int count, boolean single, Item icon,
+                        Supplier<List<Item>> factory) {
+    }
 
     ShopModule(NEXORASurvival plugin) {
         this.plugin = plugin;
-        this.buildCatalog();
+        loadCatalog();
+        Config settings = plugin.getConfig();
+        this.service = new ChestService(plugin, settings.getString("shop.title", "§l§6МАГАЗИН"),
+                settings.getInt("shop.open-delay-ticks", 12), settings.getBoolean("shop.swap-halves", false),
+                settings.getBoolean("shop.debug", false), this::draw);
+        this.service.register();
+    }
+
+    void shutdown() {
+        service.shutdown();
     }
 
     boolean handle(CommandSender sender, String command, String[] args) {
         if (!command.equals("shop")) {
             return false;
         }
-        if (!(sender instanceof Player)) {
-            sender.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041a\u043e\u043c\u0430\u043d\u0434\u0430 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430 \u0442\u043e\u043b\u044c\u043a\u043e \u0438\u0433\u0440\u043e\u043a\u0443.");
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(PREFIX + "§cКоманда доступна только игроку.");
             return true;
         }
-        Player player = (Player)sender;
-        this.openRoot(player);
+        service.open(player, new View());
         return true;
     }
 
-    private void buildCatalog() {
-        this.sections.add(new Section("\u00a76\u0415\u0414\u0410", "\u0425\u043b\u0435\u0431, \u043c\u044f\u0441\u043e, \u044f\u0431\u043b\u043e\u043a\u0438 \u0438 \u0434\u0440\u0443\u0433\u043e\u0435", List.of(this.item("\u00a76\u0425\u043b\u0435\u0431", "\u0415\u0434\u0430 \u043d\u0430 \u043a\u0430\u0436\u0434\u044b\u0439 \u0434\u0435\u043d\u044c", 297, 0, 16, 144), this.item("\u00a76\u042f\u0431\u043b\u043e\u043a\u0438", "\u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u043f\u0435\u0440\u0435\u043a\u0443\u0441", 260, 0, 16, 96), this.item("\u00a76\u0421\u0442\u0435\u0439\u043a", "\u0421\u044b\u0442\u043d\u0430\u044f \u0435\u0434\u0430", 364, 0, 16, 288), this.item("\u00a76\u0416\u0430\u0440\u0435\u043d\u0430\u044f \u0441\u0432\u0438\u043d\u0438\u043d\u0430", "\u0421\u044b\u0442\u043d\u0430\u044f \u0435\u0434\u0430", 320, 0, 16, 240), this.item("\u00a76\u0416\u0430\u0440\u0435\u043d\u0430\u044f \u0440\u044b\u0431\u0430", "\u0415\u0434\u0430 \u0434\u043b\u044f \u043f\u0443\u0442\u0435\u0448\u0435\u0441\u0442\u0432\u0438\u0439", 350, 0, 16, 192), this.item("\u00a76\u041f\u0435\u0447\u0451\u043d\u044b\u0439 \u043a\u0430\u0440\u0442\u043e\u0444\u0435\u043b\u044c", "\u041f\u0440\u043e\u0441\u0442\u043e\u0439 \u0437\u0430\u043f\u0430\u0441 \u0435\u0434\u044b", 393, 0, 16, 144), this.item("\u00a76\u0417\u043e\u043b\u043e\u0442\u043e\u0435 \u044f\u0431\u043b\u043e\u043a\u043e", "\u0420\u0435\u0434\u043a\u0430\u044f \u0435\u0434\u0430 \u0434\u043b\u044f PvP", 322, 0, 2, 360), this.item("\u00a76\u0422\u044b\u043a\u0432\u0435\u043d\u043d\u044b\u0439 \u043f\u0438\u0440\u043e\u0433", "\u0421\u043b\u0430\u0434\u043a\u0438\u0439 \u0437\u0430\u043f\u0430\u0441 \u0435\u0434\u044b", 400, 0, 8, 168))));
-        this.sections.add(new Section("\u00a7c\u041e\u0420\u0423\u0416\u0418\u0415", "\u041c\u0435\u0447\u0438, \u0442\u043e\u043f\u043e\u0440\u044b, \u043b\u0443\u043a\u0438 \u0438 \u043e\u0441\u043e\u0431\u043e\u0435 \u043e\u0440\u0443\u0436\u0438\u0435", this.gearGoods(GearModule.WEAPONS)));
-        this.sections.add(new Section("\u00a7b\u0411\u0420\u041e\u041d\u042f", "\u041a\u043e\u043c\u043f\u043b\u0435\u043a\u0442\u044b \u0437\u0430\u0449\u0438\u0442\u044b \u0438\u0437 4 \u0447\u0430\u0441\u0442\u0435\u0439", this.gearGoods(GearModule.ARMOR)));
-        this.sections.add(new Section("\u00a77\u0418\u041d\u0421\u0422\u0420\u0423\u041c\u0415\u041d\u0422\u042b", "\u041a\u0438\u0440\u043a\u0438, \u0442\u043e\u043f\u043e\u0440\u044b, \u043b\u043e\u043f\u0430\u0442\u044b \u0438 \u0434\u0440\u0443\u0433\u043e\u0435", this.gearGoods(GearModule.tools())));
-        this.sections.add(new Section("\u00a76\u0411\u041b\u041e\u041a\u0418", "\u0421\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u0431\u043b\u043e\u043a\u0438 \u0438 \u0443\u043a\u0440\u0435\u043f\u043b\u0435\u043d\u0438\u044f", List.of(this.item("\u00a77\u0411\u0443\u043b\u044b\u0436\u043d\u0438\u043a", "\u0421\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0439 \u0431\u043b\u043e\u043a", 4, 0, 64, 192), this.item("\u00a77\u041a\u0430\u043c\u0435\u043d\u044c", "\u0421\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0439 \u0431\u043b\u043e\u043a", 1, 0, 64, 192), this.item("\u00a76\u0414\u0443\u0431\u043e\u0432\u044b\u0435 \u0434\u043e\u0441\u043a\u0438", "\u0414\u043b\u044f \u0441\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u0430 \u0438 \u043a\u0440\u0430\u0444\u0442\u0430", 5, 0, 64, 192), this.item("\u00a76\u0414\u0443\u0431\u043e\u0432\u044b\u0435 \u0431\u0440\u0451\u0432\u043d\u0430", "\u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b \u0434\u043b\u044f \u0441\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u0430", 17, 0, 32, 192), this.item("\u00a7f\u0421\u0442\u0435\u043a\u043b\u043e", "\u0414\u043b\u044f \u043e\u043a\u043e\u043d \u0438 \u0434\u0435\u043a\u043e\u0440\u0430", 20, 0, 32, 140), this.item("\u00a7e\u041f\u0435\u0441\u043e\u043a", "\u0421\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e \u0438 \u043f\u043b\u0430\u0432\u043a\u0430", 12, 0, 64, 192), this.item("\u00a77\u0413\u0440\u0430\u0432\u0438\u0439", "\u0421\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0439 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b", 13, 0, 64, 192), this.item("\u00a75\u041e\u0431\u0441\u0438\u0434\u0438\u0430\u043d", "\u041f\u0440\u043e\u0447\u043d\u044b\u0439 \u0431\u043b\u043e\u043a \u0434\u043b\u044f \u0431\u0430\u0437", 49, 0, 16, 440), this.item("\u00a7c\u041d\u0435\u0437\u0435\u0440\u0430\u043a", "\u0411\u043b\u043e\u043a \u041d\u0438\u0436\u043d\u0435\u0433\u043e \u043c\u0438\u0440\u0430", 87, 0, 32, 140), this.item("\u00a7b\u0411\u043b\u043e\u043a \u0436\u0435\u043b\u0435\u0437\u0430", "\u0425\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0440\u0435\u0441\u0443\u0440\u0441\u043e\u0432", 42, 0, 4, 480))));
-        this.sections.add(new Section("\u00a7a\u0424\u0415\u0420\u041c\u0410", "\u0421\u0435\u043c\u0435\u043d\u0430, \u0440\u0430\u0441\u0442\u0435\u043d\u0438\u044f \u0438 \u0438\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u044c", List.of(this.item("\u00a7a\u0421\u0435\u043c\u0435\u043d\u0430 \u043f\u0448\u0435\u043d\u0438\u0446\u044b", "\u041f\u043e\u0441\u0430\u0434\u043a\u0430 \u043f\u0448\u0435\u043d\u0438\u0446\u044b", 295, 0, 16, 72), this.item("\u00a7a\u0421\u0435\u043c\u0435\u043d\u0430 \u0442\u044b\u043a\u0432\u044b", "\u041f\u043e\u0441\u0430\u0434\u043a\u0430 \u0442\u044b\u043a\u0432\u044b", 361, 0, 8, 75), this.item("\u00a7a\u0421\u0435\u043c\u0435\u043d\u0430 \u0430\u0440\u0431\u0443\u0437\u0430", "\u041f\u043e\u0441\u0430\u0434\u043a\u0430 \u0430\u0440\u0431\u0443\u0437\u0430", 362, 0, 8, 75), this.item("\u00a7a\u041c\u043e\u0440\u043a\u043e\u0432\u044c", "\u0414\u043b\u044f \u043f\u043e\u0441\u0430\u0434\u043a\u0438 \u0438 \u0435\u0434\u044b", 391, 0, 16, 90), this.item("\u00a7a\u041a\u0430\u0440\u0442\u043e\u0444\u0435\u043b\u044c", "\u0414\u043b\u044f \u043f\u043e\u0441\u0430\u0434\u043a\u0438 \u0438 \u0435\u0434\u044b", 392, 0, 16, 90), this.item("\u00a7a\u0421\u0430\u0445\u0430\u0440\u043d\u044b\u0439 \u0442\u0440\u043e\u0441\u0442\u043d\u0438\u043a", "\u0414\u043b\u044f \u0444\u0435\u0440\u043c\u044b \u0438 \u043a\u0440\u0430\u0444\u0442\u0430", 338, 0, 16, 105), this.item("\u00a7a\u0422\u044b\u043a\u0432\u0430", "\u0414\u043b\u044f \u0444\u0435\u0440\u043c\u044b", 86, 0, 8, 108), this.item("\u00a7a\u0410\u0440\u0431\u0443\u0437", "\u0414\u043b\u044f \u0444\u0435\u0440\u043c\u044b", 103, 0, 8, 144), this.item("\u00a7a\u041a\u043e\u0441\u0442\u043d\u0430\u044f \u043c\u0443\u043a\u0430", "\u0423\u0441\u043a\u043e\u0440\u044f\u0435\u0442 \u0440\u043e\u0441\u0442 \u0440\u0430\u0441\u0442\u0435\u043d\u0438\u0439", 351, 15, 16, 135), this.item("\u00a7a\u0412\u0435\u0434\u0440\u043e \u0432\u043e\u0434\u044b", "\u0414\u043b\u044f \u043f\u043e\u043b\u0438\u0432\u0430 \u0438 \u0444\u0435\u0440\u043c", 325, 8, 1, 270))));
-        this.sections.add(new Section("\u00a7d\u0420\u0415\u0421\u0423\u0420\u0421\u042b", "\u0420\u0443\u0434\u044b \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b \u0434\u043b\u044f \u043a\u0440\u0430\u0444\u0442\u0430", List.of(this.item("\u00a7f\u0416\u0435\u043b\u0435\u0437\u043d\u044b\u0439 \u0441\u043b\u0438\u0442\u043e\u043a", "\u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b \u0434\u043b\u044f \u043a\u0440\u0430\u0444\u0442\u0430", 265, 0, 16, 288), this.item("\u00a76\u0417\u043e\u043b\u043e\u0442\u043e\u0439 \u0441\u043b\u0438\u0442\u043e\u043a", "\u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b \u0434\u043b\u044f \u043a\u0440\u0430\u0444\u0442\u0430", 266, 0, 8, 200), this.item("\u00a7b\u0410\u043b\u043c\u0430\u0437", "\u0426\u0435\u043d\u043d\u044b\u0439 \u0440\u0435\u0441\u0443\u0440\u0441", 264, 0, 4, 600), this.item("\u00a7a\u0418\u0437\u0443\u043c\u0440\u0443\u0434", "\u0426\u0435\u043d\u043d\u044b\u0439 \u0440\u0435\u0441\u0443\u0440\u0441", 388, 0, 4, 360), this.item("\u00a78\u0423\u0433\u043e\u043b\u044c", "\u0422\u043e\u043f\u043b\u0438\u0432\u043e \u0434\u043b\u044f \u043f\u0435\u0447\u0438", 263, 0, 32, 192), this.item("\u00a7c\u0420\u0435\u0434\u0441\u0442\u043e\u0443\u043d", "\u0414\u043b\u044f \u043c\u0435\u0445\u0430\u043d\u0438\u0437\u043c\u043e\u0432", 331, 0, 32, 150), this.item("\u00a7f\u041d\u0438\u0442\u044c", "\u0414\u043b\u044f \u043a\u0440\u0430\u0444\u0442\u0430", 287, 0, 16, 96), this.item("\u00a7c\u041f\u043e\u0440\u043e\u0445", "\u0414\u043b\u044f \u043a\u0440\u0430\u0444\u0442\u0430", 289, 0, 16, 144), this.item("\u00a7f\u041a\u043e\u0436\u0430", "\u0414\u043b\u044f \u043a\u0440\u0430\u0444\u0442\u0430", 334, 0, 16, 144), this.item("\u00a7a\u0421\u043b\u0438\u0437\u044c", "\u0414\u043b\u044f \u043c\u0435\u0445\u0430\u043d\u0438\u0437\u043c\u043e\u0432", 341, 0, 8, 180))));
-        this.sections.add(new Section("§d§lДОНАТ", "Особые предметы по 1 000 000 монет", this.donateGoods()));
-    }
+    // ------------------------------------------------------------------ catalog
 
-    private Good item(String name, String description, int id, int meta, int count, int price) {
-        int sell = this.plugin.getConfig().getInt("economy.sell-prices." + id + ".price", 0);
-        int floor = (int)Math.ceil((double)sell * (double)count * 1.5);
-        int finalPrice = Math.max(price, floor);
-        if (finalPrice != price) {
-            this.plugin.getLogger().warning("\u041c\u0430\u0433\u0430\u0437\u0438\u043d: \u0446\u0435\u043d\u0430 '" + ShopModule.clean(name) + "' \u043f\u043e\u0434\u043d\u044f\u0442\u0430 \u0441 " + price + " \u0434\u043e " + finalPrice + ", \u0438\u043d\u0430\u0447\u0435 \u0435\u0451 \u043c\u043e\u0436\u043d\u043e \u0431\u044b\u043b\u043e \u0431\u044b \u043a\u0443\u043f\u0438\u0442\u044c \u0434\u0435\u0448\u0435\u0432\u043b\u0435, \u0447\u0435\u043c \u043f\u0440\u043e\u0434\u0430\u0442\u044c \u0441\u043a\u0443\u043f\u0449\u0438\u043a\u0443.");
-        }
-        return new Good(name, description, finalPrice, count, false, () -> List.of(Item.get((int)id, (Integer)meta, (int)count)));
-    }
-
-    private List<Good> donateGoods() {
-        ArrayList<Good> goods = new ArrayList<Good>(this.gearGoods(GearModule.DONATE));
-        goods.add(new Good("§b§lЭлитры", "Полёт без ограничений", 1000000, 1, true, () -> List.of(Item.get((int)444, (Integer)0, (int)1))));
-        goods.add(new Good("§6§lТотем бессмертия", "Спасает от смерти один раз", 1000000, 1, true, () -> List.of(Item.get((int)450, (Integer)0, (int)1))));
-        return goods;
-    }
-
-    private List<Good> gearGoods(List<GearModule.Gear> gear) {
-        ArrayList<Good> goods = new ArrayList<Good>();
-        for (GearModule.Gear entry : gear) {
-            int pieces = entry.armorSet() ? 4 : 1;
-            goods.add(new Good(entry.name(), entry.description(), entry.price(), pieces, true, () -> GearModule.createItems(entry)));
-        }
-        return goods;
-    }
-
-    private static String clean(String text) {
-        return text.replaceAll("\u00a7.", "");
-    }
-
-    private void openRoot(Player player) {
-        ArrayList<String> labels = new ArrayList<String>();
-        for (Section section : this.sections) {
-            labels.add(section.title() + "\n\u00a78" + section.hint());
-        }
-        labels.add("\u00a78\u0417\u0430\u043a\u0440\u044b\u0442\u044c");
-        String body = "\u00a78\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\u00a77\u0412\u044b\u0431\u0435\u0440\u0438 \u0440\u0430\u0437\u0434\u0435\u043b \u0438 \u043a\u0443\u043f\u0438 \u043d\u0443\u0436\u043d\u043e\u0435 \u0437\u0430 \u043c\u043e\u043d\u0435\u0442\u044b.\n\u00a77\u041b\u0438\u0448\u043d\u0435\u0435 \u043c\u043e\u0436\u043d\u043e \u043f\u0440\u043e\u0434\u0430\u0442\u044c \u0441\u043a\u0443\u043f\u0449\u0438\u043a\u043e\u043c: \u00a7e/sell\n\u00a78\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\u00a7e\u0411\u0430\u043b\u0430\u043d\u0441: \u00a7f" + this.balance(player) + " " + this.currency();
-        NEXORASurvival.choose(player, "\u00a7l\u00a70\u2726 NEXORA \u00b7 \u041c\u0410\u0413\u0410\u0417\u0418\u041d", body, labels, index -> {
-            if (index < this.sections.size()) {
-                this.openSection(player, this.sections.get(index));
+    private void loadCatalog() {
+        File file = new File(plugin.getDataFolder(), "shop.yml");
+        if (file.exists()) {
+            Config existing = new Config(file, Config.YAML);
+            if (existing.getInt("shop-version", 0) < CATALOG_VERSION) {
+                File backup = new File(plugin.getDataFolder(), "shop-old.yml");
+                if (backup.exists() && !backup.delete()) {
+                    plugin.getLogger().warning("Магазин: не удалось удалить прежний shop-old.yml");
+                }
+                if (!file.renameTo(backup)) {
+                    plugin.getLogger().warning("Магазин: не удалось сохранить старый shop.yml как shop-old.yml");
+                }
+                plugin.getLogger().info("Магазин: каталог обновлён, прежний shop.yml сохранён как shop-old.yml.");
             }
-        });
-    }
-
-    private void openSection(Player player, Section section) {
-        ArrayList<String> labels = new ArrayList<String>();
-        long balance = this.balance(player);
-        for (Good good : section.goods()) {
-            labels.add(good.name() + "\n\u00a78" + ShopModule.sizeText(good) + " \u00b7 " + (balance >= (long)good.price() ? "\u00a7e" : "\u00a7c") + good.price() + " " + this.currency());
         }
-        labels.add("\u00a7e\u2190 \u041d\u0430\u0437\u0430\u0434 \u0432 \u043c\u0430\u0433\u0430\u0437\u0438\u043d");
-        String body = "\u00a78" + section.hint() + "\n\u00a7e\u0411\u0430\u043b\u0430\u043d\u0441: \u00a7f" + balance + " " + this.currency() + "\n\n\u00a77\u0412\u044b\u0431\u0435\u0440\u0438 \u0442\u043e\u0432\u0430\u0440:";
-        NEXORASurvival.choose(player, "\u00a7l\u00a70\u041c\u0410\u0413\u0410\u0417\u0418\u041d \u00b7 " + section.title(), body, labels, index -> {
-            if (index < section.goods().size()) {
-                this.openGood(player, section, section.goods().get(index));
-            } else {
-                this.openRoot(player);
+        plugin.saveResource("shop.yml", false);
+        Config catalog = new Config(new File(plugin.getDataFolder(), "shop.yml"), Config.YAML);
+        ConfigSection all = catalog.getSection("sections");
+        List<String> problems = new ArrayList<>();
+        for (String sectionId : all.getKeys(false)) {
+            ConfigSection raw = all.getSection(sectionId);
+            Item icon = iconOf(raw.getString("icon", "264"));
+            List<Good> goods = new ArrayList<>();
+            ConfigSection rawGoods = raw.getSection("goods");
+            for (String goodId : rawGoods.getKeys(false)) {
+                Good good = readGood(rawGoods.getSection(goodId), sectionId + "." + goodId, problems);
+                if (good != null) {
+                    goods.add(good);
+                }
             }
-        });
+            sections.add(new Section(sectionId, raw.getString("title", sectionId), raw.getString("hint", ""), icon, goods));
+        }
+        if (sections.size() > SPOTS.length) {
+            problems.add("разделов больше " + SPOTS.length + ", лишние не поместятся на главную страницу");
+        }
+        for (String problem : problems) {
+            plugin.getLogger().warning("Магазин: " + problem);
+        }
+        int goodsTotal = sections.stream().mapToInt(s -> s.goods().size()).sum();
+        plugin.getLogger().info("Магазин: разделов " + sections.size() + ", товаров " + goodsTotal + ".");
     }
 
-    private void openGood(Player player, Section section, Good good) {
-        int[] nArray;
-        long balance = this.balance(player);
-        if (good.single()) {
-            int[] nArray2 = new int[1];
-            nArray = nArray2;
-            nArray2[0] = 1;
+    private Good readGood(ConfigSection raw, String where, List<String> problems) {
+        String gearId = raw.getString("gear", "");
+        if (!gearId.isEmpty()) {
+            GearModule.Gear gear = GearModule.lookup(gearId);
+            if (gear == null) {
+                problems.add("нет экипировки \"" + gearId + "\" (" + where + ")");
+                return null;
+            }
+            int pieces = gear.armorSet() ? 4 : 1;
+            int price = raw.getInt("price", gear.price());
+            Item icon = ChestIcons.numeric(gear.itemId(), 0);
+            return new Good(gear.name(), gear.description(), price, pieces, true, icon, () -> GearModule.createItems(gear));
+        }
+        int[] spec = parseItem(raw.getString("item", ""));
+        if (spec == null) {
+            problems.add("неверный предмет \"" + raw.getString("item", "") + "\" (" + where + ")");
+            return null;
+        }
+        Item icon = ChestIcons.numeric(spec[0], spec[1]);
+        if (!ChestIcons.valid(icon)) {
+            problems.add("такого предмета нет в игре: " + spec[0] + ":" + spec[1] + " (" + where + ")");
+            return null;
+        }
+        int count = Math.max(1, raw.getInt("count", 1));
+        int price = raw.getInt("price", 0);
+        if (price <= 0) {
+            problems.add("цена должна быть больше нуля (" + where + ")");
+            return null;
+        }
+        int sell = plugin.getConfig().getInt("economy.sell-prices." + spec[0] + ".price", 0);
+        int floor = (int) Math.ceil(sell * (double) count * MIN_MARKUP);
+        if (floor > price) {
+            problems.add("цена \"" + clean(raw.getString("name", where)) + "\" поднята с " + price + " до " + floor
+                    + ", иначе её можно было бы купить дешевле, чем продать скупщику");
+            price = floor;
+        }
+        int meta = spec[1];
+        int id = spec[0];
+        return new Good(raw.getString("name", where), raw.getString("desc", ""), price, count, false, icon,
+                () -> List.of(Item.get(id, meta, count)));
+    }
+
+    private static int[] parseItem(String text) {
+        String[] parts = text.trim().split(":");
+        try {
+            if (parts.length == 1) {
+                return new int[]{Integer.parseInt(parts[0]), 0};
+            }
+            if (parts.length == 2) {
+                return new int[]{Integer.parseInt(parts[0]), Integer.parseInt(parts[1])};
+            }
+        } catch (NumberFormatException ignored) {
+            // invalid record, the caller reports it
+        }
+        return null;
+    }
+
+    private static Item iconOf(String text) {
+        int[] spec = parseItem(text);
+        Item icon = spec == null ? null : ChestIcons.numeric(spec[0], spec[1]);
+        return ChestIcons.valid(icon) ? icon : ChestIcons.paper();
+    }
+
+    // ------------------------------------------------------------------ pages
+
+    private void draw(Player player, ChestWindow window) {
+        View view = window.state instanceof View v ? v : new View();
+        window.state = view;
+        if (view.section == null) {
+            drawMain(player, window);
+        } else if (view.good == null) {
+            drawSection(player, window, view);
         } else {
-            nArray = PACK_OPTIONS;
+            drawGood(player, window, view);
         }
-        int[] packs = nArray;
-        ArrayList<String> labels = new ArrayList<String>();
-        for (int pack : packs) {
-            long total = (long)good.price() * (long)pack;
-            String what = good.single() ? "\u041a\u0443\u043f\u0438\u0442\u044c" : "\u041a\u0443\u043f\u0438\u0442\u044c \u00d7" + pack + " (" + (long)good.count() * (long)pack + " \u0448\u0442.)";
-            labels.add((balance >= total ? "\u00a7a" : "\u00a7c") + what + "\n\u00a78" + total + " " + this.currency() + (balance >= total ? "" : " \u00b7 \u043d\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442"));
-        }
-        labels.add("\u00a7e\u2190 \u041d\u0430\u0437\u0430\u0434 \u043a \u0440\u0430\u0437\u0434\u0435\u043b\u0443");
-        String body = LINE + good.name() + "\n\u00a77" + good.description() + "\n\u00a78\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\u00a7f\u0412 \u043d\u0430\u0431\u043e\u0440\u0435: \u00a7e" + ShopModule.sizeText(good) + "\n\u00a7f\u0426\u0435\u043d\u0430 \u043d\u0430\u0431\u043e\u0440\u0430: \u00a7e" + good.price() + " " + this.currency() + "\n\u00a7f\u0422\u0432\u043e\u0439 \u0431\u0430\u043b\u0430\u043d\u0441: \u00a7e" + balance + " " + this.currency();
-        NEXORASurvival.choose(player, "\u00a7l\u00a70\u0422\u041e\u0412\u0410\u0420", body, labels, index -> {
-            if (index < packs.length) {
-                this.buy(player, good, packs[index]);
-            }
-            this.openGoodOrSection(player, section, good, index < packs.length);
-        });
     }
 
-    private void openGoodOrSection(Player player, Section section, Good good, boolean stayOnGood) {
-        if (stayOnGood) {
-            this.openGood(player, section, good);
-        } else {
-            this.openSection(player, section);
+    private void drawMain(Player player, ChestWindow window) {
+        window.set(4, balanceItem(player), null);
+        for (int i = 0; i < sections.size() && i < SPOTS.length; i++) {
+            Section section = sections.get(i);
+            Item item = ChestIcons.make(section.icon(), section.title(),
+                    "§7" + section.hint(),
+                    "§8Товаров: §7" + section.goods().size(),
+                    "",
+                    "§e▶ Открыть раздел");
+            window.set(SPOTS[i], item, p -> go(p, section, null, 0));
         }
+        window.set(49, ChestIcons.make(ChestIcons.emeraldBlock(), "§l§aСкупщик",
+                "§7Продать добычу, фермерские",
+                "§7товары и трофеи за монеты",
+                "",
+                "§a▶ Открыть скупщика"), this::openSeller);
+        window.set(53, ChestIcons.make(ChestIcons.barrier(), "§cЗакрыть"), service::close);
     }
+
+    private void drawSection(Player player, ChestWindow window, View view) {
+        Section section = view.section;
+        List<Good> goods = section.goods();
+        int pages = Math.max(1, (goods.size() + PER_PAGE - 1) / PER_PAGE);
+        view.page = Math.max(0, Math.min(view.page, pages - 1));
+        long balance = plugin.economy().balance(player.getUniqueId());
+        int first = view.page * PER_PAGE;
+        for (int i = 0; i < PER_PAGE && first + i < goods.size(); i++) {
+            Good good = goods.get(first + i);
+            boolean afford = balance >= good.price();
+            Item item = ChestIcons.make(good.icon(), good.name(),
+                    "§7" + good.description(),
+                    "§7В пачке: §f" + sizeText(good),
+                    "§7Цена: " + (afford ? "§e" : "§c") + fmt(good.price()) + " §6" + currency(),
+                    "",
+                    "§e▶ Нажми, чтобы выбрать");
+            if (!good.single()) {
+                item.setCount(Math.max(1, Math.min(good.count(), item.getMaxStackSize())));
+            }
+            window.set(i, item, p -> go(p, section, good, 0));
+        }
+        window.set(45, ChestIcons.make(ChestIcons.arrow(), "§e← В магазин"), p -> go(p, null, null, 0));
+        if (view.page > 0) {
+            int target = view.page - 1;
+            window.set(47, ChestIcons.make(ChestIcons.paper(), "§7◀ Предыдущая страница",
+                    "§8Страница " + (view.page + 1) + " из " + pages), p -> go(p, section, null, target));
+        }
+        window.set(49, ChestIcons.make(section.icon(), section.title(), "§7" + section.hint()), null);
+        if (view.page < pages - 1) {
+            int target = view.page + 1;
+            window.set(51, ChestIcons.make(ChestIcons.paper(), "§7Следующая страница ▶",
+                    "§8Страница " + (view.page + 1) + " из " + pages), p -> go(p, section, null, target));
+        }
+        window.set(52, balanceItem(player), null);
+        window.set(53, ChestIcons.make(ChestIcons.barrier(), "§cЗакрыть"), service::close);
+    }
+
+    private void drawGood(Player player, ChestWindow window, View view) {
+        Section section = view.section;
+        Good good = view.good;
+        long balance = plugin.economy().balance(player.getUniqueId());
+        Item shown = ChestIcons.make(good.icon(), good.name(),
+                "§7" + good.description(),
+                "§7В пачке: §f" + sizeText(good),
+                "§7Цена пачки: §e" + fmt(good.price()) + " §6" + currency(),
+                "§7Твой баланс: §f" + fmt(balance) + " §6" + currency());
+        window.set(22, shown, null);
+        int[] packs = good.single() ? new int[]{1} : PACKS;
+        int[] spots = good.single() ? new int[]{31} : new int[]{29, 31, 33};
+        for (int i = 0; i < packs.length; i++) {
+            int pack = packs[i];
+            long total = (long) good.price() * pack;
+            boolean afford = balance >= total;
+            String what = good.single() ? "Купить" : "Купить ×" + pack;
+            Item button = ChestIcons.make(afford ? ChestIcons.greenPane() : ChestIcons.redPane(),
+                    (afford ? "§a§l" : "§c§l") + what,
+                    "§7Итого: " + (afford ? "§e" : "§c") + fmt(total) + " §6" + currency(),
+                    good.single() ? "§7Выдаётся: §f" + sizeText(good) : "§7Предметов: §f" + (long) good.count() * pack,
+                    afford ? "§7Останется: §f" + fmt(balance - total) : "§cНе хватает: " + fmt(total - balance),
+                    "",
+                    afford ? "§a▶ Нажми, чтобы купить" : "§8Не хватает монет");
+            window.set(spots[i], button, p -> buy(p, good, pack));
+        }
+        window.set(45, ChestIcons.make(ChestIcons.arrow(), "§e← К разделу", "§7" + clean(section.title())),
+                p -> go(p, section, null, 0));
+        window.set(4, balanceItem(player), null);
+        window.set(53, ChestIcons.make(ChestIcons.barrier(), "§cЗакрыть"), service::close);
+    }
+
+    private Item balanceItem(Player player) {
+        long balance = plugin.economy().balance(player.getUniqueId());
+        return ChestIcons.make(ChestIcons.gold(), "§6Твой баланс: §e" + fmt(balance) + " §6" + currency(),
+                "§7Монеты можно заработать,",
+                "§7продав добычу скупщику: §e/sell");
+    }
+
+    private void go(Player player, Section section, Good good, int page) {
+        ChestWindow window = service.window(player);
+        if (window == null || !(window.state instanceof View view)) {
+            return;
+        }
+        view.section = section;
+        view.good = good;
+        view.page = page;
+        service.redraw(player);
+    }
+
+    /** The seller is a window of its own: this one closes first and the command runs when the chests are restored. */
+    private void openSeller(Player player) {
+        service.close(player);
+        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+            if (player.isOnline()) {
+                plugin.getServer().dispatchCommand(player, "sell");
+            }
+        }, 8);
+    }
+
+    // ------------------------------------------------------------------ buying
 
     private void buy(Player player, Good good, int packs) {
-        long total = (long)good.price() * (long)packs;
-        long balance = this.balance(player);
+        long total = (long) good.price() * packs;
+        long balance = plugin.economy().balance(player.getUniqueId());
         if (balance < total) {
-            player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043c\u043e\u043d\u0435\u0442. \u041d\u0443\u0436\u043d\u043e \u00a7e" + total + "\u00a7c, \u0443 \u0442\u0435\u0431\u044f \u00a7e" + balance + "\u00a7c.");
+            player.sendMessage(PREFIX + "§cНе хватает монет. Нужно §e" + fmt(total) + "§c, у тебя §e" + fmt(balance) + "§c.");
+            service.redraw(player);
             return;
         }
-        ArrayList<Item> stacks = new ArrayList<Item>();
-        for (int i = 0; i < packs; ++i) {
+        List<Item> stacks = new ArrayList<>();
+        for (int i = 0; i < packs; i++) {
             for (Item item : good.factory().get()) {
-                stacks.addAll(ShopModule.split(item));
+                stacks.addAll(split(item));
             }
         }
-        if (!ShopModule.fits(player, stacks)) {
-            player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043c\u0435\u0441\u0442\u0430 \u0432 \u0438\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u0435. \u041c\u043e\u043d\u0435\u0442\u044b \u043d\u0435 \u0441\u043f\u0438\u0441\u0430\u043d\u044b.");
+        if (!fits(player, stacks)) {
+            player.sendMessage(PREFIX + "§cНе хватает места в инвентаре. Освободи слоты и попробуй снова.");
             return;
         }
-        if (!this.plugin.economy().withdraw(player.getUniqueId(), total)) {
-            player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041f\u043e\u043a\u0443\u043f\u043a\u0430 \u043d\u0435 \u043f\u0440\u043e\u0448\u043b\u0430: \u0431\u0430\u043b\u0430\u043d\u0441 \u0438\u0437\u043c\u0435\u043d\u0438\u043b\u0441\u044f. \u041c\u043e\u043d\u0435\u0442\u044b \u043d\u0435 \u0441\u043f\u0438\u0441\u0430\u043d\u044b.");
+        if (!plugin.economy().withdraw(player.getUniqueId(), total)) {
+            player.sendMessage(PREFIX + "§cПокупка не прошла: баланс изменился. Попробуй ещё раз.");
+            service.redraw(player);
             return;
         }
         for (Item stack : stacks) {
-            player.getInventory().addItem(new Item[]{stack});
+            player.getInventory().addItem(stack);
         }
-        player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u041a\u0443\u043f\u043b\u0435\u043d\u043e: " + good.name() + (String)(good.single() ? "" : " \u00a77\u00d7" + (long)good.count() * (long)packs) + " \u00a78\u0437\u0430 \u00a7e" + total + " " + this.currency() + "\u00a7a.");
-        if (good.single() && good.count() > 1) {
-            player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a77\u041f\u043e\u043b\u043d\u044b\u0439 \u043a\u043e\u043c\u043f\u043b\u0435\u043a\u0442 \u0432\u044b\u0434\u0430\u043d. \u0411\u043e\u043d\u0443\u0441 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u043f\u0440\u0438 \u043d\u043e\u0448\u0435\u043d\u0438\u0438 \u0432\u0441\u0435\u0445 4 \u0447\u0430\u0441\u0442\u0435\u0439.");
-        }
+        player.sendMessage(PREFIX + "§aКуплено: " + good.name()
+                + (good.single() ? "" : " §7×" + (long) good.count() * packs) + " §8за §e" + fmt(total) + " §6" + currency());
+        service.redraw(player);
     }
 
     private static List<Item> split(Item item) {
-        Item part;
-        ArrayList<Item> result = new ArrayList<Item>();
+        List<Item> result = new ArrayList<>();
         int max = Math.max(1, item.getMaxStackSize());
-        for (int left = item.getCount(); left > 0; left -= part.getCount()) {
-            part = item.clone();
+        for (int left = item.getCount(); left > 0; ) {
+            Item part = item.clone();
             part.setCount(Math.min(max, left));
             result.add(part);
+            left -= part.getCount();
         }
         return result;
     }
 
+    /** Whether the stacks fit into the inventory, checked on a copy so nothing is given out halfway. */
     private static boolean fits(Player player, List<Item> stacks) {
         int size = player.getInventory().getSize();
         Item[] slots = new Item[size];
-        for (int i = 0; i < size; ++i) {
+        for (int i = 0; i < size; i++) {
             Item current = player.getInventory().getItem(i);
-            slots[i] = current == null ? Item.get((int)0, (Integer)0, (int)0) : current.clone();
+            slots[i] = current == null ? Item.get(0, 0, 0) : current.clone();
         }
         for (Item stack : stacks) {
-            int i;
             int left = stack.getCount();
             int max = Math.max(1, stack.getMaxStackSize());
-            for (i = 0; i < size && left > 0; ++i) {
+            for (int i = 0; i < size && left > 0; i++) {
                 Item slot = slots[i];
-                if (slot.isNull() || !slot.equals(stack, true, true) || slot.getCount() >= max) continue;
+                if (slot.isNull() || !slot.equals(stack, true, true) || slot.getCount() >= max) {
+                    continue;
+                }
                 int moved = Math.min(max - slot.getCount(), left);
                 slot.setCount(slot.getCount() + moved);
                 left -= moved;
             }
-            for (i = 0; i < size && left > 0; ++i) {
-                if (!slots[i].isNull()) continue;
+            for (int i = 0; i < size && left > 0; i++) {
+                if (!slots[i].isNull()) {
+                    continue;
+                }
                 Item placed = stack.clone();
                 placed.setCount(Math.min(max, left));
                 slots[i] = placed;
                 left -= placed.getCount();
             }
-            if (left <= 0) continue;
-            return false;
+            if (left > 0) {
+                return false;
+            }
         }
         return true;
     }
 
-    private long balance(Player player) {
-        return this.plugin.economy().balance(player.getUniqueId());
-    }
+    // ------------------------------------------------------------------ text
 
     private String currency() {
-        return this.plugin.getConfig().getString("economy.currency", "\u043c\u043e\u043d\u0435\u0442");
+        return plugin.getConfig().getString("economy.currency", "монет");
     }
 
     private static String sizeText(Good good) {
         if (good.single()) {
-            return good.count() > 1 ? "\u043a\u043e\u043c\u043f\u043b\u0435\u043a\u0442 \u0438\u0437 " + good.count() + " \u0447\u0430\u0441\u0442\u0435\u0439" : "1 \u0448\u0442.";
+            return good.count() > 1 ? "комплект из " + good.count() + " частей" : "1 шт.";
         }
-        return good.count() + " \u0448\u0442.";
+        return good.count() + " шт.";
     }
 
-    private record Section(String title, String hint, List<Good> goods) {
+    private static String clean(String text) {
+        return text.replaceAll("§.", "");
     }
 
-    private record Good(String name, String description, int price, int count, boolean single, Supplier<List<Item>> factory) {
+    /** 1234567 -> "1 234 567". */
+    private static String fmt(long value) {
+        String digits = Long.toString(Math.abs(value));
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < digits.length(); i++) {
+            if (i > 0 && (digits.length() - i) % 3 == 0) {
+                out.append(' ');
+            }
+            out.append(digits.charAt(i));
+        }
+        return (value < 0 ? "-" : "") + out;
     }
 }
-

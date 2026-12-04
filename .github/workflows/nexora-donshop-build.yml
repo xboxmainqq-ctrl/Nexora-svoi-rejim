@@ -1,0 +1,26 @@
+name: Build NEXORA_DonShop
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_DonShop/**"
+      - ".github/workflows/nexora-donshop-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build plugin
+        run: mvn -B -f plugins/NEXORA_DonShop/pom.xml clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_DonShop
+          path: plugins/NEXORA_DonShop/target/NEXORA_DonShop.jar
+          if-no-files-found: error
