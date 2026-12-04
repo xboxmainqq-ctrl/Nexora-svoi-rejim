@@ -58,6 +58,8 @@ final class ChestService implements Listener {
         int token;
         /** How many windows were opened; the fake chests move up and down a little between openings. */
         int opens;
+        /** Spots used lately (see choosePosition). */
+        final java.util.ArrayDeque<Long> recent = new java.util.ArrayDeque<>();
         /** When the current window was opened (ms); a close packet right after that belongs to the chat, not to the window. */
         long openedAt;
         long lastClick;
@@ -166,7 +168,7 @@ final class ChestService implements Listener {
                 id = player.addWindow(window);
             }
             if (debug) {
-                plugin.getLogger().info("[debug] окно для " + player.getName() + ": id=" + id);
+                plugin.getLogger().info("[debug] окно для " + player.getName() + ": id=" + id + " сундуки " + session.x + " " + session.y + " " + session.z);
             }
             if (id == -1) {
                 session.current = null;
@@ -273,6 +275,9 @@ final class ChestService implements Listener {
             session.current = null;
         }
         session.token++; // cancels a window that was about to open
+        if (debug) {
+            plugin.getLogger().info("[debug] окно закрыто у " + player.getName() + " (id " + player.getWindowId(window) + ")");
+        }
         restoreLater(player, session);
         plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> removeWindowItems(player), 2);
     }
@@ -327,22 +332,44 @@ final class ChestService implements Listener {
         int pz = player.getPosition().getFloorZ();
         int min = level.getDimensionData().getMinHeight();
         int max = level.getDimensionData().getMaxHeight();
-        int chosen = Math.max(min, Math.min(max - 1, py + 2));
-        int start = Math.floorMod(session.opens++, 3);
-        for (int k = 0; k < 3; k++) {
-            int y = py + 2 + (start + k) % 3;
-            if (y < min || y >= max) {
+        // The client seems to refuse to open a window on a spot it used a moment ago, so every window gets a
+        // spot of its own near the player (2 to 4 blocks up, up to 2 blocks aside) that was not used lately.
+        java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
+        int bestX = px;
+        int bestY = Math.max(min, Math.min(max - 1, py + 2));
+        int bestZ = pz;
+        boolean found = false;
+        for (int attempt = 0; attempt < 40 && !found; attempt++) {
+            int x = px + random.nextInt(-2, 3);
+            int y = py + random.nextInt(2, 5);
+            int z = pz + random.nextInt(-2, 3);
+            if (y < min || y >= max || session.recent.contains(spotKey(x, y, z))) {
                 continue;
             }
-            if (isAir(level, px, y, pz) && isAir(level, px + 1, y, pz)) {
-                chosen = y;
-                break;
+            if (isAir(level, x, y, z) && isAir(level, x + 1, y, z)) {
+                bestX = x;
+                bestY = y;
+                bestZ = z;
+                found = true;
+            } else if (attempt >= 30) {
+                bestX = x;
+                bestY = y;
+                bestZ = z;
+                found = true;
             }
         }
+        session.recent.addLast(spotKey(bestX, bestY, bestZ));
+        while (session.recent.size() > 12) {
+            session.recent.removeFirst();
+        }
         session.level = level;
-        session.x = px;
-        session.y = chosen;
-        session.z = pz;
+        session.x = bestX;
+        session.y = bestY;
+        session.z = bestZ;
+    }
+
+    private static long spotKey(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFFL) << 38 | ((long) z & 0x3FFFFFFL) << 12 | ((long) y & 0xFFFL);
     }
 
     private boolean isAir(Level level, int x, int y, int z) {
@@ -439,9 +466,19 @@ final class ChestService implements Listener {
         }
         long now = System.currentTimeMillis();
         session.serverClosed.values().removeIf(until -> until < now);
-        Integer key = session.serverClosed.containsKey(packet.windowId) ? Integer.valueOf(packet.windowId)
-                : packet.windowId == -1 && !session.serverClosed.isEmpty()
-                ? session.serverClosed.keySet().iterator().next() : null;
+        // An exact window id is the confirmation of our close. The id -1 is taken for one only in the first
+        // second and a half, so that a later close of a real window is never eaten by mistake.
+        Integer key = null;
+        if (session.serverClosed.containsKey(packet.windowId)) {
+            key = packet.windowId;
+        } else if (packet.windowId == -1) {
+            for (Map.Entry<Integer, Long> entry : session.serverClosed.entrySet()) {
+                if (entry.getValue() - now > 8_500L) {
+                    key = entry.getKey();
+                    break;
+                }
+            }
+        }
         if (key != null) {
             session.serverClosed.remove(key);
             event.setCancelled();

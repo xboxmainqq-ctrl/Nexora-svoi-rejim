@@ -62,7 +62,7 @@ final class ShopModule {
         Config settings = plugin.getConfig();
         this.service = new ChestService(plugin, settings.getString("shop.title", "§l§6МАГАЗИН"),
                 settings.getInt("shop.open-delay-ticks", 12), settings.getBoolean("shop.swap-halves", false),
-                settings.getBoolean("shop.debug", false), this::draw);
+                settings.getBoolean("shop.debug", true), this::draw);
         this.service.register();
     }
 
