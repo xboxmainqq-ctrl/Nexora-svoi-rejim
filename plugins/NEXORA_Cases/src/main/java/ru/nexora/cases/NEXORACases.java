@@ -452,6 +452,40 @@ public final class NEXORACases extends PluginBase {
         }, 3, false);
     }
 
+    /** Custom particle orbit around the physical case chest. */
+    private void spawnCaseParticles(Player player, String caseId, int frame) {
+        Vector3 center = openingCenters.get(player.getUniqueId());
+        if (center == null) return;
+        String[] classes = switch (caseId) {
+            case "keys" -> new String[]{"cn.nukkit.level.particle.FlameParticle", "cn.nukkit.level.particle.CriticalParticle"};
+            case "nexcoins" -> new String[]{"cn.nukkit.level.particle.EnchantmentTableParticle", "cn.nukkit.level.particle.HappyVillagerParticle"};
+            case "kits" -> new String[]{"cn.nukkit.level.particle.SmokeParticle", "cn.nukkit.level.particle.FlameParticle"};
+            case "auras" -> new String[]{"cn.nukkit.level.particle.PortalParticle", "cn.nukkit.level.particle.EnchantmentTableParticle"};
+            default -> new String[]{"cn.nukkit.level.particle.HeartParticle", "cn.nukkit.level.particle.HappyVillagerParticle"};
+        };
+        double rotation = frame * 0.32;
+        for (int i = 0; i < 10; i++) {
+            double angle = rotation + Math.PI * 2.0 * i / 10.0;
+            double radius = 0.85 + 0.12 * Math.sin(frame * 0.45 + i);
+            Vector3 position = new Vector3(center.x + Math.cos(angle) * radius,
+                center.y + 0.25 + 0.45 * Math.sin(frame * 0.28 + i * 0.7),
+                center.z + Math.sin(angle) * radius);
+            try {
+                Class<?> type = Class.forName(classes[(i + frame / 3) % classes.length]);
+                Object particle = type.getConstructor(Vector3.class).newInstance(position);
+                for (java.lang.reflect.Method method : player.getLevel().getClass().getMethods()) {
+                    if (method.getName().equals("addParticle") && method.getParameterCount() == 1
+                            && method.getParameterTypes()[0].isInstance(particle)) {
+                        method.invoke(player.getLevel(), particle);
+                        break;
+                    }
+                }
+            } catch (ReflectiveOperationException ignored) {
+                // Optional particle classes must never block reward delivery.
+            }
+        }
+    }
+
     private Map chooseReward(List<Map> rewards) {
         long total = 0;
         for (Map reward : rewards) total += Math.max(0, number(reward.get("weight"), 1));
