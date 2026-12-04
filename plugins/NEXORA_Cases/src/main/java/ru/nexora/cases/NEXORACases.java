@@ -199,6 +199,13 @@ public final class NEXORACases extends PluginBase {
             reward.put("rank", rankIds[i]);
             donateRewards.add(reward);
         }
+        List<Map> existingKeys = getConfig().getMapList("cases.keys.rewards");
+        boolean keysHaveDonate = existingKeys.stream().anyMatch(reward -> "donate_rank".equalsIgnoreCase(String.valueOf(reward.get("type"))));
+        if (!keysHaveDonate) {
+            getConfig().set("cases.keys.rewards", new ArrayList<>(donateRewards));
+            changed = true;
+        }
+
         List<Map> existingDonate = getConfig().getMapList("cases.donate.rewards");
         boolean migrateDonate = existingDonate.isEmpty();
         if (!migrateDonate) {
