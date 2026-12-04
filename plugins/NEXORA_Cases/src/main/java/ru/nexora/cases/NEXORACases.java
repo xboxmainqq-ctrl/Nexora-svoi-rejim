@@ -331,36 +331,49 @@ public final class NEXORACases extends PluginBase {
         keys.set(keyPath, amount - 1);
         keys.save();
         String rewardName = String.valueOf(reward.getOrDefault("name", "Сюрприз"));
-        String rarity = String.valueOf(reward.getOrDefault("rarity", "ОБЫЧНАЯ"));
-        player.sendMessage("§8[§dNEXORA§8] §7Рулетка запускается...");
+        player.sendMessage("§8[§dNEXORA§8] §7Запускаем твою рулетку...");
         final int[] frame = {0};
-        final String[] reel = {"§7Камень", "§aНабор", "§bРедкая награда", "§dЭпическая награда", "§6Легендарная награда"};
+        final int totalFrames = 28;
+        final String[][] reels = {
+            {"§b✦", "§3✧", "§f✦", "§b✧", "§3✦"},
+            {"§6◆", "§e◇", "§f◆", "§6◇", "§e◆"},
+            {"§a▰▱▱▱▱", "§a▰▰▱▱▱", "§a▰▰▰▱▱", "§a▰▰▰▰▱", "§a▰▰▰▰▰"},
+            {"§d✧", "§5✦", "§d✦", "§f✧", "§5✧"},
+            {"§6✦ §eДОНАТ §6✦", "§e✧ ПРИВИЛЕГИЯ ✧", "§6◆ NEXORA ◆", "§e✦ ТВОЙ РАНГ ✦"}
+        };
+        final String[] reel = reels[Math.min(4, Math.max(0, Arrays.asList(CASES).indexOf(caseId)))];
         getServer().getScheduler().scheduleRepeatingTask(new Task() {
             @Override
             public void onRun(int currentTick) {
                 int current = frame[0]++;
                 if (player.isOnline()) {
+                    int delay = current < 12 ? 0 : current < 20 ? 1 : 2;
                     String shown = reel[(current + random.nextInt(reel.length)) % reel.length];
-                    player.sendTitle("§l§dNEXORA", "§f" + shown, 0, 5, 0);
+                    String title = switch (caseId) {
+                        case "keys" -> "§l§b✦ §3KEY DROP §b✦";
+                        case "nexcoins" -> "§l§6◆ NEXCOINS ◆";
+                        case "kits" -> "§l§a▰ KIT ROULETTE ▰";
+                        case "auras" -> "§l§d✧ AURA SPIN ✧";
+                        default -> "§l§6✦ DONATE DROP ✦";
+                    };
+                    String pulse = current % 2 == 0 ? "§f" : "§7";
+                    player.sendTitle(title, pulse + shown, 0, 3 + delay, 0);
+                    if (current == 0 || current == 10 || current == 19 || current == 25) {
+                        String status = current == 0 ? "Запуск..." : current == 10 ? "Прокрутка..." : current == 19 ? "Замедление..." : "Почти готово...";
+                        player.sendMessage("§8» §d" + status);
+                    }
                 }
-                if (current >= 18) {
+                if (current >= totalFrames) {
                     cancel();
                     try {
-                        // Do not discard a paid reward if the player disconnects during the roulette.
                         grantReward(player, caseId, reward);
-                        saveHistory(player, caseId, rewardName, rarity);
+                        saveHistory(player, caseId, rewardName, "");
                         if (player.isOnline()) {
-                            player.sendTitle("§l§6" + rarity, "§f" + rewardName, 5, 45, 10);
-                            player.sendMessage("§8[§dNEXORA§8] §aВыпало: " + rarity + " §f" + rewardName);
-                        }
-                        if (getConfig().getBoolean("broadcast-rare.enabled", true)
-                            && isRare(rarity) && getConfig().getBoolean("broadcast-rare." + caseId, true)) {
-                            getServer().broadcastMessage("§8[§dNEXORA§8] §f" + player.getName()
-                                + " §7выбил(а) " + rarity + " §f" + rewardName + " §7из кейса " + TITLES.get(caseId));
+                            player.sendTitle("§l§d✦ NEXORA ✦", "§f" + rewardName, 5, 55, 10);
+                            player.sendMessage("§8[§dNEXORA§8] §aТвоя награда: §f" + rewardName);
                         }
                     } catch (RuntimeException error) {
-                        getLogger().warning("Ошибка выдачи награды " + rewardName + " игроку "
-                            + player.getName() + ": " + error.getMessage());
+                        getLogger().warning("Ошибка выдачи награды " + rewardName + " игроку " + player.getName() + ": " + error.getMessage());
                     } finally {
                         opening.remove(uuid);
                     }
@@ -402,6 +415,26 @@ public final class NEXORACases extends PluginBase {
             player.sendMessage("§aПолучено ключей кейса " + targetCase + ": +" + amount);
             return;
         }
+        if (type.equals("donate_rank")) {
+            String rank = String.valueOf(reward.getOrDefault("rank", ""));
+            Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if (donate != null && donate.isEnabled()) {
+                try {
+                    Method method = donate.getClass().getMethod("grantRankIfHigher", UUID.class, String.class);
+                    Object result = method.invoke(donate, player.getUniqueId(), rank);
+                    if (Boolean.TRUE.equals(result)) {
+                        player.sendMessage("§6✦ Поздравляем! Тебе повышена привилегия: §f" + reward.getOrDefault("name", rank));
+                    } else {
+                        player.sendMessage("§eЭта привилегия не выше твоей текущей. Ранг сохранён без изменений.");
+                    }
+                    return;
+                } catch (ReflectiveOperationException | RuntimeException error) {
+                    getLogger().warning("Не удалось проверить донат-ранг: " + error.getMessage());
+                }
+            }
+            player.sendMessage("§cNEXORA_Donate недоступен. Награда не применена; сообщи администрации.");
+            return;
+        }
         if (type.equals("aura")) {
             int tier = Math.max(0, Math.min(9, number(reward.get("tier"), 0)));
             Plugin cosmetics = getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
@@ -435,7 +468,7 @@ public final class NEXORACases extends PluginBase {
     private void saveHistory(Player player, String caseId, String name, String rarity) {
         String path = "players." + player.getUniqueId();
         List<String> entries = history.getStringList(path);
-        entries.add(0, new Date().toString() + " | " + caseId + " | " + rarity + " | " + name);
+        entries.add(0, new Date().toString() + " | " + caseId + " | " + name);
         while (entries.size() > 30) entries.remove(entries.size() - 1);
         history.set(path, entries);
         history.save();
