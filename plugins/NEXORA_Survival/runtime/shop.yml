@@ -3,7 +3,7 @@
 # Раздел: title, hint, icon (id или id:мета для иконки на главной странице), goods.
 # Товар-предмет: name, desc, item ("id" или "id:мета"), count (штук в пачке), price (за пачку),
 #   single: true - одна кнопка покупки вместо пачек x1/x5/x10 (для дорогих предметов).
-# Товар-экипировка: gear: "id" (оружие, броня, инструменты, донат-экипировка из NEXORA_Survival);
+# Товар-экипировка: gear: "id" (оружие и инструменты из NEXORA_Survival);
 #   цена берётся у самой экипировки, price здесь её переопределяет.
 #
 # Магазин не продаёт предмет дешевле, чем 1,5 цены его скупки (economy.sell-prices в config.yml),
@@ -11,7 +11,7 @@
 # и напишет об этом в консоль. Максимум 9 разделов на главную страницу.
 # При обновлении плагина старый shop.yml сохраняется как shop-old.yml и заменяется (shop-version).
 
-shop-version: 1
+shop-version: 2
 
 sections:
   food:
@@ -147,26 +147,12 @@ sections:
     hint: "Мечи, топоры, луки и особое оружие"
     icon: "276"
     goods:
-      rust_blade: {gear: "rust_blade"}
-      stone_cleaver: {gear: "stone_cleaver"}
-      iron_fang: {gear: "iron_fang"}
       gold_dagger: {gear: "gold_dagger"}
       hunter_bow: {gear: "hunter_bow"}
       diamond_edge: {gear: "diamond_edge"}
       war_axe: {gear: "war_axe"}
       arcane_staff: {gear: "arcane_staff"}
       arrows: {name: "§fСтрелы", desc: "Для лука", item: "262", count: 32, price: 105}
-
-  armor:
-    title: "§bБроня"
-    hint: "Комплекты защиты из 4 частей"
-    icon: "310"
-    goods:
-      scout: {gear: "scout"}
-      guard: {gear: "guard"}
-      knight: {gear: "knight"}
-      raider: {gear: "raider"}
-      dragon: {gear: "dragon"}
 
   misc:
     title: "§6Разное"
@@ -193,15 +179,3 @@ sections:
       anvil: {name: "§7Наковальня", desc: "Для ремонта и переименования", item: "145", count: 1, price: 1500}
       ender_chest: {name: "§5Сундук Края", desc: "Личное хранилище везде", item: "130", count: 1, price: 3000}
       enchanting_table: {name: "§dСтол зачарований", desc: "Зачаровывать вещи", item: "116", count: 1, price: 5000}
-
-  donate:
-    title: "§d§lДОНАТ"
-    hint: "Особые предметы по 1 000 000 монет"
-    icon: "399"
-    goods:
-      donate_abyss: {gear: "donate_abyss"}
-      donate_thunder: {gear: "donate_thunder"}
-      donate_titan: {gear: "donate_titan"}
-      eternal: {gear: "eternal"}
-      elytra: {name: "§b§lЭлитры", desc: "Полёт без ограничений", item: "444", count: 1, price: 1000000, single: true}
-      totem: {name: "§6§lТотем бессмертия", desc: "Спасает от смерти один раз", item: "450", count: 1, price: 1000000, single: true}

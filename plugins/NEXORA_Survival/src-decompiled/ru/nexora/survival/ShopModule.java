@@ -22,13 +22,20 @@ import java.util.function.Supplier;
  */
 final class ShopModule {
     /** Version of the catalog that ships in the jar; an older shop.yml is replaced (the old one is kept). */
-    private static final int CATALOG_VERSION = 1;
+    private static final int CATALOG_VERSION = 2;
     /** The shop never sells for less than this multiple of the price the seller pays for the same item. */
     private static final double MIN_MARKUP = 1.5;
     private static final int[] PACKS = {1, 5, 10};
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     /** Where the sections stand on the main page: three rows of three. */
     private static final int[] SPOTS = {11, 13, 15, 20, 22, 24, 29, 31, 33};
+    /** Layouts for fewer sections, so the main page stays tidy: 7 sections go 4 + 3, 8 go 4 + 4. */
+    private static final int[] SPOTS_7 = {10, 12, 14, 16, 20, 22, 24};
+    private static final int[] SPOTS_8 = {10, 12, 14, 16, 28, 30, 32, 34};
+
+    private static int[] spotsFor(int count) {
+        return count == 7 ? SPOTS_7 : count == 8 ? SPOTS_8 : SPOTS;
+    }
     private static final int PER_PAGE = 45;
 
     private final NEXORASurvival plugin;
@@ -198,14 +205,15 @@ final class ShopModule {
 
     private void drawMain(Player player, ChestWindow window) {
         window.set(4, balanceItem(player), null);
-        for (int i = 0; i < sections.size() && i < SPOTS.length; i++) {
+        int[] spots = spotsFor(sections.size());
+        for (int i = 0; i < sections.size() && i < spots.length; i++) {
             Section section = sections.get(i);
             Item item = ChestIcons.make(section.icon(), section.title(),
                     "§7" + section.hint(),
                     "§8Товаров: §7" + section.goods().size(),
                     "",
                     "§e▶ Открыть раздел");
-            window.set(SPOTS[i], item, p -> go(p, section, null, 0));
+            window.set(spots[i], item, p -> go(p, section, null, 0));
         }
         window.set(49, ChestIcons.make(ChestIcons.emeraldBlock(), "§l§aСкупщик",
                 "§7Продать добычу, фермерские",
