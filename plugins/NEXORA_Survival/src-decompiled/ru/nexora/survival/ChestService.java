@@ -56,6 +56,10 @@ final class ChestService implements Listener {
         ChestWindow current;
         /** Grows with every open/close; a delayed task runs only if the value did not change. */
         int token;
+        /** How many windows were opened; the fake chests move up and down a little between openings. */
+        int opens;
+        /** When the current window was opened (ms); a close packet right after that belongs to the chat, not to the window. */
+        long openedAt;
         long lastClick;
         /**
          * Window ids the server has just closed itself (window id -> time until which the client's
@@ -118,11 +122,25 @@ final class ChestService implements Listener {
             return;
         }
         Session session = sessions.computeIfAbsent(player.getUniqueId(), id -> new Session());
-        if (session.current != null) {
-            // The window may be open on the server only (the client lost it): close it and open a fresh one.
-            ChestWindow old = session.current;
-            session.current = null;
-            closeServerWindow(player, old);
+        // A window of ours may still be open on the server although the client has closed it (Nukkit-MOT keeps
+        // a window when the client closes it with id -1): close whatever is left before a fresh one opens.
+        ChestWindow stale = session.current;
+        session.current = null;
+        if (stale == null) {
+            stale = player.getTopWindow().filter(w -> w instanceof ChestWindow).map(w -> (ChestWindow) w).orElse(null);
+        }
+        if (stale != null) {
+            if (debug) {
+                plugin.getLogger().info("[debug] у " + player.getName() + " осталось старое окно, закрываю его");
+            }
+            closeServerWindow(player, stale);
+        }
+        clearInventoryFlag(player);
+        if (session.placed) {
+            // fake chests of the previous window: put the real blocks back, the new window picks a fresh spot
+            session.placed = false;
+            restore(player, session, session.x);
+            restore(player, session, session.x + 1);
         }
         int token = ++session.token; // after the close above, which bumps the token itself
         try {
@@ -141,12 +159,42 @@ final class ChestService implements Listener {
                 return;
             }
             session.current = window;
-            if (player.addWindow(window) == -1) {
+            session.openedAt = System.currentTimeMillis();
+            int id = player.addWindow(window);
+            if (id == -1 && clearInventoryFlag(player)) {
+                session.current = window;
+                id = player.addWindow(window);
+            }
+            if (debug) {
+                plugin.getLogger().info("[debug] окно для " + player.getName() + ": id=" + id);
+            }
+            if (id == -1) {
                 session.current = null;
                 restoreLater(player, session);
+                plugin.getLogger().warning("Окно для " + player.getName() + " не открылось (addWindow вернул -1, "
+                        + "возможно другой плагин отменил InventoryOpenEvent)");
                 player.sendMessage("§6✦ NEXORA §8» §cНе удалось открыть окно. Попробуй ещё раз.");
             }
         }, openDelay);
+    }
+
+    /**
+     * Player.inventoryOpen (the player's own inventory is on screen) makes addWindow() refuse every other window.
+     * If a close packet got lost the flag stays set for good, so it is cleared here. True when it was set.
+     */
+    private boolean clearInventoryFlag(Player player) {
+        try {
+            java.lang.reflect.Field field = Player.class.getDeclaredField("inventoryOpen");
+            field.setAccessible(true);
+            if (field.getBoolean(player)) {
+                field.setBoolean(player, false);
+                plugin.getLogger().warning("У " + player.getName() + " застрял флаг открытого инвентаря, он сброшен");
+                return true;
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // the field is not there in this build: nothing to clear
+        }
+        return false;
     }
 
     /** Draws the page the window is on and sends it to the client. */
@@ -280,8 +328,9 @@ final class ChestService implements Listener {
         int min = level.getDimensionData().getMinHeight();
         int max = level.getDimensionData().getMaxHeight();
         int chosen = Math.max(min, Math.min(max - 1, py + 2));
-        for (int dy = 2; dy <= 4; dy++) {
-            int y = py + dy;
+        int start = Math.floorMod(session.opens++, 3);
+        for (int k = 0; k < 3; k++) {
+            int y = py + 2 + (start + k) % 3;
             if (y < min || y >= max) {
                 continue;
             }
@@ -338,6 +387,9 @@ final class ChestService implements Listener {
     public void onPacketReceive(DataPacketReceiveEvent event) {
         if (event.getPacket() instanceof ContainerClosePacket closed) {
             swallowCloseConfirmation(event, closed);
+            if (!event.isCancelled()) {
+                closeGhost(event.getPlayer(), closed);
+            }
             return;
         }
         if (!(event.getPacket() instanceof InventoryTransactionPacket packet)
@@ -394,6 +446,28 @@ final class ChestService implements Listener {
             session.serverClosed.remove(key);
             event.setCancelled();
         }
+    }
+
+    /**
+     * The client closes a container with window id -1 now and then; Nukkit-MOT answers that but keeps the window
+     * open on the server, so the next /command would find a "ghost" window. The ghost is closed here.
+     */
+    private void closeGhost(Player player, ContainerClosePacket packet) {
+        Session session = sessions.get(player.getUniqueId());
+        if (session == null || session.current == null || packet.windowId != -1
+                || System.currentTimeMillis() - session.openedAt < 1500L) {
+            return;
+        }
+        ChestWindow window = session.current;
+        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+            if (session.current == window && player.isOnline()) {
+                if (debug) {
+                    plugin.getLogger().info("[debug] клиент закрыл окно " + player.getName() + " с id -1, закрываю на сервере");
+                }
+                session.current = null;
+                closeServerWindow(player, window);
+            }
+        }, 2);
     }
 
     @EventHandler
