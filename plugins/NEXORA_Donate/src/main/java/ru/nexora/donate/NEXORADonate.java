@@ -520,6 +520,25 @@ public final class NEXORADonate extends PluginBase implements Listener {
         refreshOnlinePlayer(uuid);
     }
 
+    /** Grant a donation rank only when it is strictly higher than the player's current rank. */
+    public boolean grantRankIfHigher(UUID uuid, String requestedRank) {
+        if (uuid == null || requestedRank == null) return false;
+        String[] order = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String target = requestedRank.toLowerCase(Locale.ROOT);
+        int targetLevel = -1;
+        int currentLevel = -1;
+        for (int i = 0; i < order.length; i++) {
+            if (order[i].equals(target)) targetLevel = i;
+        }
+        String current = getRankId(uuid);
+        for (int i = 0; i < order.length; i++) {
+            if (order[i].equals(current)) currentLevel = i;
+        }
+        if (targetLevel < 0 || targetLevel <= currentLevel) return false;
+        setRank(uuid, target);
+        return true;
+    }
+
     public void removeRank(UUID uuid) {
         ranks.remove("players." + uuid);
         ranks.save();
