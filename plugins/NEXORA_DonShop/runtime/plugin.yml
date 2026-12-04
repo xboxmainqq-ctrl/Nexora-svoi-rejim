@@ -1,11 +1,11 @@
 name: NEXORA_DonShop
 main: ru.nexora.donshop.NexoraDonShop
-version: "1.0.0"
+version: "1.1.0"
 api: ["1.0.0"]
 author: NEXORA
-description: "Донат-магазин NEXORA: меню-сундук на 54 слота (пока пустой)"
+description: "NEXORA DonShop: сферы и талисманы с текстурами ресурспака"
 commands:
   donshop:
-    description: Открыть донат-магазин
-    usage: "/donshop"
+    description: Открыть магазин; админ-команды выдачи артефактов
+    usage: "/donshop [list|give <игрок> <id>]"
     aliases: ["donatshop"]
