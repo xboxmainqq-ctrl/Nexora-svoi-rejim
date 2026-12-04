@@ -9,6 +9,7 @@ import cn.nukkit.form.window.FormWindow;
 import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.scheduler.Task;
 import cn.nukkit.utils.Config;
 
 import java.io.File;
@@ -169,27 +170,30 @@ public final class NEXORACases extends PluginBase {
         player.sendMessage("§8[§dNEXORA§8] §7Рулетка запускается...");
         final int[] frame = {0};
         final String[] reel = {"§7Камень", "§aНабор", "§bРедкая награда", "§dЭпическая награда", "§6Легендарная награда"};
-        getServer().getScheduler().scheduleRepeatingTask(this, task -> {
-            if (!player.isOnline()) {
-                task.cancel();
-                opening.remove(uuid);
-                return;
-            }
-            int current = frame[0]++;
-            String shown = reel[(current + random.nextInt(reel.length)) % reel.length];
-            player.sendTitle("§l§dNEXORA", "§f" + shown, 0, 5, 0);
-            if (current >= 18) {
-                task.cancel();
-                grantReward(player, caseId, reward);
-                player.sendTitle("§l§6" + rarity, "§f" + rewardName, 5, 45, 10);
-                player.sendMessage("§8[§dNEXORA§8] §aВыпало: " + rarity + " §f" + rewardName);
-                saveHistory(player, caseId, rewardName, rarity);
-                if (getConfig().getBoolean("broadcast-rare.enabled", true)
-                    && isRare(rarity) && getConfig().getBoolean("broadcast-rare." + caseId, true)) {
-                    getServer().broadcastMessage("§8[§dNEXORA§8] §f" + player.getName()
-                        + " §7выбил(а) " + rarity + " §f" + rewardName + " §7из кейса " + TITLES.get(caseId));
+        getServer().getScheduler().scheduleRepeatingTask(new Task() {
+            @Override
+            public void onRun(int currentTick) {
+                if (!player.isOnline()) {
+                    cancel();
+                    opening.remove(uuid);
+                    return;
                 }
-                opening.remove(uuid);
+                int current = frame[0]++;
+                String shown = reel[(current + random.nextInt(reel.length)) % reel.length];
+                player.sendTitle("§l§dNEXORA", "§f" + shown, 0, 5, 0);
+                if (current >= 18) {
+                    cancel();
+                    grantReward(player, caseId, reward);
+                    player.sendTitle("§l§6" + rarity, "§f" + rewardName, 5, 45, 10);
+                    player.sendMessage("§8[§dNEXORA§8] §aВыпало: " + rarity + " §f" + rewardName);
+                    saveHistory(player, caseId, rewardName, rarity);
+                    if (getConfig().getBoolean("broadcast-rare.enabled", true)
+                        && isRare(rarity) && getConfig().getBoolean("broadcast-rare." + caseId, true)) {
+                        getServer().broadcastMessage("§8[§dNEXORA§8] §f" + player.getName()
+                            + " §7выбил(а) " + rarity + " §f" + rewardName + " §7из кейса " + TITLES.get(caseId));
+                    }
+                    opening.remove(uuid);
+                }
             }
         }, 3);
     }
