@@ -369,6 +369,17 @@ final class KitModule {
         return true;
     }
 
+    /** Grants a kit from a case without privilege checks or cooldowns. */
+    boolean giveFromCase(Player player, String id) {
+        id = id == null ? "" : id.toLowerCase(Locale.ROOT);
+        if (!plugin.getConfig().exists("kits." + id + ".items")) return false;
+        Delivery delivery = deliver(player, id);
+        if (delivery == null) return false;
+        player.sendMessage(NEXORASurvival.PREFIX + "§aИз кейса получен набор §f" + displayName(id) + "§a. Предметов: §f" + delivery.items() + "§a.");
+        if (delivery.dropped() > 0) player.sendMessage(NEXORASurvival.PREFIX + "§eИнвентарь полон, часть предметов упала рядом.");
+        return true;
+    }
+
     /**
      * /kit give &lt;player&gt; &lt;kit&gt; - an admin hands a kit to an online player. The privilege and the
      * cooldown of the receiver are ignored and not changed. Gamertags can contain spaces, so everything
