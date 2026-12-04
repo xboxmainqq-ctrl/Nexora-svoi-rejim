@@ -23,10 +23,9 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class NEXORACases extends PluginBase {
-    private static final String[] CASES = {"keys", "nexcoins", "kits", "auras", "donate"};
+    private static final String[] CASES = {"keys", "nexcoins", "donate"};
     private static final Map<String, String> TITLES = Map.of(
-        "keys", "§bКЕЙС КЛЮЧЕЙ", "nexcoins", "§6КЕЙС NEXCOINS",
-        "kits", "§aКЕЙС КИТОВ", "auras", "§dКЕЙС АУР", "donate", "§6КЕЙС ДОНАТА"
+        "keys", "§bКЕЙС КЛЮЧЕЙ", "nexcoins", "§6КЕЙС NEXCOINS", "donate", "§6КЕЙС ДОНАТА"
     );
     private Config keys;
     private Config history;
@@ -113,7 +112,7 @@ public final class NEXORACases extends PluginBase {
                 return true;
             }
             if (args.length != 1) {
-                sender.sendMessage("§eИспользование: /casecreate <keys|nexcoins|kits|auras|donate|remove|cancel>");
+                sender.sendMessage("§eИспользование: /casecreate <keys|nexcoins|donate|remove|cancel>");
                 sender.sendMessage("§7После команды нажми ПКМ по обычному или ловушечному сундуку.");
                 return true;
             }
@@ -126,7 +125,7 @@ public final class NEXORACases extends PluginBase {
             String action = requested.equals("remove") || requested.equals("удалить")
                 ? "remove" : normalizeCase(requested);
             if (action == null) {
-                sender.sendMessage("§cТип: keys, nexcoins, kits, auras, donate или remove.");
+                sender.sendMessage("§cТип: keys, nexcoins, donate или remove.");
                 return true;
             }
             pendingChestAction.put(player.getUniqueId(), action);
@@ -142,14 +141,14 @@ public final class NEXORACases extends PluginBase {
                 return true;
             }
             if (args.length < 3) {
-                sender.sendMessage("§eИспользование: /casekey give|take|set <игрок> <keys|nexcoins|kits|auras|donate> [количество]");
+                sender.sendMessage("§eИспользование: /casekey give|take|set <игрок> <keys|nexcoins|donate> [количество]");
                 return true;
             }
             String action = args[0].toLowerCase(Locale.ROOT);
             Player target = getServer().getPlayer(args[1]);
             String caseId = normalizeCase(args[2]);
             if (target == null || caseId == null) {
-                sender.sendMessage("§cИгрок должен быть онлайн, а тип кейса: keys, nexcoins, kits, auras или donate.");
+                sender.sendMessage("§cИгрок должен быть онлайн, а тип кейса: keys, nexcoins или donate.");
                 return true;
             }
             int amount = 1;
@@ -222,6 +221,9 @@ public final class NEXORACases extends PluginBase {
             changed = true;
         }
 
+        getConfig().set("cases.kits", null);
+        getConfig().set("cases.auras", null);
+        changed = true;
         for (String caseId : CASES) {
             List<Map> rewards = getConfig().getMapList("cases." + caseId + ".rewards");
             boolean stripped = false;
@@ -245,30 +247,6 @@ public final class NEXORACases extends PluginBase {
             }
         }
 
-        List<Map> kitRewards = getConfig().getMapList("cases.kits.rewards");
-        boolean kitsChanged = false;
-        for (Map reward : kitRewards) {
-            Object rawCommands = reward.get("commands");
-            if (!(rawCommands instanceof List<?> commands)) continue;
-            for (Object raw : commands) {
-                String value = String.valueOf(raw).trim();
-                String prefix = "kit give %player% ";
-                if (value.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                    String kitId = value.substring(prefix.length()).trim();
-                    if (!kitId.isEmpty() && !kitId.contains(" ")) {
-                        reward.put("type", "kit");
-                        reward.put("kit", kitId.toLowerCase(Locale.ROOT));
-                        reward.remove("commands");
-                        kitsChanged = true;
-                    }
-                    break;
-                }
-            }
-        }
-        if (kitsChanged) {
-            getConfig().set("cases.kits.rewards", kitRewards);
-            changed = true;
-        }
         if (changed) saveConfig();
     }
 
@@ -310,8 +288,6 @@ public final class NEXORACases extends PluginBase {
         return switch (v) {
             case "keys", "key", "ключи", "ключей" -> "keys";
             case "nexcoins", "nexcoin", "nex", "некскоины" -> "nexcoins";
-            case "kits", "kit", "киты", "китов" -> "kits";
-            case "auras", "aura", "ауры", "аур" -> "auras";
             case "donate", "донат", "привилегия", "привилегии" -> "donate";
             default -> null;
         };
@@ -405,8 +381,6 @@ public final class NEXORACases extends PluginBase {
         final String[][] reels = {
             {"§b✦", "§3✧", "§f✦", "§b✧", "§3✦"},
             {"§6◆", "§e◇", "§f◆", "§6◇", "§e◆"},
-            {"§a▰▱▱▱▱", "§a▰▰▱▱▱", "§a▰▰▰▱▱", "§a▰▰▰▰▱", "§a▰▰▰▰▰"},
-            {"§d✧", "§5✦", "§d✦", "§f✧", "§5✧"},
             {"§6✦ §eДОНАТ §6✦", "§e✧ ПРИВИЛЕГИЯ ✧", "§6◆ NEXORA ◆", "§e✦ ТВОЙ РАНГ ✦"}
         };
         final String[] reel = reels[Math.min(4, Math.max(0, Arrays.asList(CASES).indexOf(caseId)))];
@@ -421,8 +395,6 @@ public final class NEXORACases extends PluginBase {
                     String title = switch (caseId) {
                         case "keys" -> "§l§b✦ §3KEY DROP §b✦";
                         case "nexcoins" -> "§l§6◆ NEXCOINS ◆";
-                        case "kits" -> "§l§a▰ KIT ROULETTE ▰";
-                        case "auras" -> "§l§d✧ AURA SPIN ✧";
                         default -> "§l§6✦ DONATE DROP ✦";
                     };
                     String pulse = current % 2 == 0 ? "§f" : "§7";
@@ -459,8 +431,6 @@ public final class NEXORACases extends PluginBase {
         String[] classes = switch (caseId) {
             case "keys" -> new String[]{"cn.nukkit.level.particle.FlameParticle", "cn.nukkit.level.particle.CriticalParticle"};
             case "nexcoins" -> new String[]{"cn.nukkit.level.particle.EnchantmentTableParticle", "cn.nukkit.level.particle.HappyVillagerParticle"};
-            case "kits" -> new String[]{"cn.nukkit.level.particle.SmokeParticle", "cn.nukkit.level.particle.FlameParticle"};
-            case "auras" -> new String[]{"cn.nukkit.level.particle.PortalParticle", "cn.nukkit.level.particle.EnchantmentTableParticle"};
             default -> new String[]{"cn.nukkit.level.particle.HeartParticle", "cn.nukkit.level.particle.HappyVillagerParticle"};
         };
         double rotation = frame * 0.32;
@@ -517,20 +487,6 @@ public final class NEXORACases extends PluginBase {
             keys.set(path, keys.getInt(path, 0) + amount);
             keys.save();
             player.sendMessage("§aПолучено ключей кейса " + targetCase + ": +" + amount);
-            return;
-        }
-        if (type.equals("kit")) {
-            String kitId = String.valueOf(reward.getOrDefault("kit", ""));
-            Plugin survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
-            if (survival != null && survival.isEnabled()) {
-                try {
-                    Method method = survival.getClass().getMethod("giveCaseKit", Player.class, String.class);
-                    if (Boolean.TRUE.equals(method.invoke(survival, player, kitId))) return;
-                } catch (ReflectiveOperationException | RuntimeException error) {
-                    getLogger().warning("Не удалось выдать кит из кейса: " + error.getMessage());
-                }
-            }
-            player.sendMessage("§cНе удалось выдать кит. Проверь NEXORA_Survival и название набора.");
             return;
         }
         if (type.equals("donate_rank")) {
