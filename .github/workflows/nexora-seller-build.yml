@@ -6,7 +6,7 @@ on:
       - ".github/workflows/nexora-seller-build.yml"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,8 +19,17 @@ jobs:
           cache: maven
       - name: Build plugin
         run: mvn -B -f plugins/NEXORA_Seller/pom.xml clean package
+      - name: Stage JAR
+        run: |
+          mkdir -p plugins/NEXORA_Seller/dist
+          cp plugins/NEXORA_Seller/target/NEXORA_Seller.jar plugins/NEXORA_Seller/dist/NEXORA_Seller.jar
       - uses: actions/upload-artifact@v4
         with:
           name: NEXORA_Seller
-          path: plugins/NEXORA_Seller/target/NEXORA_Seller.jar
+          path: plugins/NEXORA_Seller/dist/NEXORA_Seller.jar
           if-no-files-found: error
+      - name: Commit rebuilt JAR
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Build NEXORA_Seller"
+          file_pattern: plugins/NEXORA_Seller/dist/NEXORA_Seller.jar

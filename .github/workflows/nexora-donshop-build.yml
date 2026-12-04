@@ -6,7 +6,7 @@ on:
       - ".github/workflows/nexora-donshop-build.yml"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,8 +19,17 @@ jobs:
           cache: maven
       - name: Build plugin
         run: mvn -B -f plugins/NEXORA_DonShop/pom.xml clean package
+      - name: Stage JAR
+        run: |
+          mkdir -p plugins/NEXORA_DonShop/dist
+          cp plugins/NEXORA_DonShop/target/NEXORA_DonShop.jar plugins/NEXORA_DonShop/dist/NEXORA_DonShop.jar
       - uses: actions/upload-artifact@v4
         with:
           name: NEXORA_DonShop
-          path: plugins/NEXORA_DonShop/target/NEXORA_DonShop.jar
+          path: plugins/NEXORA_DonShop/dist/NEXORA_DonShop.jar
           if-no-files-found: error
+      - name: Commit rebuilt JAR
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Build NEXORA_DonShop"
+          file_pattern: plugins/NEXORA_DonShop/dist/NEXORA_DonShop.jar
