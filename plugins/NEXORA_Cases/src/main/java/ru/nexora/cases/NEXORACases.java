@@ -319,7 +319,7 @@ public final class NEXORACases extends PluginBase {
 
     private void openMenu(Player player) {
         FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fКЕЙСЫ",
-            "§7У каждого кейса собственный ключ. Ключи не взаимозаменяемы.\n§7В кейсе доната можно выиграть любую из 8 привилегий.");
+            "§7У каждого кейса собственный ключ. Ключи не взаимозаменяемы.\n§7В кейсе ключей и кейсе доната можно выиграть привилегии.");
         for (String id : CASES) {
             int amount = keys.getInt("players." + player.getUniqueId() + "." + id, 0);
             form.addButton(new ElementButton(TITLES.get(id) + "\n§7Твои ключи: §f" + amount));
