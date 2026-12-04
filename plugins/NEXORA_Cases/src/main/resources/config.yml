@@ -1,10 +1,8 @@
-# Награды кейсов. Киты выдаются напрямую через API NEXORA_Survival.
+# Награды кейсов: ключи, NEXCoins и привилегии.
 broadcast-rare:
   enabled: true
   keys: true
   nexcoins: true
-  kits: true
-  auras: true
   donate: true
 cases:
   keys:
@@ -31,16 +29,6 @@ cases:
       - {name: "1 500 NEXCoins", weight: 2, type: command, commands: ["nexcoin give %player% 1500"]}
       - {name: "2 500 NEXCoins", weight: 1, type: command, commands: ["nexcoin give %player% 2500"]}
       - {name: "5 000 NEXCoins — JACKPOT", weight: 1, type: command, commands: ["nexcoin give %player% 5000"]}
-  kits:
-    rewards:
-      - {name: "Кит ВИП", weight: 55, type: kit, kit: nova}
-      - {name: "Кит ПРЕМИУМ", weight: 30, type: kit, kit: pulse}
-      - {name: "Кит СОЗДАТЕЛЬ", weight: 15, type: kit, kit: infinity}
-  auras:
-    rewards:
-      - {name: "Аура искр", weight: 55, type: aura, tier: 0}
-      - {name: "Аура душ", weight: 30, type: aura, tier: 2}
-      - {name: "Аура абсолютного сияния", weight: 15, type: aura, tier: 9}
   donate:
     rewards:
       - {name: "Привилегия ВИП", weight: 24, type: donate_rank, rank: nova}
