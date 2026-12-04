@@ -39,6 +39,7 @@ public final class NEXORACases extends PluginBase {
     public void onEnable() {
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
         saveDefaultConfig();
+        ensureCaseDefaults();
         keys = new Config(new File(getDataFolder(), "keys.yml"), Config.YAML);
         history = new Config(new File(getDataFolder(), "history.yml"), Config.YAML);
         caseBlocks = new Config(new File(getDataFolder(), "case-blocks.yml"), Config.YAML);
@@ -164,6 +165,54 @@ public final class NEXORACases extends PluginBase {
             return true;
         }
         return false;
+    }
+
+
+    private void ensureCaseDefaults() {
+        List<Map> kitRewards = getConfig().getMapList("cases.kits.rewards");
+        boolean kitsChanged = false;
+        for (Map reward : kitRewards) {
+            Object rawCommands = reward.get("commands");
+            if (!(rawCommands instanceof List<?> commands)) continue;
+            List<String> fixed = new ArrayList<>();
+            for (Object raw : commands) {
+                String value = String.valueOf(raw).trim();
+                if (value.matches("(?i)^kit\\s+(?!give\\s).+")) {
+                    value = value.replaceFirst("(?i)^kit\\s+", "kit give ");
+                    kitsChanged = true;
+                }
+                fixed.add(value);
+            }
+            if (kitsChanged) reward.put("commands", fixed);
+        }
+        if (kitsChanged) getConfig().set("cases.kits.rewards", kitRewards);
+
+        if (getConfig().getMapList("cases.donate.rewards").isEmpty()) {
+            List<Map> rewards = new ArrayList<>();
+            rewards.add(commandReward("Донат ВИП", "ОБЫЧНАЯ", 8, "donaterank %player% nova"));
+            rewards.add(commandReward("Донат ПРЕМИУМ", "ОБЫЧНАЯ", 7, "donaterank %player% pulse"));
+            rewards.add(commandReward("Донат КРЕАТИВ", "РЕДКАЯ", 6, "donaterank %player% vortex"));
+            rewards.add(commandReward("Донат КОРОЛЬ", "РЕДКАЯ", 5, "donaterank %player% eclipse"));
+            rewards.add(commandReward("Донат ФЕНИКС", "ЭПИЧЕСКАЯ", 4, "donaterank %player% astral"));
+            rewards.add(commandReward("Донат ГРИФЕР", "ЭПИЧЕСКАЯ", 3, "donaterank %player% phantom"));
+            rewards.add(commandReward("Донат МАГИСТР", "ЛЕГЕНДАРНАЯ", 2, "donaterank %player% sovereign"));
+            rewards.add(commandReward("Донат СОЗДАТЕЛЬ", "МИФИЧЕСКАЯ", 1, "donaterank %player% infinity"));
+            getConfig().set("cases.donate.rewards", rewards);
+            getConfig().set("broadcast-rare.donate", true);
+            saveConfig();
+        } else if (kitsChanged) {
+            saveConfig();
+        }
+    }
+
+    private Map<String, Object> commandReward(String name, String rarity, int weight, String command) {
+        Map<String, Object> reward = new LinkedHashMap<>();
+        reward.put("name", name);
+        reward.put("rarity", rarity);
+        reward.put("weight", weight);
+        reward.put("type", "command");
+        reward.put("commands", List.of(command));
+        return reward;
     }
 
     private String chestKey(Block block) {
