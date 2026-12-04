@@ -22,10 +22,10 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class NEXORACases extends PluginBase {
-    private static final String[] CASES = {"keys", "nexcoins", "kits", "auras"};
+    private static final String[] CASES = {"keys", "nexcoins", "kits", "auras", "donate"};
     private static final Map<String, String> TITLES = Map.of(
         "keys", "§bКЕЙС КЛЮЧЕЙ", "nexcoins", "§6КЕЙС NEXCOINS",
-        "kits", "§aКЕЙС КИТОВ", "auras", "§dКЕЙС АУР"
+        "kits", "§aКЕЙС КИТОВ", "auras", "§dКЕЙС АУР", "donate", "§6КЕЙС ДОНАТА"
     );
     private Config keys;
     private Config history;
@@ -108,7 +108,7 @@ public final class NEXORACases extends PluginBase {
                 return true;
             }
             if (args.length != 1) {
-                sender.sendMessage("§eИспользование: /casecreate <keys|nexcoins|kits|auras|remove|cancel>");
+                sender.sendMessage("§eИспользование: /casecreate <keys|nexcoins|kits|auras|donate|remove|cancel>");
                 sender.sendMessage("§7После команды нажми ПКМ по обычному или ловушечному сундуку.");
                 return true;
             }
@@ -121,7 +121,7 @@ public final class NEXORACases extends PluginBase {
             String action = requested.equals("remove") || requested.equals("удалить")
                 ? "remove" : normalizeCase(requested);
             if (action == null) {
-                sender.sendMessage("§cТип: keys, nexcoins, kits, auras или remove.");
+                sender.sendMessage("§cТип: keys, nexcoins, kits, auras, donate или remove.");
                 return true;
             }
             pendingChestAction.put(player.getUniqueId(), action);
@@ -137,14 +137,14 @@ public final class NEXORACases extends PluginBase {
                 return true;
             }
             if (args.length < 3) {
-                sender.sendMessage("§eИспользование: /casekey give|take|set <игрок> <keys|nexcoins|kits|auras> [количество]");
+                sender.sendMessage("§eИспользование: /casekey give|take|set <игрок> <keys|nexcoins|kits|auras|donate> [количество]");
                 return true;
             }
             String action = args[0].toLowerCase(Locale.ROOT);
             Player target = getServer().getPlayer(args[1]);
             String caseId = normalizeCase(args[2]);
             if (target == null || caseId == null) {
-                sender.sendMessage("§cИгрок должен быть онлайн, а тип кейса: keys, nexcoins, kits или auras.");
+                sender.sendMessage("§cИгрок должен быть онлайн, а тип кейса: keys, nexcoins, kits, auras или donate.");
                 return true;
             }
             int amount = 1;
@@ -196,13 +196,14 @@ public final class NEXORACases extends PluginBase {
             case "nexcoins", "nexcoin", "nex", "некскоины" -> "nexcoins";
             case "kits", "kit", "киты", "китов" -> "kits";
             case "auras", "aura", "ауры", "аур" -> "auras";
+            case "donate", "донат", "привилегия", "привилегии" -> "donate";
             default -> null;
         };
     }
 
     private void openMenu(Player player) {
         FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fКЕЙСЫ",
-            "§7У каждого кейса собственный ключ. Ключи не взаимозаменяемы.\n§7Ключи можно будет выдавать через сайт.");
+            "§7У каждого кейса собственный ключ. Ключи не взаимозаменяемы.\n§7В кейсе доната можно выиграть любую из 8 привилегий.");
         for (String id : CASES) {
             int amount = keys.getInt("players." + player.getUniqueId() + "." + id, 0);
             form.addButton(new ElementButton(TITLES.get(id) + "\n§7Твои ключи: §f" + amount));
