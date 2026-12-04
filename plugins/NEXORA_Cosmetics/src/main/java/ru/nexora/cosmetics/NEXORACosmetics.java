@@ -116,6 +116,17 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         }
     }
 
+    /** Public integration API for NEXORA_Cases and other trusted server plugins. */
+    public boolean grantAuraTier(UUID uuid, int tier) {
+        if (uuid == null || tier < 0 || tier > 9 || data == null) return false;
+        String base = "players." + uuid + ".aura";
+        int current = data.getInt(base + ".tier", 0);
+        data.set(base + ".tier", Math.max(current, tier));
+        data.set(base + ".enabled", true);
+        data.save();
+        return true;
+    }
+
     @Override
     public void onDisable() {
         if (data != null) data.save();
