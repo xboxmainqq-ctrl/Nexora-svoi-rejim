@@ -216,6 +216,17 @@ public final class NEXORACases extends PluginBase {
             boolean stripped = false;
             for (Map reward : rewards) {
                 if (reward.remove("rarity") != null) stripped = true;
+                Object rawName = reward.get("name");
+                if (rawName != null) {
+                    String name = String.valueOf(rawName);
+                    String clean = name.replace("Обычная аура", "Аура искр")
+                        .replace("Редкая аура", "Аура душ")
+                        .replace("Абсолютная аура", "Аура абсолютного сияния");
+                    if (!clean.equals(name)) {
+                        reward.put("name", clean);
+                        stripped = true;
+                    }
+                }
             }
             if (stripped) {
                 getConfig().set("cases." + caseId + ".rewards", rewards);
