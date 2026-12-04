@@ -57,7 +57,7 @@ extends PluginBase {
     }
 
     boolean inSpawnProtection(Level level, int x, int z) {
-        int radius = Math.max(0, this.getConfig().getInt("spawn-protection.radius", 16));
+        int radius = Math.max(64, this.getConfig().getInt("spawn-protection.radius", 64));
         if (radius == 0 || level == null) {
             return false;
         }
@@ -66,7 +66,7 @@ extends PluginBase {
     }
 
     boolean intersectsSpawnProtection(Level level, int minX, int maxX, int minZ, int maxZ) {
-        int radius = Math.max(0, this.getConfig().getInt("spawn-protection.radius", 16));
+        int radius = Math.max(64, this.getConfig().getInt("spawn-protection.radius", 64));
         if (radius == 0 || level == null) return false;
         Position spawn = level.getSpawnLocation();
         long spawnMinX = (long) spawn.getFloorX() - radius;
