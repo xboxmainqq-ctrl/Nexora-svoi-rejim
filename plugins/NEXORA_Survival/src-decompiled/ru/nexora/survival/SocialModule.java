@@ -25,7 +25,6 @@ import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.math.Vector3;
-import cn.nukkit.plugin.Plugin;
 import cn.nukkit.utils.ConfigSection;
 import java.io.File;
 import java.util.ArrayList;
@@ -65,22 +64,9 @@ implements Listener {
     }
 
     private void applyDisplay(Player player) {
-        String clanTag = this.plugin.clans().tag(player);
-        String display = null;
-        Plugin cosmetics = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
-        if (cosmetics != null && cosmetics.isEnabled()) {
-            try {
-                Object value = cosmetics.getClass()
-                    .getMethod("formatDisplayName", Player.class, String.class)
-                    .invoke(cosmetics, player, clanTag);
-                if (value instanceof String text && !text.isBlank()) display = text;
-            } catch (ReflectiveOperationException | RuntimeException ignored) { }
-        }
-        if (display == null) {
-            String rankPrefix = this.prefix(player);
-            String rankTag = rankPrefix.isEmpty() ? "\u00a78[\u00a77Игрок\u00a78]" : "\u00a78[" + rankPrefix + "\u00a78]";
-            display = rankTag + (clanTag.isEmpty() ? "" : " " + clanTag) + " \u00a7f" + player.getName();
-        }
+        String rank = prefix(player);
+        String display = (rank == null || rank.isBlank() ? "§7Игрок" : rank)
+                + " §f" + player.getName();
         player.setDisplayName(display);
         player.setNameTag(display);
     }
@@ -124,25 +110,9 @@ implements Listener {
         if (message.isEmpty()) {
             return;
         }
-        String clanTag = this.plugin.clans().tag(player);
-        String line = null;
-        Plugin cosmetics = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
-        if (cosmetics != null && cosmetics.isEnabled()) {
-            try {
-                Object value = cosmetics.getClass()
-                    .getMethod("formatChat", Player.class, String.class, String.class)
-                    .invoke(cosmetics, player, clanTag, message);
-                if (value instanceof String text && !text.isBlank()) line = text;
-            } catch (ReflectiveOperationException | RuntimeException error) {
-                this.plugin.getLogger().warning("Не удалось применить формат чата NEXORA_Cosmetics: "
-                    + error.getClass().getSimpleName() + ": " + error.getMessage());
-            }
-        }
-        if (line == null) {
-            String rankPrefix = this.prefix(player);
-            String rankTag = rankPrefix.isEmpty() ? "\u00a78[\u00a77Игрок\u00a78]" : "\u00a78[" + rankPrefix + "\u00a78]";
-            line = rankTag + (clanTag.isEmpty() ? "" : " " + clanTag) + " \u00a7f" + player.getName() + "\u00a77: \u00a7f" + message;
-        }
+        String rank = this.prefix(player);
+        String line = (rank == null || rank.isBlank() ? "§7Игрок" : rank)
+                + " §f" + player.getName() + "§7: §f" + message;
         this.plugin.getServer().broadcastMessage(line);
     }
 
