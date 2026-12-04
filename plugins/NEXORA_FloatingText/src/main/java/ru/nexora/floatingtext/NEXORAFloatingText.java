@@ -351,7 +351,7 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
             Object particle=particles.get(id);
             if(particle==null){
                 Constructor<?> constructor=type.getConstructor(Vector3.class,String.class,String.class);
-                particle=constructor.newInstance(pos,body,title);
+                particle=constructor.newInstance(pos,title,body);
                 particles.put(id,particle);
             } else {
                 invokeTextSetter(particle,"setTitle",title);
