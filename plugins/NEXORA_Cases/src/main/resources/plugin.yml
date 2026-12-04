@@ -3,8 +3,8 @@ main: ru.nexora.cases.NEXORACases
 version: "1.0.0"
 api: ["1.0.0"]
 author: NEXORA
-description: "Четыре независимых кейса с отдельными ключами, рулеткой и наградами"
-softdepend: [NEXORA_Cosmetics]
+description: "Пять независимых кейсов с отдельными ключами, рулеткой и наградами"
+softdepend: [NEXORA_Cosmetics, NEXORA_Donate, NEXORA_Survival]
 commands:
   cases:
     description: Открыть меню кейсов
@@ -12,11 +12,11 @@ commands:
     aliases: ["кейс", "кейсы"]
   casecreate:
     description: Создать кейс из сундука или убрать привязку
-    usage: "/casecreate <keys|nexcoins|kits|auras|remove|cancel>"
+    usage: "/casecreate <keys|nexcoins|kits|auras|donate|remove|cancel>"
     permission: nexora.cases.admin
   casekey:
     description: Управление отдельными ключами кейсов
-    usage: "/casekey give|take|set <игрок> <тип> [количество]"
+    usage: "/casekey give|take|set <игрок> <keys|nexcoins|kits|auras|donate> [количество]"
     permission: nexora.cases.admin
 permissions:
   nexora.cases.admin:
