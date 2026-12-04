@@ -121,6 +121,8 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         if (uuid == null || tier < 0 || tier > 9 || data == null) return false;
         String base = "players." + uuid + ".aura";
         int current = data.getInt(base + ".tier", 0);
+        int unlocked = data.getInt(base + ".unlocked-tier", 0);
+        data.set(base + ".unlocked-tier", Math.max(unlocked, tier));
         data.set(base + ".tier", Math.max(current, tier));
         data.set(base + ".enabled", true);
         data.save();
@@ -179,7 +181,9 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     private int maxAuraTier(Player player) {
         if (player.isOp() || !staffRank(player.getUniqueId()).isEmpty()) return 9;
         String rank = donorRank(player.getUniqueId());
-        return rank.isEmpty() ? 0 : Math.max(1, Math.min(9, getConfig().getInt("aura.ranks." + rank, 1)));
+        int rankTier = rank.isEmpty() ? 0 : Math.max(1, Math.min(9, getConfig().getInt("aura.ranks." + rank, 1)));
+        int unlockedTier = data.getInt(path(player) + ".aura.unlocked-tier", 0);
+        return Math.max(rankTier, Math.max(0, Math.min(9, unlockedTier)));
     }
 
     private String donorRank(UUID uuid) {
