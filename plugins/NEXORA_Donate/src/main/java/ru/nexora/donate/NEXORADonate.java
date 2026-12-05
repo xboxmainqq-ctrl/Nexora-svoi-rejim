@@ -53,41 +53,74 @@ public final class NEXORADonate extends PluginBase {
      * Fill only missing keys so server owners keep their custom descriptions and prices.
      */
     private void ensureRankDefaults() {
-        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
-        String[] oldLabels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
-        String[] labels = {" §a§lNOVA", " §b§lPULSE", " §3§lVORTEX", " §5§lECLIPSE", " §d§lASTRAL", " §7§lPHANTOM", " §6§lSOVEREIGN", " §c§lINFINITY"};
-        int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
+        String[] ids = {"creator", "magister", "griefer", "phoenix", "king", "creative", "premium", "vip"};
+        String[] labels = {
+            "§8[§c§lСоздатель§8]", "§8[§6§lМагистр§8]", "§8[§4§lГрифер§8]", "§8[§d§lФеникс§8]",
+            "§8[§e§lКороль§8]", "§8[§b§lКреатив§8]", "§8[§a§lПремиум§8]", "§8[§7§lВИП§8]"
+        };
+        int[] homes = {16, 12, 10, 8, 7, 6, 5, 4};
+        String[][] legacy = {
+            {"infinity", "nexorion"}, {"sovereign", "eclyra"}, {"phantom", "solvex"},
+            {"astral", "nymeris"}, {"eclipse", "kryon"}, {"vortex", "veloria"},
+            {"pulse", "zyreth"}, {"nova", "aurvex"}
+        };
         boolean changed = false;
         for (int i = 0; i < ids.length; i++) {
-            String base = "privileges." + ids[i];
-            String currentLabel = getConfig().getString(base + ".label", "");
-            if (currentLabel.isEmpty() || currentLabel.equals(oldLabels[i])) {
-                if (!currentLabel.equals(labels[i])) {
-                    getConfig().set(base + ".label", labels[i]);
-                    changed = true;
+            String target = "privileges." + ids[i];
+            String source = "";
+            if (!getConfig().exists(target + ".label")) {
+                for (String oldId : legacy[i]) {
+                    if (getConfig().exists("privileges." + oldId + ".label")) {
+                        source = "privileges." + oldId;
+                        break;
+                    }
                 }
             }
-            if (!getConfig().exists(base + ".homes")) {
-                getConfig().set(base + ".homes", homes[i]);
+            if (!source.isEmpty()) {
+                for (String key : new String[]{"homes", "kits", "short", "price", "description", "benefits"}) {
+                    if (getConfig().exists(source + "." + key) && !getConfig().exists(target + "." + key)) {
+                        Object value = switch (key) {
+                            case "homes" -> getConfig().getInt(source + "." + key);
+                            case "kits", "benefits" -> getConfig().getStringList(source + "." + key);
+                            default -> getConfig().getString(source + "." + key, "");
+                        };
+                        getConfig().set(target + "." + key, value);
+                        changed = true;
+                    }
+                }
+            }
+            String currentLabel = getConfig().getString(target + ".label", "");
+            if (currentLabel.isEmpty() || currentLabel.matches("(?i).*\\b(nova|pulse|vortex|eclipse|astral|phantom|sovereign|infinity)\\b.*")) {
+                getConfig().set(target + ".label", labels[i]);
                 changed = true;
             }
-            if (!getConfig().exists(base + ".kits")) {
-                getConfig().set(base + ".kits", List.of("start", "daily", "vip"));
+            if (!getConfig().exists(target + ".homes")) {
+                getConfig().set(target + ".homes", homes[i]);
+                changed = true;
+            }
+            if (!getConfig().exists(target + ".kits")) {
+                getConfig().set(target + ".kits", List.of("start", "daily", ids[i]));
                 changed = true;
             }
         }
-        List<String> order = getConfig().getStringList("display-order");
-        if (order.isEmpty() || !order.contains("nova") || !order.contains("infinity")) {
-            getConfig().set("display-order", List.of(ids));
+        for (String oldId : new String[]{"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity", "aurvex", "zyreth", "veloria", "kryon", "nymeris", "solvex", "eclyra", "nexorion"}) {
+            if (getConfig().exists("privileges." + oldId)) {
+                getConfig().remove("privileges." + oldId);
+                changed = true;
+            }
+        }
+        List<String> order = List.of(ids);
+        if (!getConfig().getStringList("display-order").equals(order)) {
+            getConfig().set("display-order", order);
             changed = true;
         }
-        if (getConfig().getInt("config-version", 0) < 6) {
-            getConfig().set("config-version", 6);
+        if (getConfig().getInt("config-version", 0) < 7) {
+            getConfig().set("config-version", 7);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Оформление донат-рангов обновлено до версии 6 без удаления пользовательских настроек.");
+            getLogger().info("Донат-привилегии переведены на новую линейку NEXORA.");
         }
     }
 
@@ -120,7 +153,7 @@ public final class NEXORADonate extends PluginBase {
             return true;
         }
         if (args.length < 2) {
-            sender.sendMessage("§e/donaterank <игрок> <nova|pulse|vortex|eclipse|astral|phantom|sovereign|infinity|remove>");
+            sender.sendMessage("§e/donaterank <игрок> <creator|magister|griefer|phoenix|king|creative|premium|vip|remove>");
             return true;
         }
         Player target = getServer().getPlayer(args[0]);
