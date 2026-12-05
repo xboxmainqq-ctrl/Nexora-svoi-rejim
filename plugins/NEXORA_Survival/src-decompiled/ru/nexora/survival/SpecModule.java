@@ -6,8 +6,6 @@ import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.level.Location;
-import cn.nukkit.plugin.Plugin;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -18,7 +16,6 @@ final class SpecModule implements Listener {
 
     SpecModule(NEXORASurvival plugin) {
         this.plugin = plugin;
-        plugin.getServer().getScheduler().scheduleRepeatingTask((Plugin) plugin, this::tick, 5);
     }
 
     boolean handle(CommandSender sender, String command, String[] args) {
@@ -51,26 +48,9 @@ final class SpecModule implements Listener {
         int oldGamemode = viewer.getGamemode();
         sessions.put(viewer.getUniqueId(), new Session(target.getUniqueId(), original, oldGamemode));
         viewer.setGamemode(3);
-        viewer.teleport(target.getLocation());
+        viewer.teleport(target.getLocation().add(2.0, 1.0, 2.0));
         viewer.sendMessage(NEXORASurvival.PREFIX + "§aНаблюдение за §f" + target.getName() + "§a включено. §7/spec off — выйти.");
         return true;
-    }
-
-    private void tick() {
-        for (Map.Entry<UUID, Session> entry : new ArrayList<>(sessions.entrySet())) {
-            Player viewer = plugin.getServer().getPlayer(entry.getKey()).orElse(null);
-            Player target = plugin.getServer().getPlayer(entry.getValue().target).orElse(null);
-            if (viewer == null || !viewer.isOnline()) {
-                sessions.remove(entry.getKey());
-                continue;
-            }
-            if (target == null || !target.isOnline()) {
-                stop(entry.getKey(), true);
-                viewer.sendMessage(NEXORASurvival.PREFIX + "§eИгрок вышел. Наблюдение завершено.");
-                continue;
-            }
-            viewer.teleport(target.getLocation());
-        }
     }
 
     private boolean stop(UUID viewerId, boolean restore) {
@@ -89,7 +69,7 @@ final class SpecModule implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         sessions.remove(id);
-        for (Map.Entry<UUID, Session> entry : new ArrayList<>(sessions.entrySet())) {
+        for (Map.Entry<UUID, Session> entry : new java.util.ArrayList<>(sessions.entrySet())) {
             if (entry.getValue().target.equals(id)) {
                 stop(entry.getKey(), true);
             }
@@ -97,7 +77,7 @@ final class SpecModule implements Listener {
     }
 
     void shutdown() {
-        for (UUID id : new ArrayList<>(sessions.keySet())) stop(id, true);
+        for (UUID id : new java.util.ArrayList<>(sessions.keySet())) stop(id, true);
     }
 
     private static final class Session {
