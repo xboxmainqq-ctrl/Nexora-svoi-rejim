@@ -81,20 +81,29 @@ extends PluginBase {
     private void ensureDonateKits() {
         String[] ids = {"creator", "magister", "griefer", "phoenix", "king", "creative", "premium", "vip"};
         String[] names = {"Набор Создателя", "Набор Магистра", "Набор Грифера", "Набор Феникса", "Набор Короля", "Набор Креатива", "Набор Премиум", "Набор ВИП"};
+        String[] weapons = {"arcane_staff", "war_axe", "diamond_edge", "hunter_bow", "iron_fang", "gold_dagger", "stone_cleaver", "rust_blade"};
+        String[] armorSets = {"dragon", "raider", "knight", "knight", "guard", "guard", "scout", "scout"};
         for (int i = 0; i < ids.length; i++) {
             String path = "kits.kit_" + ids[i];
-            if (this.getConfig().exists(path + ".items")) continue;
             int level = 8 - i;
+            List<String> items = this.getConfig().getStringList(path + ".items");
+            if (items.isEmpty()) {
+                items = new java.util.ArrayList<>(List.of(
+                    "306:0:1:protection=" + level,
+                    "307:0:1:protection=" + level,
+                    "308:0:1:protection=" + level,
+                    "309:0:1:protection=" + level,
+                    "267:0:1:sharpness=" + level,
+                    "261:0:1", "262:0:32", "364:0:24", "5:0:48", "4:0:48", "50:0:16"
+                ));
+            }
+            String weapon = "gear:" + weapons[i];
+            String armor = "gear:" + armorSets[i];
+            if (!items.contains(weapon)) items.add(weapon);
+            if (!items.contains(armor)) items.add(armor);
             this.getConfig().set(path + ".name", names[i]);
             this.getConfig().set(path + ".cooldown-hours", 48);
-            this.getConfig().set(path + ".items", List.of(
-                "306:0:1:protection=" + level,
-                "307:0:1:protection=" + level,
-                "308:0:1:protection=" + level,
-                "309:0:1:protection=" + level,
-                "267:0:1:sharpness=" + level,
-                "261:0:1", "262:0:32", "364:0:24", "5:0:48", "4:0:48", "50:0:16"
-            ));
+            this.getConfig().set(path + ".items", items);
         }
         this.saveConfig();
     }
