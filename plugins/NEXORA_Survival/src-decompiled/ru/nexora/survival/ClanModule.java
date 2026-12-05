@@ -82,7 +82,7 @@ implements Listener {
         String type = this.store.cfg.getString("clans." + id + ".color.type", "");
         if (type.equals("gradient")) {
             String gradient = this.store.cfg.getString("clans." + id + ".color.gradient", "ocean");
-            return "\u00a78[" + this.gradientGlyphs(clanName, gradient) + "\u00a78]";
+            return "\u00a78[" + this.legacyGradientText(clanName, gradient) + "\u00a78]";
         }
         String value = this.store.cfg.getString("clans." + id + ".color.solid", "38C9FF");
         int rgb = this.parseHex(value, 3721727);
@@ -167,7 +167,7 @@ implements Listener {
                 best = i;
             }
         }
-        return "\\u00a7" + codes[best];
+        return "\u00a7" + codes[best];
     }
 
     private String solidText(String value, int rgb) {
@@ -191,7 +191,7 @@ implements Listener {
         this.store.cfg.set("clans." + id + ".color.type", (Object)"gradient");
         this.store.cfg.set("clans." + id + ".color.gradient", (Object)gradientId);
         this.changed();
-        player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u0413\u0440\u0430\u0434\u0438\u0435\u043d\u0442 \u043a\u043b\u0430\u043d\u0430 \u0438\u0437\u043c\u0435\u043d\u0451\u043d: \u00a78[" + this.gradientGlyphs(this.name(id), gradientId) + "\u00a78] \u00a77(" + gradientName + ")");
+        player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u0413\u0440\u0430\u0434\u0438\u0435\u043d\u0442 \u043a\u043b\u0430\u043d\u0430 \u0438\u0437\u043c\u0435\u043d\u0451\u043d: \u00a78[" + this.legacyGradientText(this.name(id), gradientId) + "\u00a78] \u00a77(" + gradientName + ")");
         return true;
     }
 
@@ -258,7 +258,7 @@ implements Listener {
     private void gradientMenu(Player player, String id) {
         FormWindowSimple form = new FormWindowSimple("\u00a7l\u00a70\u0413\u041e\u0422\u041e\u0412\u042b\u0415 \u0413\u0420\u0410\u0414\u0418\u0415\u041d\u0422\u042b", "\u00a77\u0412\u044b\u0431\u0435\u0440\u0438 \u0441\u0442\u0438\u043b\u044c \u043e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u044f \u043a\u043b\u0430\u043d\u0430:");
         for (int i = 0; i < GRADIENT_NAMES.length; ++i) {
-            String preview = this.gradientGlyphs(GRADIENT_NAMES[i].toUpperCase(Locale.ROOT), GRADIENT_IDS[i]);
+            String preview = this.legacyGradientText(GRADIENT_NAMES[i].toUpperCase(Locale.ROOT), GRADIENT_IDS[i]);
             form.addButton(new ElementButton(preview + "\n\u00a78\u041d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0439 \u0433\u0440\u0430\u0434\u0438\u0435\u043d\u0442"));
         }
         form.addButton(new ElementButton("\u00a7c\u041d\u0410\u0417\u0410\u0414"));
