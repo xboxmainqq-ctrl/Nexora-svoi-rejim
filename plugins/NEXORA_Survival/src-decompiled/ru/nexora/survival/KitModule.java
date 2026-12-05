@@ -74,7 +74,7 @@ final class KitModule {
      * Protection/Sharpness matching its level, plus the requested utility supplies.
      */
     private void migrateDonateKitContents() {
-        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 6) return;
+        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 7) return;
 
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
         for (int tier = 1; tier <= ids.length; tier++) {
@@ -130,7 +130,7 @@ final class KitModule {
         for (String id : ids) {
             plugin.getConfig().set("kits." + id + ".cooldown-hours", 48);
         }
-        plugin.getConfig().set("kits.schema-version", 6);
+        plugin.getConfig().set("kits.schema-version", 7);
         plugin.saveConfig();
         plugin.getLogger().info("Донат-киты обновлены: предметы и уровни чар по рангу.");
     }
