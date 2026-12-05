@@ -108,3 +108,5 @@ permissions:
     default: op
 
 # Rebuild after chat, clan-tag and ender-chest fixes.
+
+# Rebuild with resource-pack-independent clan gradients.
