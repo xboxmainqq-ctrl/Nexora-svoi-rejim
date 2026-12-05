@@ -34,7 +34,7 @@ extends PluginBase {
     private static final Map<String, Integer> DEFAULT_HOMES = Map.of("helper", 3, "junior_helper", 3, "senior_helper", 3, "junior_moder", 3, "moder", 10, "senior_moder", 10, "admin", 20, "staff", 20);
     private static final List<String> BASIC_KITS = List.of("start", "daily");
     private static final List<String> FULL_KITS = List.of("start", "daily", "vip");
-    private static final Map<String, String> ALIASES = Map.of("chief_admin", "staff", "chiefadmin", "staff", "main_admin", "staff", "glav_admin", "staff", "glavadmin", "staff", "\u0433\u043b\u0430\u0432\u0430\u0434\u043c\u0438\u043d", "staff", "\u0433\u043b\u0430\u0432\u043d\u044b\u0439_\u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440", "staff");
+    private static final Map<String, String> ALIASES = Map.of("chief_admin", "staff", "chiefadmin", "staff", "main_admin", "staff", "glav_admin", "staff", "glavadmin", "staff", "\u0433\u043b\u0430\u0432\u0430\u0434\u043c\u0438\u043d", "staff", "\u0433\u043b\u0430\u0432\u043d\u044b\u0439_\u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440", "staff", "seniorhelper", "senior_helper", "\u0441\u0442\u0430\u0440\u0448\u0438\u0439_\u0445\u0435\u043b\u043f\u0435\u0440", "senior_helper");
     private Config ranks;
 
     public void onEnable() {
@@ -67,7 +67,7 @@ extends PluginBase {
         }
         if (args.length < 2) {
             sender.sendMessage("\u00a7e/adminrank <\u0438\u0433\u0440\u043e\u043a> <\u0440\u0430\u043d\u0433|remove>");
-            sender.sendMessage("\u00a77\u0420\u0430\u043d\u0433\u0438: " + String.join((CharSequence)", ", LABELS.keySet()) + " \u00a78(staff = \u0413\u041b\u0410\u0412\u041d\u042b\u0419 \u0410\u0414\u041c\u0418\u041d\u0418\u0421\u0422\u0420\u0410\u0422\u041e\u0420, \u0442\u0430\u043a\u0436\u0435 chief_admin)");
+            sender.sendMessage("\u00a77\u0420\u0430\u043d\u0433\u0438: " + String.join((CharSequence)", ", List.of("junior_helper", "helper", "senior_helper", "junior_moder", "moder", "senior_moder", "admin", "staff")) + " \u00a78(staff = \u0413\u041b\u0410\u0412\u041d\u042b\u0419 \u0410\u0414\u041c\u0418\u041d\u0418\u0421\u0422\u0420\u0410\u0422\u041e\u0420, \u0442\u0430\u043a\u0436\u0435 chief_admin)");
             return true;
         }
         Player target = this.getServer().getPlayer(args[0]);
