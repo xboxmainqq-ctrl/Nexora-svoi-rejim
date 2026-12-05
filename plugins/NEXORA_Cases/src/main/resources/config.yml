@@ -1,0 +1,64 @@
+# Награды кейсов: ключи, NEXCoins, привилегии и донат-предметы.
+# У награды можно задать icon: "minecraft:diamond" (так её видно в рулетке). Редкость считается из веса (weight).
+roulette:
+  # Пауза между нажатием «Открыть» и появлением окна рулетки
+  open-delay-ticks: 8
+  # Если верхние и нижние ряды окна поменялись местами, поставь true
+  swap-halves: false
+  debug: false
+broadcast-rare:
+  enabled: true
+  keys: true
+  nexcoins: true
+  donate: true
+  items: true
+cases:
+  keys:
+    rewards:
+      - {name: "Ключ от кейса NEXCOINS", weight: 24, type: case_key, case: nexcoins, amount: 1, icon: "minecraft:tripwire_hook"}
+      - {name: "Ключ от кейса ДОНАТА", weight: 18, type: case_key, case: donate, amount: 1, icon: "minecraft:tripwire_hook"}
+      - {name: "Ключ от кейса ДОНАТ-ПРЕДМЕТОВ", weight: 14, type: case_key, case: items, amount: 1, icon: "minecraft:tripwire_hook"}
+  nexcoins:
+    rewards:
+      - {name: "10 NEXCoins", weight: 20, type: command, commands: ["nexcoin give %player% 10"]}
+      - {name: "25 NEXCoins", weight: 18, type: command, commands: ["nexcoin give %player% 25"]}
+      - {name: "50 NEXCoins", weight: 16, type: command, commands: ["nexcoin give %player% 50"]}
+      - {name: "100 NEXCoins", weight: 14, type: command, commands: ["nexcoin give %player% 100"]}
+      - {name: "200 NEXCoins", weight: 10, type: command, commands: ["nexcoin give %player% 200"]}
+      - {name: "350 NEXCoins", weight: 8, type: command, commands: ["nexcoin give %player% 350"]}
+      - {name: "500 NEXCoins", weight: 6, type: command, commands: ["nexcoin give %player% 500"]}
+      - {name: "750 NEXCoins", weight: 4, type: command, commands: ["nexcoin give %player% 750"]}
+      - {name: "1 000 NEXCoins", weight: 3, type: command, commands: ["nexcoin give %player% 1000"]}
+      - {name: "1 500 NEXCoins", weight: 2, type: command, commands: ["nexcoin give %player% 1500"]}
+      - {name: "2 500 NEXCoins", weight: 1, type: command, commands: ["nexcoin give %player% 2500"]}
+      - {name: "5 000 NEXCoins — JACKPOT", weight: 1, type: command, commands: ["nexcoin give %player% 5000"]}
+  donate:
+    rewards:
+      - {name: "Привилегия ВИП", weight: 24, type: donate_rank, rank: nova}
+      - {name: "Привилегия ПРЕМИУМ", weight: 20, type: donate_rank, rank: pulse}
+      - {name: "Привилегия КРЕАТИВ", weight: 16, type: donate_rank, rank: vortex}
+      - {name: "Привилегия КОРОЛЬ", weight: 12, type: donate_rank, rank: eclipse}
+      - {name: "Привилегия ФЕНИКС", weight: 9, type: donate_rank, rank: astral}
+      - {name: "Привилегия ГРИФЕР", weight: 7, type: donate_rank, rank: phantom}
+      - {name: "Привилегия МАГИСТР", weight: 5, type: donate_rank, rank: sovereign}
+      - {name: "Привилегия СОЗДАТЕЛЬ", weight: 2, type: donate_rank, rank: infinity}
+  items:
+    rewards:
+      - {name: "§3§lТалисман Глубин", weight: 30, type: command, commands: ["donshop give %player% t_deep"], icon: "nexora:t_deep"}
+      - {name: "§b§lТалисман Ветра", weight: 26, type: command, commands: ["donshop give %player% t_wind"], icon: "nexora:t_wind"}
+      - {name: "§9§lСфера Бездны", weight: 22, type: command, commands: ["donshop give %player% o_abyss"], icon: "nexora:o_abyss"}
+      - {name: "§c§lСфера Жизни", weight: 22, type: command, commands: ["donshop give %player% o_life"], icon: "nexora:o_life"}
+      - {name: "§6§lТалисман Феникса", weight: 18, type: command, commands: ["donshop give %player% t_phoenix"], icon: "nexora:t_phoenix"}
+      - {name: "§f§lСфера Бури", weight: 18, type: command, commands: ["donshop give %player% o_storm"], icon: "nexora:o_storm"}
+      - {name: "§c§lТалисман Титана", weight: 16, type: command, commands: ["donshop give %player% t_titan"], icon: "nexora:t_titan"}
+      - {name: "§6§lСфера Ярости", weight: 14, type: command, commands: ["donshop give %player% o_fury"], icon: "nexora:o_fury"}
+      - {name: "§b§lЛедяной Клык", weight: 10, type: command, commands: ["donshop give %player% s_frost"], icon: "minecraft:iron_sword"}
+      - {name: "§6§lКлинок Рассвета", weight: 9, type: command, commands: ["donshop give %player% s_dawn"], icon: "minecraft:golden_sword"}
+      - {name: "§e§lГромовой Раскол", weight: 8, type: command, commands: ["donshop give %player% s_storm"], icon: "minecraft:diamond_sword"}
+      - {name: "§5§lКлинок Бездны", weight: 6, type: command, commands: ["donshop give %player% s_abyss"], icon: "minecraft:netherite_sword"}
+      - {name: "§8§lТеневая Кольчуга (комплект)", weight: 6, type: command, commands: ["donshop give %player% a_shadow"], icon: "minecraft:chainmail_chestplate"}
+      - {name: "§b§lБроня Титана (комплект)", weight: 4, type: command, commands: ["donshop give %player% a_titan"], icon: "minecraft:diamond_chestplate"}
+      - {name: "§5§lДоспех Дракона (комплект)", weight: 3, type: command, commands: ["donshop give %player% a_dragon"], icon: "minecraft:netherite_chestplate"}
+      - {name: "§d§lПечать Бессмертия", weight: 3, type: command, commands: ["donshop give %player% t_immortal"], icon: "nexora:t_immortal"}
+migrations:
+  items-key: true
