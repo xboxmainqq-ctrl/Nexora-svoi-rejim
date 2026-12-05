@@ -29,9 +29,36 @@ final class KitModule {
 
     KitModule(NEXORAPvP plugin) {
         this.plugin = plugin;
+        migrateKitConfig();
         File file = new File(plugin.getDataFolder(), "kit-cooldowns.yml");
         migrateCooldowns(file);
         this.cooldowns = new Config(file, Config.YAML);
+    }
+
+
+    private void migrateKitConfig() {
+        Plugin survival = plugin.getServer().getPluginManager().getPlugin("NEXORA_Survival");
+        if (survival == null || !survival.isEnabled()) return;
+        File oldConfigFile = new File(survival.getDataFolder(), "config.yml");
+        if (!oldConfigFile.isFile()) return;
+        try {
+            Config oldConfig = new Config(oldConfigFile, Config.YAML);
+            ConfigSection oldKits = oldConfig.getSection("kits");
+            ConfigSection currentKits = plugin.getConfig().getSection("kits");
+            boolean changed = false;
+            for (String id : oldKits.getKeys(false)) {
+                if (currentKits.get(id) == null) {
+                    plugin.getConfig().set("kits." + id, oldKits.get(id));
+                    changed = true;
+                }
+            }
+            if (changed) {
+                plugin.saveConfig();
+                plugin.getLogger().info("Перенесены настройки китов из старого конфига NEXORA_Survival.");
+            }
+        } catch (RuntimeException exception) {
+            plugin.getLogger().warning("Не удалось перенести настройки китов: " + exception.getMessage());
+        }
     }
 
     private void migrateCooldowns(File destination) {
