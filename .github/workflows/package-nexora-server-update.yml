@@ -11,7 +11,8 @@ on:
       - "plugins/NEXORA_PvP/**"
       - "plugins/NEXORA_Scoreboard/**"
       - "plugins/NEXORA_Beasts/**"
-      - "plugins/NEXORA_Cosmetics/**"\n      - "plugins/NEXORA_Prefix/**"
+      - "plugins/NEXORA_Cosmetics/**"
+      - "plugins/NEXORA_Prefix/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,7 +36,8 @@ jobs:
           mvn -B -f plugins/NEXORA_PvP/pom.xml clean package
           mvn -B -f plugins/NEXORA_Scoreboard/pom.xml clean package
           mvn -B -f plugins/NEXORA_Beasts/pom.xml clean package
-          mvn -B -f plugins/NEXORA_Cosmetics/pom.xml clean package\n          mvn -B -f plugins/NEXORA_Prefix/pom.xml clean package
+          mvn -B -f plugins/NEXORA_Cosmetics/pom.xml clean package
+          mvn -B -f plugins/NEXORA_Prefix/pom.xml clean package
       - name: Assemble ready-to-install package
         run: |
           mkdir -p package/plugins
@@ -45,7 +47,8 @@ jobs:
           cp plugins/NEXORA_PvP/target/NEXORA_PvP.jar package/plugins/
           cp plugins/NEXORA_Scoreboard/target/NEXORA_Scoreboard.jar package/plugins/
           cp plugins/NEXORA_Beasts/target/nexora-beasts-0.1.1.jar package/plugins/NEXORA_Beasts.jar
-          cp plugins/NEXORA_Cosmetics/target/NEXORA_Cosmetics.jar package/plugins/\n          cp plugins/NEXORA_Prefix/target/NEXORA_Prefix.jar package/plugins/
+          cp plugins/NEXORA_Cosmetics/target/NEXORA_Cosmetics.jar package/plugins/
+          cp plugins/NEXORA_Prefix/target/NEXORA_Prefix.jar package/plugins/
           cat > package/INSTALL.txt <<'EOF'
           NEXORA — plugin update
 
@@ -60,7 +63,8 @@ jobs:
           - NEXORA_PvP.jar — combat mode and PvP statistics
           - NEXORA_Scoreboard.jar — server HUD
           - NEXORA_Beasts.jar — creature collection and companion system
-          - NEXORA_Cosmetics.jar — auras, chat/nickname colors and join/kill effects\n          - NEXORA_Prefix.jar — custom prefixes in chat and nametags
+          - NEXORA_Cosmetics.jar — auras, chat/nickname colors and join/kill effects
+          - NEXORA_Prefix.jar — custom prefixes in chat and nametags
           EOF
           zip -r NEXORA_Server_Update.zip package
       - uses: actions/upload-artifact@v4
