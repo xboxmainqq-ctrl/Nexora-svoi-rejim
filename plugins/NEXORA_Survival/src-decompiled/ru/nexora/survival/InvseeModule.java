@@ -29,9 +29,15 @@ final class InvseeModule implements Listener {
             return true;
         }
         if (args.length != 1) {
-            viewer.sendMessage("§e/invsee <игрок>");
+            viewer.sendMessage("§e/invsee <игрок|off>");
             return true;
         }
+        if (args[0].equalsIgnoreCase("off") || args[0].equalsIgnoreCase("close")) {
+            closeView(viewer.getUniqueId());
+            viewer.sendMessage(NEXORASurvival.PREFIX + "§aПросмотр инвентаря закрыт.");
+            return true;
+        }
+        closeView(viewer.getUniqueId());
         Player target = plugin.getServer().getPlayerExact(args[0]);
         if (target == null || !target.isOnline()) {
             viewer.sendMessage(NEXORASurvival.PREFIX + "§cИгрок должен быть в сети.");
@@ -62,14 +68,29 @@ final class InvseeModule implements Listener {
         }
     }
 
+    private void closeView(UUID viewerId) {
+        UUID targetId = viewing.remove(viewerId);
+        if (targetId == null) return;
+        Player viewer = plugin.getServer().getPlayer(viewerId).orElse(null);
+        Player target = plugin.getServer().getPlayer(targetId).orElse(null);
+        if (viewer != null && target != null) viewer.removeWindow(target.getInventory());
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        viewing.remove(id);
-        viewing.entrySet().removeIf(entry -> entry.getValue().equals(id));
+        closeView(id);
+        for (Map.Entry<UUID, UUID> entry : new HashMap<>(viewing).entrySet()) {
+            if (entry.getValue().equals(id)) {
+                Player viewer = plugin.getServer().getPlayer(entry.getKey()).orElse(null);
+                if (viewer != null) viewer.removeWindow(event.getPlayer().getInventory());
+                viewing.remove(entry.getKey());
+            }
+        }
     }
 
     void shutdown() {
+        for (UUID id : new HashMap<>(viewing).keySet()) closeView(id);
         viewing.clear();
     }
 }
