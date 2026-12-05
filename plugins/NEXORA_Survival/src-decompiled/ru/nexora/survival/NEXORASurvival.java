@@ -56,6 +56,8 @@ extends PluginBase implements Listener {
     private ModerationModule moderation;
     private RankBridge rankBridge;
     private UtilityModule utilities;
+    private SpecModule spec;
+    private InvseeModule invsee;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -75,9 +77,11 @@ extends PluginBase implements Listener {
         this.reports = new ReportModule(this);
         this.moderation = new ModerationModule(this);
         this.utilities = new UtilityModule(this);
+        this.spec = new SpecModule(this);
+        this.invsee = new InvseeModule(this);
         this.rankBridge.migrateLegacy();
         this.getServer().getPluginManager().registerEvents(this, (Plugin)this);
-        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities}) {
+        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities, this.spec, this.invsee}) {
             this.getServer().getPluginManager().registerEvents(listener, (Plugin)this);
         }
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this::flushAll, 1200);
@@ -118,6 +122,8 @@ extends PluginBase implements Listener {
         if (this.shop != null) {
             this.shop.shutdown();
         }
+        if (this.spec != null) this.spec.shutdown();
+        if (this.invsee != null) this.invsee.shutdown();
         this.flushAll();
     }
 
@@ -155,7 +161,7 @@ extends PluginBase implements Listener {
             this.openEnderChest(player);
             return true;
         }
-        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+        return this.spec.handle(sender, name, args) || this.invsee.handle(sender, name, args) || this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
     }
 
     @EventHandler
