@@ -130,6 +130,12 @@ implements Listener {
         player.sendMessage(NEXORASurvival.PREFIX + "§aТвой префикс установлен: §r§8[§r" + value + "§8]");
     }
 
+    void openCosmetics(Player player) {
+        if (player != null && player.isOnline()) {
+            this.cosmeticsMenu(player);
+        }
+    }
+
     private void cosmeticsMenu(Player player) {
         List<String> labels = List.of(
             "\u00a7bЦвет ника\n\u00a77Изменить отображаемое имя",
