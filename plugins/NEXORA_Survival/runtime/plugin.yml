@@ -56,6 +56,10 @@ commands:
   tpdeny:
     description: Deny a teleport request
     usage: "/tpdeny"
+  ec:
+    description: Open your ender chest
+    usage: "/ec"
+    aliases: ["enderchest"]
   kit:
     description: Receive a kit
     usage: "/kit [name]"
