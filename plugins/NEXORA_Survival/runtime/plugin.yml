@@ -60,6 +60,9 @@ commands:
     description: Open your ender chest
     usage: "/ec"
     aliases: ["enderchest"]
+  cosmetics:
+    description: Customize nickname, chat and rank colors
+    usage: "/cosmetics"
   kit:
     description: Receive a kit
     usage: "/kit [name]"
