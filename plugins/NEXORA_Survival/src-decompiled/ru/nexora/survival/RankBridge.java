@@ -83,6 +83,33 @@ final class RankBridge {
         return Boolean.TRUE.equals(value);
     }
 
+    boolean hasPrivilegeAtLeast(UUID uuid, String minimum) {
+        String id = this.rankId(uuid).toLowerCase(Locale.ROOT);
+        int actual = switch (id) {
+            case "vip", "aurvex", "nova" -> 1;
+            case "premium", "zyreth", "pulse" -> 2;
+            case "creative", "veloria", "vortex" -> 3;
+            case "king", "kryon", "eclipse" -> 4;
+            case "phoenix", "nymeris", "astral" -> 5;
+            case "griefer", "solvex", "phantom", "elite" -> 6;
+            case "magister", "eclyra", "sovereign" -> 7;
+            case "creator", "nexorion", "infinity", "legend" -> 8;
+            default -> 0;
+        };
+        int required = switch (minimum.toLowerCase(Locale.ROOT)) {
+            case "vip" -> 1;
+            case "premium" -> 2;
+            case "creative" -> 3;
+            case "king" -> 4;
+            case "phoenix" -> 5;
+            case "griefer" -> 6;
+            case "magister" -> 7;
+            case "creator" -> 8;
+            default -> Integer.MAX_VALUE;
+        };
+        return actual >= required;
+    }
+
     boolean hasKit(UUID uuid, String kit) {
         Object staffAllowed = this.call(this.staff, "hasKit", new Class[]{UUID.class, String.class}, uuid, kit);
         if (Boolean.TRUE.equals(staffAllowed)) {
