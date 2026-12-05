@@ -78,6 +78,11 @@ final class RankBridge {
         return value instanceof Number && (n = (Number)value).intValue() >= 0 ? n.intValue() : 3;
     }
 
+    boolean hasPermission(UUID uuid, String permission) {
+        Object value = this.call(this.donate, "hasPermission", new Class[]{UUID.class, String.class}, uuid, permission);
+        return Boolean.TRUE.equals(value);
+    }
+
     boolean hasKit(UUID uuid, String kit) {
         Object staffAllowed = this.call(this.staff, "hasKit", new Class[]{UUID.class, String.class}, uuid, kit);
         if (Boolean.TRUE.equals(staffAllowed)) {
