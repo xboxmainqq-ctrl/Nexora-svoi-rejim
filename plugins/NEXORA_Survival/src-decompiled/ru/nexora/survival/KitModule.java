@@ -74,7 +74,7 @@ final class KitModule {
      * Protection/Sharpness matching its level, plus the requested utility supplies.
      */
     private void migrateDonateKitContents() {
-        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 5) return;
+        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 6) return;
 
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
         for (int tier = 1; tier <= ids.length; tier++) {
@@ -130,7 +130,7 @@ final class KitModule {
         for (String id : ids) {
             plugin.getConfig().set("kits." + id + ".cooldown-hours", 48);
         }
-        plugin.getConfig().set("kits.schema-version", 5);
+        plugin.getConfig().set("kits.schema-version", 6);
         plugin.saveConfig();
         plugin.getLogger().info("Донат-киты обновлены: предметы и уровни чар по рангу.");
     }
@@ -553,7 +553,7 @@ final class KitModule {
                 int level = Integer.parseInt(parts[i + 1].trim());
                 Enchantment enchantment = Enchantment.getEnchantment(enchantId);
                 if (enchantment != null && level > 0) {
-                    item.addEnchantment(enchantment.setLevel(level));
+                    item.addEnchantment(enchantment.setLevel(level, false));
                     enchants.add(ENCHANT_NAMES.getOrDefault(enchantId, "Чар " + enchantId) + " " + roman(level));
                 }
             }
