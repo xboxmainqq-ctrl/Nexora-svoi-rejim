@@ -156,6 +156,19 @@ final class KitModule {
         items.add(item);
     }
 
+    /** The server may clamp enchantments to the vanilla maximum; the kits need the exact level (Protection 8 ...). */
+    private static Enchantment forceLevel(Enchantment enchantment, int level) {
+        if (enchantment.getLevel() == level) return enchantment;
+        try {
+            java.lang.reflect.Field field = Enchantment.class.getDeclaredField("level");
+            field.setAccessible(true);
+            field.setInt(enchantment, level);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // the clamped level is better than no enchantment
+        }
+        return enchantment;
+    }
+
     /** The claims file, shared with SocialModule (first-join mark and flushing). */
     Store store() {
         return store;
@@ -561,7 +574,7 @@ final class KitModule {
                 int level = Integer.parseInt(parts[i + 1].trim());
                 Enchantment enchantment = Enchantment.getEnchantment(enchantId);
                 if (enchantment != null && level > 0) {
-                    item.addEnchantment(enchantment.setLevel(level, false));
+                    item.addEnchantment(forceLevel(enchantment.setLevel(level, false), level));
                     enchants.add(ENCHANT_NAMES.getOrDefault(enchantId, "Чар " + enchantId) + " " + roman(level));
                 }
             }

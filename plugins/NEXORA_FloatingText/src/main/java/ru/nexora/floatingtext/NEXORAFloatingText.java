@@ -330,7 +330,7 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
         File file = new File(cases.getDataFolder(), "case-blocks.yml");
         if (!file.exists()) return;
         Config cfg = new Config(file, Config.YAML);
-        Map<String,String> labels = Map.of("keys","§l§bКЕЙС КЛЮЧЕЙ","nexcoins","§l§6КЕЙС NEXCOINS","donate","§l§6КЕЙС ДОНАТА");
+        Map<String,String> labels = Map.of("keys","§l§bКЕЙС КЛЮЧЕЙ","nexcoins","§l§6КЕЙС NEXCOINS","donate","§l§6КЕЙС ДОНАТА","items","§l§dКЕЙС ДОНАТ-ПРЕДМЕТОВ");
         for (String entry : cfg.getStringList("locations")) {
             String[] p = entry.split("\\|",5);
             if(p.length!=5) continue;

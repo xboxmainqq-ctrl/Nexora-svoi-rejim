@@ -364,42 +364,77 @@ final class UtilityModule implements Listener {
     }
 
 
+    /** Where the temporary ender chest of a player stands (the client needs a real chest block to open the window). */
+    private final Map<UUID, int[]> enderSpots = new HashMap<>();
+
+    /** Puts a real ender chest block into free air above the player, opens the player's ender chest on it and removes it on close. */
     private void enderChest(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
-        openEnderChest(p, 0);
-    }
-
-    /** Bedrock needs time to close the chat/form window before another container can open. */
-    private void openEnderChest(Player player, int attempt) {
-        // First attempt waits 15 ticks; retries wait 5 ticks while another window is still active.
-        int delay = attempt == 0 ? 15 : 5;
-        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
-            if (!player.isOnline()) return;
-            try {
-                cn.nukkit.inventory.Inventory inventory = player.getEnderChestInventory();
-                player.removeWindow(inventory);
-                int windowId = player.addWindow(inventory);
-                if (windowId >= 0) {
-                    player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+        try {
+            cn.nukkit.inventory.Inventory inventory = p.getEnderChestInventory();
+            if (p.getWindowId(inventory) > 0) {
+                p.removeWindow(inventory);
+            }
+            removeEnderSpot(p.getUniqueId(), p.getLevel());
+            cn.nukkit.level.Level level = p.getLevel();
+            int x = p.getFloorX();
+            int z = p.getFloorZ();
+            Vector3 spot = null;
+            for (int up = 3; up <= 7 && spot == null; up++) {
+                int y = p.getFloorY() + up;
+                if (y > 250) break;
+                Vector3 candidate = new Vector3(x, y, z);
+                if (level.getBlock(candidate).getId() == cn.nukkit.block.BlockID.AIR) spot = candidate;
+            }
+            for (int down = 2; down <= 4 && spot == null; down++) {
+                int y = p.getFloorY() - down;
+                if (y < -60) break;
+                Vector3 candidate = new Vector3(x, y, z);
+                if (level.getBlock(candidate).getId() == cn.nukkit.block.BlockID.AIR) spot = candidate;
+            }
+            if (spot == null) {
+                p.sendMessage(PREFIX + "§cЗдесь нет места для сундука Края. Отойди на открытое место.");
+                return;
+            }
+            level.setBlock(spot, new cn.nukkit.block.BlockEnderChest(), true, false);
+            enderSpots.put(p.getUniqueId(), new int[]{spot.getFloorX(), spot.getFloorY(), spot.getFloorZ()});
+            Vector3 where = spot;
+            // let the client receive the block and close the chat screen before the window opens on it
+            plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+                if (!p.isOnline()) {
+                    removeEnderSpot(p.getUniqueId(), level);
                     return;
                 }
-                if (attempt < 5) {
-                    openEnderChest(player, attempt + 1);
-                } else {
-                    player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Закрой открытый инвентарь и попробуй снова.");
-                    plugin.getLogger().warning("Не удалось открыть PlayerEnderChestInventory для " + player.getName() + " после " + (attempt + 1) + " попыток.");
+                if (level.getBlock(where) instanceof cn.nukkit.block.BlockEnderChest chest) {
+                    p.setViewingEnderChest(chest);
                 }
-            } catch (RuntimeException ex) {
-                if (attempt < 5) {
-                    openEnderChest(player, attempt + 1);
-                } else {
-                    player.sendMessage(PREFIX + "§cОшибка открытия эндер-сундука. Сообщи администрации.");
-                    plugin.getLogger().warning("Ошибка открытия эндер-сундука для " + player.getName() + ": " + ex.getMessage());
-                }
-            }
-        }, delay);
+                p.addWindow(inventory);
+            }, 12);
+        } catch (RuntimeException error) {
+            plugin.getLogger().warning("/ec не открылся у " + p.getName() + ": " + error);
+            p.sendMessage(PREFIX + "§cНе удалось открыть сундук Края, попробуй ещё раз.");
+        }
     }
+
+    private void removeEnderSpot(UUID id, cn.nukkit.level.Level level) {
+        int[] spot = enderSpots.remove(id);
+        if (spot == null || level == null) return;
+        Vector3 where = new Vector3(spot[0], spot[1], spot[2]);
+        if (level.getBlock(where).getId() == cn.nukkit.block.BlockID.ENDER_CHEST) {
+            level.setBlock(where, cn.nukkit.block.Block.get(cn.nukkit.block.BlockID.AIR), true, false);
+        }
+    }
+
+    /** Takes the temporary block away when the window closes. */
+    @EventHandler
+    public void onEnderClosed(cn.nukkit.event.inventory.InventoryCloseEvent event) {
+        Player p = event.getPlayer();
+        if (!(event.getInventory() instanceof cn.nukkit.inventory.PlayerEnderChestInventory)) return;
+        cn.nukkit.level.Level level = p.getLevel();
+        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> removeEnderSpot(p.getUniqueId(), level), 3);
+    }
+
     private void trash(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;

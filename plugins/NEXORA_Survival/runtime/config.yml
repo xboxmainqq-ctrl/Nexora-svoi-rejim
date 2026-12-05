@@ -74,6 +74,7 @@ chat:
 # Ранги и привилегии находятся в отдельных плагинах NEXORA_Donate и NEXORA_AdminRanks.
 
 start-kit-on-first-join: true
+kits-enchant-version: 1
 kits:
   schema-version: 7
   start:

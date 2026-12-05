@@ -1,7 +1,7 @@
 name: Build NEXORA Cases
 on:
   push:
-    branches: [main, feature/nexora-menus-v2]
+    branches: [main, feature/nexora-menus-v2, merge/unified-survival]
     paths:
       - "plugins/NEXORA_Cases/pom.xml"
       - "plugins/NEXORA_Cases/src/**"
@@ -10,6 +10,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: nexora-dist-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
