@@ -117,10 +117,10 @@ final class KitModule {
                 }
                 upgraded.add(raw);
             }
-            addKitItemIfMissing(upgraded, "368:0:16");
-            addKitItemIfMissing(upgraded, "130:0:1");
-            addKitItemIfMissing(upgraded, "396:0:64");
-            addKitItemIfMissing(upgraded, "45:0:64");
+            setKitItem(upgraded, "368:0:16");
+            setKitItem(upgraded, "130:0:1");
+            setKitItem(upgraded, "396:0:64");
+            setKitItem(upgraded, "45:0:64");
             plugin.getConfig().set(path, upgraded);
         }
         plugin.getConfig().set("kits.schema-version", 1);
@@ -128,11 +128,9 @@ final class KitModule {
         plugin.getLogger().info("Донат-киты обновлены: предметы и уровни чар по рангу.");
     }
 
-    private void addKitItemIfMissing(List<String> items, String item) {
+    private void setKitItem(List<String> items, String item) {
         String itemId = item.substring(0, item.indexOf(':'));
-        for (String existing : items) {
-            if (existing.startsWith(itemId + ":")) return;
-        }
+        items.removeIf(existing -> existing.startsWith(itemId + ":"));
         items.add(item);
     }
 
