@@ -87,9 +87,11 @@ final class ShopModule {
 
     private void loadCatalog() {
         File file = new File(plugin.getDataFolder(), "shop.yml");
+        Config legacyCatalog = null;
         if (file.exists()) {
             Config existing = new Config(file, Config.YAML);
             if (existing.getInt("shop-version", 0) < CATALOG_VERSION) {
+                legacyCatalog = existing;
                 File backup = new File(plugin.getDataFolder(), "shop-old.yml");
                 if (backup.exists()) {
                     int suffix = 2;
@@ -100,14 +102,18 @@ final class ShopModule {
                 }
                 if (!file.renameTo(backup)) {
                     plugin.getLogger().warning("Магазин: не удалось сохранить старый shop.yml как " + backup.getName());
+                    legacyCatalog = null;
                 } else {
                     plugin.getLogger().info("Магазин: прежний каталог сохранён как " + backup.getName());
                 }
-                plugin.getLogger().info("Магазин: каталог обновлён, прежний shop.yml сохранён как shop-old.yml.");
             }
         }
         plugin.saveResource("shop.yml", false);
         Config catalog = new Config(new File(plugin.getDataFolder(), "shop.yml"), Config.YAML);
+        if (legacyCatalog != null) {
+            mergeLegacyCatalog(legacyCatalog, catalog);
+            plugin.getLogger().info("Магазин: старые товары и настройки объединены с новым каталогом.");
+        }
         ConfigSection all = catalog.getSection("sections");
         List<String> problems = new ArrayList<>();
         for (String sectionId : all.getKeys(false)) {
@@ -131,6 +137,45 @@ final class ShopModule {
         }
         int goodsTotal = sections.stream().mapToInt(s -> s.goods().size()).sum();
         plugin.getLogger().info("Магазин: разделов " + sections.size() + ", товаров " + goodsTotal + ".");
+    }
+
+    /** Preserve every old section, good, price and custom field while adding new default goods. */
+    private void mergeLegacyCatalog(Config legacy, Config catalog) {
+        for (String key : legacy.getKeys(false)) {
+            if (key.equals("shop-version") || key.equals("sections")) {
+                continue;
+            }
+            copyCatalogValue(legacy, catalog, key, key);
+        }
+        ConfigSection oldSections = legacy.getSection("sections");
+        if (oldSections != null) {
+            for (String sectionId : oldSections.getKeys(false)) {
+                ConfigSection oldSection = oldSections.getSection(sectionId);
+                if (oldSection != null) {
+                    copyCatalogSection(oldSection, catalog, "sections." + sectionId);
+                }
+            }
+        }
+        catalog.set("shop-version", CATALOG_VERSION);
+        catalog.save();
+    }
+
+    private void copyCatalogSection(ConfigSection source, Config target, String path) {
+        for (String key : source.getKeys(false)) {
+            copyCatalogValue(source, target, key, path + "." + key);
+        }
+    }
+
+    private void copyCatalogValue(ConfigSection source, Config target, String key, String targetPath) {
+        ConfigSection nested = source.getSection(key);
+        if (nested != null) {
+            copyCatalogSection(nested, target, targetPath);
+            return;
+        }
+        Object value = source.get(key);
+        if (value != null) {
+            target.set(targetPath, value);
+        }
     }
 
     private Good readGood(ConfigSection raw, String where, List<String> problems) {
