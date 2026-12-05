@@ -161,9 +161,6 @@ commands:
   anvil:
     description: Open an anvil
     usage: "/anvil"
-  clear:
-    description: Clear your inventory
-    usage: "/clear"
   top:
     description: Teleport to the highest safe point above you
     usage: "/top"
