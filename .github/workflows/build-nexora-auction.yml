@@ -1,0 +1,32 @@
+name: Build NEXORA_Auction
+on:
+  push:
+    branches: [recovery/restore-original-server]
+    paths:
+      - 'plugins/NEXORA_Auction/**'
+      - 'plugins/NEXORA_Survival/src-decompiled/ru/nexora/survival/NEXORASurvival.java'
+      - '.github/workflows/build-nexora-auction.yml'
+      - '.github/workflows/build-nexora-survival.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-auction:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build auction
+        working-directory: plugins/NEXORA_Auction
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Upload auction JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Auction
+          path: plugins/NEXORA_Auction/target/NEXORA_Auction.jar
+          if-no-files-found: error
+          retention-days: 90
