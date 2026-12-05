@@ -57,7 +57,6 @@ extends PluginBase implements Listener {
     private RankBridge rankBridge;
     private UtilityModule utilities;
     private SpecModule spec;
-    private KitModule kits;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -66,7 +65,6 @@ extends PluginBase implements Listener {
             return;
         }
         this.saveDefaultConfig();
-        this.ensureDonateKits();
         this.rankBridge = new RankBridge(this);
         this.economy = new EconomyModule(this);
         this.teleports = new TeleportModule(this);
@@ -78,7 +76,6 @@ extends PluginBase implements Listener {
         this.moderation = new ModerationModule(this);
         this.utilities = new UtilityModule(this);
         this.spec = new SpecModule(this);
-        this.kits = new KitModule(this);
         this.rankBridge.migrateLegacy();
         this.getServer().getPluginManager().registerEvents(this, (Plugin)this);
         for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities, this.spec}) {
@@ -86,44 +83,6 @@ extends PluginBase implements Listener {
         }
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this::flushAll, 1200);
         this.getLogger().info("NEXORA_Survival \u0432\u043a\u043b\u044e\u0447\u0451\u043d: \u044d\u043a\u043e\u043d\u043e\u043c\u0438\u043a\u0430, \u0442\u0435\u043b\u0435\u043f\u043e\u0440\u0442\u044b, \u043a\u043b\u0430\u043d\u044b, \u0447\u0430\u0442, \u043a\u0438\u0442\u044b \u0438 \u0430\u0440\u0441\u0435\u043d\u0430\u043b. \u0420\u0430\u043d\u0433\u0438 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u044b \u0438\u0437 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0445 \u043f\u043b\u0430\u0433\u0438\u043d\u043e\u0432.");
-    }
-
-    private void ensureDonateKits() {
-        String[] ids = {"creator", "magister", "griefer", "phoenix", "king", "creative", "premium", "vip"};
-        String[] names = {"Набор Создателя", "Набор Магистра", "Набор Грифера", "Набор Феникса", "Набор Короля", "Набор Креатива", "Набор Премиум", "Набор ВИП"};
-        String[] weapons = {"arcane_staff", "war_axe", "diamond_edge", "hunter_bow", "iron_fang", "gold_dagger", "stone_cleaver", "rust_blade"};
-        String[] armorSets = {"dragon", "raider", "knight", "knight", "guard", "guard", "scout", "scout"};
-        for (int i = 0; i < ids.length; i++) {
-            String path = "kits.kit_" + ids[i];
-            int level = 8 - i;
-            List<String> items = new java.util.ArrayList<>(this.getConfig().getStringList(path + ".items"));
-            if (items.isEmpty()) {
-                items = new java.util.ArrayList<>(List.of(
-                    "306:0:1:protection=" + level,
-                    "307:0:1:protection=" + level,
-                    "308:0:1:protection=" + level,
-                    "309:0:1:protection=" + level,
-                    "267:0:1:sharpness=" + level,
-                    "261:0:1", "262:0:32", "364:0:24", "5:0:48", "4:0:48", "50:0:16"
-                ));
-            }
-            String weapon = "gear:" + weapons[i] + ":" + level;
-            String armor = "gear:" + armorSets[i] + ":" + level;
-            if (!items.contains(weapon)) items.add(weapon);
-            if (!items.contains(armor)) items.add(armor);
-            this.getConfig().set(path + ".name", names[i]);
-            this.getConfig().set(path + ".cooldown-hours", 48);
-            this.getConfig().set(path + ".items", items);
-        }
-        // Keep the original VIP kit contents while migrating to the new privilege IDs.
-        List<String> vipItems = new java.util.ArrayList<>(this.getConfig().getStringList("kits.kit_vip.items"));
-        for (String legacyItem : List.of("298:0:1", "299:0:1", "300:0:1", "301:0:1", "272:0:1")) {
-            if (!vipItems.contains(legacyItem)) {
-                vipItems.add(legacyItem);
-            }
-        }
-        this.getConfig().set("kits.kit_vip.items", vipItems);
-        this.saveConfig();
     }
 
     public void onDisable() {
@@ -176,7 +135,7 @@ extends PluginBase implements Listener {
             this.social.openCosmetics(player);
             return true;
         }
-        return this.kits.handle(sender, name, args) || this.spec.handle(sender, name, args) || this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+        return this.spec.handle(sender, name, args) || this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
     }
 
     @EventHandler
