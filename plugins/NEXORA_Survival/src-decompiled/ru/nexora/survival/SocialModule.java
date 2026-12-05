@@ -40,14 +40,17 @@ final class SocialModule
 implements Listener {
     private final NEXORASurvival plugin;
     private final Store kits;
+    private final Store cosmetics;
 
     SocialModule(NEXORASurvival plugin) {
         this.plugin = plugin;
         this.kits = new Store(new File(plugin.getDataFolder(), "kits.yml"));
+        this.cosmetics = new Store(new File(plugin.getDataFolder(), "cosmetics.yml"));
     }
 
     void flush() {
         this.kits.flush();
+        this.cosmetics.flush();
     }
 
     String rankId(UUID id) {
@@ -65,12 +68,61 @@ implements Listener {
         return this.plugin.rankBridge().homesLimit(player.getUniqueId());
     }
 
+    private String cosmeticColor(Player player, String key, String fallback) {
+        return this.cosmetics.cfg.getString("players." + player.getUniqueId() + "." + key, fallback);
+    }
+
+    private String coloredRank(Player player) {
+        String raw = this.prefix(player);
+        if (raw == null || raw.isEmpty()) raw = "\u00a77Игрок";
+        raw = raw.replaceAll("(?i)\u00a7[0-9a-f]", "");
+        return this.cosmeticColor(player, "rank", "\u00a7f") + raw;
+    }
+
     private void applyDisplay(Player player) {
-        String rankPrefix = this.prefix(player);
-        String rankTag = rankPrefix.isEmpty() ? "\u00a78[\u00a77Игрок\u00a78]" : "\u00a78[" + rankPrefix + "\u00a78]";
-        player.setDisplayName(rankTag + " \u00a7f" + player.getName());
+        String rankTag = "\u00a78[" + this.coloredRank(player) + "\u00a78]";
+        String nick = this.cosmeticColor(player, "nick", "\u00a7f") + player.getName();
+        player.setDisplayName(rankTag + " " + nick);
         String clanTag = this.plugin.clans().tag(player);
-        player.setNameTag(rankTag + (String)(clanTag.isEmpty() ? "" : " " + clanTag) + " \u00a7f" + player.getName());
+        player.setNameTag(rankTag + (clanTag.isEmpty() ? "" : " " + clanTag) + " " + nick);
+    }
+
+    private void cosmeticsMenu(Player player) {
+        List<String> labels = List.of(
+            "\u00a7bЦвет ника\n\u00a77Изменить отображаемое имя",
+            "\u00a7bЦвет чата\n\u00a77Изменить цвет сообщений",
+            "\u00a7bЦвет привилегии\n\u00a77Изменить цвет названия ранга"
+        );
+        NEXORASurvival.choose(player, "\u00a70КОСМЕТИКА", "\u00a77Выбери, что хочешь настроить:", labels, index -> {
+            String key = switch (index) {
+                case 0 -> "nick";
+                case 1 -> "chat";
+                default -> "rank";
+            };
+            this.cosmeticColorMenu(player, key);
+        });
+    }
+
+    private void cosmeticColorMenu(Player player, String key) {
+        String title = switch (key) {
+            case "nick" -> "ЦВЕТ НИКА";
+            case "chat" -> "ЦВЕТ ЧАТА";
+            default -> "ЦВЕТ ПРИВИЛЕГИИ";
+        };
+        String[] codes = {"§0","§1","§2","§3","§4","§5","§6","§7","§8","§9","§a","§b","§c","§d","§e","§f"};
+        String[] names = {"Чёрный","Тёмно-синий","Тёмно-зелёный","Тёмно-бирюзовый","Тёмно-красный","Тёмно-фиолетовый","Золотой","Серый","Тёмно-серый","Синий","Зелёный","Бирюзовый","Красный","Розовый","Жёлтый","Белый"};
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; i < codes.length; i++) labels.add(codes[i] + names[i]);
+        labels.add("§r§fСбросить цвет");
+        NEXORASurvival.choose(player, "§0" + title, "§7Выбери цвет:", labels, index -> {
+            String value = index == codes.length ? "" : codes[index];
+            this.cosmetics.cfg.set("players." + player.getUniqueId() + "." + key, value);
+            this.cosmetics.touch();
+            this.cosmetics.flush();
+            this.applyDisplay(player);
+            player.sendMessage(NEXORASurvival.PREFIX + "§aНастройка сохранена.");
+            this.cosmeticsMenu(player);
+        });
     }
 
     void refreshDisplay(Player player) {
@@ -82,7 +134,7 @@ implements Listener {
         boolean firstJoin;
         Player player = event.getPlayer();
         this.applyDisplay(player);
-        event.setJoinMessage("\u00a78[\u00a7a+\u00a78] " + this.prefix(player) + " \u00a7f" + player.getName());
+        event.setJoinMessage("\u00a78[\u00a7a+\u00a78] " + this.coloredRank(player) + " " + this.cosmeticColor(player, "nick", "\u00a7f") + player.getName());
         boolean bl = firstJoin = !this.kits.cfg.exists("players." + String.valueOf(player.getUniqueId()) + ".start");
         if (firstJoin && this.plugin.getConfig().getBoolean("start-kit-on-first-join", true) && this.plugin.getConfig().exists("kits.start.items")) {
             this.plugin.getServer().getScheduler().scheduleDelayedTask((Plugin)this.plugin, () -> {
@@ -98,7 +150,7 @@ implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
-        event.setQuitMessage("\u00a78[\u00a7c-\u00a78] " + this.prefix(player) + " \u00a7f" + player.getName());
+        event.setQuitMessage("\u00a78[\u00a7c-\u00a78] " + this.coloredRank(player) + " " + this.cosmeticColor(player, "nick", "\u00a7f") + player.getName());
     }
 
     @EventHandler(ignoreCancelled=true)
@@ -112,15 +164,23 @@ implements Listener {
         if (message.isEmpty()) {
             return;
         }
-        String rankPrefix = this.prefix(player);
-        String rankTag = rankPrefix.isEmpty() ? "\u00a78[\u00a77Игрок\u00a78]" : "\u00a78[" + rankPrefix + "\u00a78]";
+        String rankTag = "\u00a78[" + this.coloredRank(player) + "\u00a78]";
         String clanTag = this.plugin.clans().tag(player);
-        String line = rankTag + (String)(clanTag.isEmpty() ? "" : " " + clanTag) + " \u00a7f" + player.getName() + "\u00a77: \u00a7f" + message;
+        String nick = this.cosmeticColor(player, "nick", "\u00a7f") + player.getName();
+        String line = rankTag + (clanTag.isEmpty() ? "" : " " + clanTag) + " " + nick + "\u00a77: " + this.cosmeticColor(player, "chat", "\u00a7f") + message;
         this.plugin.getServer().broadcastMessage(line);
     }
 
     boolean handle(CommandSender sender, String cmd, String[] args) {
         switch (cmd) {
+            case "cosmetics": {
+                if (!(sender instanceof Player)) {
+                    sender.sendMessage("\u00a7cКоманда доступна только игроку.");
+                    return true;
+                }
+                this.cosmeticsMenu((Player)sender);
+                break;
+            }
             case "kit": {
                 if (!(sender instanceof Player)) {
                     sender.sendMessage("\u00a7c\u041a\u043e\u043c\u0430\u043d\u0434\u0430 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430 \u0442\u043e\u043b\u044c\u043a\u043e \u0438\u0433\u0440\u043e\u043a\u0443.");
