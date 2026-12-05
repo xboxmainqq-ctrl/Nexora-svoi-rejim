@@ -258,8 +258,8 @@ final class KitModule {
         int hours = plugin.getConfig().getInt("kits." + id + ".cooldown-hours", 24);
         long last = store.cfg.getLong("players." + uuid + "." + id, 0L);
         if (last <= 0L) return 0L;
-        if (hours <= 0) return -1L;
-        return Math.max(0L, last + hours * 3_600_000L - System.currentTimeMillis());
+        // All kits are repeatable immediately; legacy claim timestamps are ignored.
+        return 0L;
     }
 
     /** Admins take any kit at any time: no cooldown, no "one time only", and nothing is recorded for them. */
@@ -336,7 +336,7 @@ final class KitModule {
 
         StringBuilder body = new StringBuilder(LINE);
         body.append("\n§7Статус: ").append(status(player, id));
-        body.append("\n§7Повтор: §f").append(hours <= 0 ? "один раз" : "раз в " + hours + " ч.");
+        body.append("\n§7Повтор: §fбез задержки");
         List<String> perks = plugin.getConfig().getStringList(path + ".perk-effects");
         StringBuilder effects = new StringBuilder();
         for (String perk : perks) {
@@ -438,11 +438,7 @@ final class KitModule {
             player.sendMessage(NEXORASurvival.PREFIX + "§cВ наборе нет корректных предметов. Сообщи администрации.");
             return false;
         }
-        if (!free) {
-            store.cfg.set("players." + player.getUniqueId() + "." + id, System.currentTimeMillis());
-            store.touch();
-            store.flush();
-        }
+        // Do not write claim timestamps: every kit can be claimed again immediately.
 
         player.sendMessage(NEXORASurvival.PREFIX + "§aТы получил набор §f" + displayName(id) + "§a. Предметов: §f" + delivery.items() + "§a.");
         if (delivery.dropped() > 0) {
