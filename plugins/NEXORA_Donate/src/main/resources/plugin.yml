@@ -1,6 +1,6 @@
 name: NEXORA_Donate
 main: ru.nexora.donate.NEXORADonate
-version: "2.1.0"
+version: "2.3.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Простой каталог донат-привилегий NEXORA"
@@ -12,6 +12,12 @@ commands:
   donaterank:
     description: Выдать или снять донат-привилегию
     usage: "/donaterank <игрок> <ранг|remove>"
+  nexcoins:
+    description: Показать баланс NEXCoins
+    usage: "/nexcoins [игрок]"
+  nexcoin:
+    description: Управление балансом NEXCoins
+    usage: "/nexcoin <give|take|set> <игрок> <количество>"
 permissions:
   nexora.donate.manage:
     description: Управление донат-привилегиями
