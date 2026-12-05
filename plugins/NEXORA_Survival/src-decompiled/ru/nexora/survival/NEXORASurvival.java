@@ -202,28 +202,79 @@ extends PluginBase implements Listener {
         this.openEnderChest(event.getPlayer());
     }
 
+    private final java.util.Map<UUID, int[]> enderSpots = new java.util.HashMap<>();
+
     private void openEnderChest(Player player) {
-        if (player == null || !player.isOnline()) {
-            return;
-        }
-        // Open after command preprocessing finishes. Opening synchronously inside
-        // PlayerCommandPreprocessEvent can be overridden by the command pipeline.
+        if (player == null || !player.isOnline()) return;
         this.getServer().getScheduler().scheduleDelayedTask(this, () -> {
-            if (!player.isOnline()) {
-                return;
+            if (!player.isOnline()) return;
+            try {
+                cn.nukkit.inventory.Inventory inventory = player.getEnderChestInventory();
+                if (player.getWindowId(inventory) > 0) player.removeWindow(inventory);
+                cn.nukkit.level.Level level = player.getLevel();
+                removeEnderSpot(player.getUniqueId(), level);
+
+                int x = player.getFloorX();
+                int z = player.getFloorZ();
+                cn.nukkit.math.Vector3 spot = null;
+                for (int up = 3; up <= 7 && spot == null; up++) {
+                    int y = player.getFloorY() + up;
+                    if (y > 250) break;
+                    cn.nukkit.math.Vector3 candidate = new cn.nukkit.math.Vector3(x, y, z);
+                    if (level.getBlock(candidate).getId() == cn.nukkit.block.BlockID.AIR) spot = candidate;
+                }
+                for (int down = 2; down <= 4 && spot == null; down++) {
+                    int y = player.getFloorY() - down;
+                    if (y < -60) break;
+                    cn.nukkit.math.Vector3 candidate = new cn.nukkit.math.Vector3(x, y, z);
+                    if (level.getBlock(candidate).getId() == cn.nukkit.block.BlockID.AIR) spot = candidate;
+                }
+                if (spot == null) {
+                    player.sendMessage(PREFIX + "§cЗдесь нет места для сундука Края. Отойди на открытое место.");
+                    return;
+                }
+                level.setBlock(spot, new cn.nukkit.block.BlockEnderChest(), true, false);
+                enderSpots.put(player.getUniqueId(), new int[]{spot.getFloorX(), spot.getFloorY(), spot.getFloorZ()});
+                cn.nukkit.math.Vector3 openAt = spot;
+                this.getServer().getScheduler().scheduleDelayedTask(this, () -> {
+                    if (!player.isOnline()) {
+                        removeEnderSpot(player.getUniqueId(), level);
+                        return;
+                    }
+                    if (level.getBlock(openAt) instanceof cn.nukkit.block.BlockEnderChest chest) {
+                        player.setViewingEnderChest(chest);
+                    }
+                    int windowId = player.addWindow(inventory);
+                    if (windowId < 0) {
+                        removeEnderSpot(player.getUniqueId(), level);
+                        player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Закрой открытое окно и повтори /ec.");
+                        return;
+                    }
+                    player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+                }, 4);
+            } catch (RuntimeException error) {
+                this.getLogger().warning("/ec не открылся у " + player.getName() + ": " + error);
+                player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Попробуй ещё раз.");
             }
-            cn.nukkit.inventory.Inventory inventory = player.getEnderChestInventory();
-            int existingWindow = player.getWindowId(inventory);
-            if (existingWindow >= 0) {
-                player.removeWindow(inventory);
-            }
-            int windowId = player.addWindow(inventory);
-            if (windowId < 0) {
-                player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Закрой открытое окно и повтори /ec.");
-                return;
-            }
-            player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
         }, 2);
+    }
+
+    private void removeEnderSpot(UUID id, cn.nukkit.level.Level level) {
+        int[] spot = enderSpots.remove(id);
+        if (spot == null || level == null) return;
+        cn.nukkit.math.Vector3 where = new cn.nukkit.math.Vector3(spot[0], spot[1], spot[2]);
+        if (level.getBlock(where).getId() == cn.nukkit.block.BlockID.ENDER_CHEST) {
+            level.setBlock(where, cn.nukkit.block.Block.get(cn.nukkit.block.BlockID.AIR), true, false);
+        }
+    }
+
+    @EventHandler
+    public void onEnderChestClose(cn.nukkit.event.inventory.InventoryCloseEvent event) {
+        if (!(event.getInventory() instanceof cn.nukkit.inventory.PlayerEnderChestInventory)) return;
+        Player player = event.getPlayer();
+        cn.nukkit.level.Level level = player.getLevel();
+        this.getServer().getScheduler().scheduleDelayedTask(this,
+                () -> removeEnderSpot(player.getUniqueId(), level), 3);
     }
 
     public long getBalance(UUID id) {
