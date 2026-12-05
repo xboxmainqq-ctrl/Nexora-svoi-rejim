@@ -31,6 +31,63 @@ final class KitModule {
         this.plugin = plugin;
         this.claims = new Config(new File(plugin.getDataFolder(), "kit-claims.yml"), Config.YAML);
         migrateKitDefaults();
+        migrateEnchantLevels();
+    }
+
+    private static final String[] RANK_KITS = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+
+    private static boolean isArmor(int id) {
+        return (id >= 298 && id <= 317) || (id >= 748 && id <= 751);
+    }
+
+    private static boolean isSword(int id) {
+        return id == 267 || id == 268 || id == 272 || id == 276 || id == 283 || id == 743;
+    }
+
+    /**
+     * Schema 3: the armor of a rank kit gets Protection and the sword Sharpness equal to the number of the rank
+     * (VIP 1 ... Creator 8). Only these two enchantments are changed, everything else stays as configured.
+     */
+    private void migrateEnchantLevels() {
+        if (this.plugin.getConfig().getInt("kits.schema-version", 0) >= 3) return;
+        for (int rank = 0; rank < RANK_KITS.length; rank++) {
+            String path = "kits." + RANK_KITS[rank] + ".items";
+            List<String> upgraded = new ArrayList<>();
+            for (String entry : this.plugin.getConfig().getStringList(path)) {
+                upgraded.add(withRankEnchant(entry, rank + 1));
+            }
+            if (!upgraded.isEmpty()) this.plugin.getConfig().set(path, upgraded);
+        }
+        this.plugin.getConfig().set("kits.schema-version", 3);
+        this.plugin.saveConfig();
+        this.plugin.getLogger().info("PvP-киты: защита брони и острота меча теперь растут с рангом (1..8).");
+    }
+
+    private String withRankEnchant(String entry, int level) {
+        try {
+            String[] parts = entry.split(":", 4);
+            int id = Integer.parseInt(parts[0].trim());
+            int enchant = isArmor(id) ? 0 : isSword(id) ? 9 : -1;
+            if (enchant < 0 || parts.length < 3) return entry;
+            java.util.Map<Integer, Integer> map = new java.util.LinkedHashMap<>();
+            if (parts.length > 3 && !parts[3].isBlank()) {
+                for (String part : parts[3].split(",")) {
+                    String[] pair = part.trim().split("=", 2);
+                    if (pair.length == 2) map.put(Integer.parseInt(pair[0].trim()), Integer.parseInt(pair[1].trim()));
+                }
+            }
+            map.put(enchant, level);
+            StringBuilder text = new StringBuilder(parts[0] + ":" + parts[1] + ":" + parts[2] + ":");
+            boolean first = true;
+            for (java.util.Map.Entry<Integer, Integer> each : map.entrySet()) {
+                if (!first) text.append(',');
+                text.append(each.getKey()).append('=').append(each.getValue());
+                first = false;
+            }
+            return text.toString();
+        } catch (RuntimeException error) {
+            return entry;
+        }
     }
 
     /**
@@ -86,7 +143,7 @@ final class KitModule {
             if (!hasAccess(player, id)) continue;
             available.add(id);
             String name = this.plugin.getConfig().getString("kits." + id + ".name", id.toUpperCase(Locale.ROOT));
-            long remaining = remaining(player.getUniqueId(), id);
+            long remaining = player.isOp() ? 0L : remaining(player.getUniqueId(), id);
             labels.add(name + (remaining > 0L ? "\n§7Повторно через " + formatTime(remaining) : "\n§aДоступен к получению"));
         }
         if (available.isEmpty()) {
@@ -113,7 +170,7 @@ final class KitModule {
             player.sendMessage(NEXORAPvP.PREFIX + "§cЭтот кит доступен только владельцам соответствующей привилегии.");
             return true;
         }
-        long remaining = remaining(player.getUniqueId(), id);
+        long remaining = player.isOp() ? 0L : remaining(player.getUniqueId(), id);
         if (remaining > 0L) {
             player.sendMessage(NEXORAPvP.PREFIX + "§cКит ещё перезаряжается: §f" + formatTime(remaining));
             return true;
@@ -156,7 +213,7 @@ final class KitModule {
         }
 
         int cooldown = Math.max(0, this.plugin.getConfig().getInt("kits." + id + ".cooldown-seconds", 86400));
-        if (cooldown > 0) {
+        if (cooldown > 0 && !player.isOp()) {
             String path = claimPath(player.getUniqueId(), id);
             this.claims.set(path, Long.toString(System.currentTimeMillis() + cooldown * 1000L));
             this.claims.save();
@@ -210,7 +267,7 @@ final class KitModule {
     }
 
     private boolean hasAccess(Player player, String kit) {
-        if (kit.equals("start") || kit.equals("daily")) return true;
+        if (kit.equals("start") || kit.equals("daily") || player.isOp()) return true;
         Plugin donate = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Donate");
         if (donate == null || !donate.isEnabled()) return false;
         try {

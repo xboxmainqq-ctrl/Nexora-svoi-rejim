@@ -66,6 +66,59 @@ final class KitModule {
     KitModule(NEXORASurvival plugin) {
         this.plugin = plugin;
         this.store = new Store(new File(plugin.getDataFolder(), "kits.yml"));
+        migrateEnchantLevels();
+    }
+
+    private static final String[] RANK_KITS = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+
+    private static boolean isArmor(int id) {
+        return (id >= 298 && id <= 317) || (id >= 748 && id <= 751);
+    }
+
+    private static boolean isSword(int id) {
+        return id == 267 || id == 268 || id == 272 || id == 276 || id == 283 || id == 743;
+    }
+
+    /**
+     * Once per config: the armor of a rank kit gets Protection and the sword Sharpness equal to the number of the
+     * rank (VIP 1 ... Creator 8). Other enchantments and items are left as configured.
+     */
+    private void migrateEnchantLevels() {
+        if (plugin.getConfig().getInt("kits-enchant-version", 0) >= 1) return;
+        for (int rank = 0; rank < RANK_KITS.length; rank++) {
+            String path = "kits." + RANK_KITS[rank] + ".items";
+            if (!plugin.getConfig().exists(path)) continue;
+            List<String> upgraded = new ArrayList<>();
+            for (String entry : plugin.getConfig().getStringList(path)) {
+                upgraded.add(withRankEnchant(entry, rank + 1));
+            }
+            plugin.getConfig().set(path, upgraded);
+        }
+        plugin.getConfig().set("kits-enchant-version", 1);
+        plugin.saveConfig();
+        plugin.getLogger().info("Киты: защита брони и острота меча теперь растут с рангом (1..8).");
+    }
+
+    private String withRankEnchant(String entry, int level) {
+        try {
+            String[] parts = entry.trim().split(":");
+            if (parts.length < 3 || (parts.length - 3) % 2 != 0) return entry;
+            int id = Integer.parseInt(parts[0].trim());
+            int enchant = isArmor(id) ? 0 : isSword(id) ? 9 : -1;
+            if (enchant < 0) return entry;
+            java.util.Map<Integer, Integer> map = new java.util.LinkedHashMap<>();
+            for (int i = 3; i + 1 < parts.length; i += 2) {
+                map.put(Integer.parseInt(parts[i].trim()), Integer.parseInt(parts[i + 1].trim()));
+            }
+            map.put(enchant, level);
+            StringBuilder text = new StringBuilder(parts[0] + ":" + parts[1] + ":" + parts[2]);
+            for (java.util.Map.Entry<Integer, Integer> each : map.entrySet()) {
+                text.append(':').append(each.getKey()).append(':').append(each.getValue());
+            }
+            return text.toString();
+        } catch (RuntimeException error) {
+            return entry;
+        }
     }
 
     /** The claims file, shared with SocialModule (first-join mark and flushing). */
@@ -465,7 +518,7 @@ final class KitModule {
                 int level = Integer.parseInt(parts[i + 1].trim());
                 Enchantment enchantment = Enchantment.getEnchantment(enchantId);
                 if (enchantment != null && level > 0) {
-                    item.addEnchantment(enchantment.setLevel(level));
+                    item.addEnchantment(enchantment.setLevel(level, false));
                     enchants.add(ENCHANT_NAMES.getOrDefault(enchantId, "Чар " + enchantId) + " " + roman(level));
                 }
             }

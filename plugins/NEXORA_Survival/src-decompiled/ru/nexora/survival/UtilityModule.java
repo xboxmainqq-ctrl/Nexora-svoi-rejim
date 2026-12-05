@@ -350,10 +350,71 @@ final class UtilityModule implements Listener {
     }
 
 
+    /** Where the temporary ender chest of a player stands (the client needs a real chest block to open the window). */
+    private final Map<UUID, int[]> enderSpots = new HashMap<>();
+
     private void enderChest(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
-        p.addWindow(p.getEnderChestInventory());
+        try {
+            cn.nukkit.inventory.Inventory inventory = p.getEnderChestInventory();
+            if (p.getWindowId(inventory) > 0) {
+                p.removeWindow(inventory);
+            }
+            cn.nukkit.level.Level level = p.getLevel();
+            int x = p.getFloorX();
+            int z = p.getFloorZ();
+            int y = Math.min(p.getFloorY() + 3, 250);
+            cn.nukkit.block.BlockEnderChest fake = new cn.nukkit.block.BlockEnderChest();
+            fake.position(new cn.nukkit.level.Position(x, y, z, level));
+            cn.nukkit.network.protocol.UpdateBlockPacket block = new cn.nukkit.network.protocol.UpdateBlockPacket();
+            block.blockRuntimeId = cn.nukkit.level.GlobalBlockPalette.getOrCreateRuntimeId(p.protocol, cn.nukkit.block.BlockID.ENDER_CHEST, 2);
+            block.flags = cn.nukkit.network.protocol.UpdateBlockPacket.FLAG_ALL_PRIORITY;
+            block.x = x;
+            block.y = y;
+            block.z = z;
+            p.dataPacket(block);
+            cn.nukkit.network.protocol.BlockEntityDataPacket data = new cn.nukkit.network.protocol.BlockEntityDataPacket();
+            data.x = x;
+            data.y = y;
+            data.z = z;
+            data.namedTag = cn.nukkit.nbt.NBTIO.write(new cn.nukkit.nbt.tag.CompoundTag()
+                    .putString("id", cn.nukkit.blockentity.BlockEntity.ENDER_CHEST)
+                    .putInt("x", x).putInt("y", y).putInt("z", z),
+                    java.nio.ByteOrder.LITTLE_ENDIAN, true);
+            p.dataPacket(data);
+            enderSpots.put(p.getUniqueId(), new int[]{x, y, z});
+            p.setViewingEnderChest(fake);
+            // the client needs a moment to learn about the block before the window opens on it
+            plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+                if (p.isOnline()) {
+                    p.addWindow(inventory);
+                }
+            }, 3);
+        } catch (java.io.IOException | RuntimeException error) {
+            plugin.getLogger().warning("/ec не открылся у " + p.getName() + ": " + error);
+            p.sendMessage(PREFIX + "§cНе удалось открыть сундук Края, попробуй ещё раз.");
+        }
+    }
+
+    /** Puts the real block back where the temporary ender chest stood. */
+    @EventHandler
+    public void onEnderClosed(cn.nukkit.event.inventory.InventoryCloseEvent event) {
+        Player p = event.getPlayer();
+        if (!(event.getInventory() instanceof cn.nukkit.inventory.PlayerEnderChestInventory)) return;
+        int[] spot = enderSpots.remove(p.getUniqueId());
+        if (spot == null) return;
+        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+            if (!p.isOnline() || p.getLevel() == null) return;
+            cn.nukkit.network.protocol.UpdateBlockPacket block = new cn.nukkit.network.protocol.UpdateBlockPacket();
+            block.blockRuntimeId = cn.nukkit.level.GlobalBlockPalette.getOrCreateRuntimeId(p.protocol,
+                    p.getLevel().getBlock(new Vector3(spot[0], spot[1], spot[2])).getFullId());
+            block.flags = cn.nukkit.network.protocol.UpdateBlockPacket.FLAG_ALL_PRIORITY;
+            block.x = spot[0];
+            block.y = spot[1];
+            block.z = spot[2];
+            p.dataPacket(block);
+        }, 3);
     }
 
     private void trash(CommandSender sender) {
