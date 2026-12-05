@@ -85,21 +85,27 @@ implements Listener {
     }
 
     private Gear find(String id) {
+        return findStatic(id);
+    }
+
+    private static Gear findStatic(String id) {
         for (Gear gear : WEAPONS) {
-            if (!gear.id().equalsIgnoreCase(id)) continue;
-            return gear;
+            if (gear.id().equalsIgnoreCase(id)) return gear;
         }
         for (Gear gear : ARMOR) {
-            if (!gear.id().equalsIgnoreCase(id)) continue;
-            return gear;
+            if (gear.id().equalsIgnoreCase(id)) return gear;
         }
         for (List<Gear> list : List.of(MINING_TOOLS, WOOD_TOOLS, DIGGING_TOOLS, FARM_TOOLS, UTILITY_TOOLS)) {
             for (Gear gear : list) {
-                if (!gear.id().equalsIgnoreCase(id)) continue;
-                return gear;
+                if (gear.id().equalsIgnoreCase(id)) return gear;
             }
         }
         return null;
+    }
+
+    static List<Item> createItemsById(String id) {
+        Gear gear = findStatic(id);
+        return gear == null ? List.of() : createItems(gear);
     }
 
     private void deliver(Player player, Gear gear) {
