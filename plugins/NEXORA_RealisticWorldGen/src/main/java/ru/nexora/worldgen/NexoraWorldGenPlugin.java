@@ -130,24 +130,31 @@ public final class NexoraWorldGenPlugin extends PluginBase {
             return;
         }
 
-        player.sendMessage(PREFIX + "§7Ищу безопасное место в мире §f" + worldName + "§7...");
-        findSpawn(level, spawn -> {
-            if (!player.isOnline()) {
-                return;
-            }
-            if (level.getSpawnLocation().getY() >= 255) {
-                level.setSpawnLocation(new Vector3(spawn.x, spawn.y, spawn.z));
-            }
-            if (player.teleport(spawn)) {
-                player.sendMessage(PREFIX + "§aТелепорт в мир: §f" + worldName);
+        // Existing worlds keep their saved spawn. Never run a fresh random spawn search
+        // when a player merely uses /worldgen tp.
+        if (level.getSpawnLocation().getY() < 255) {
+            if (player.teleport(level.getSafeSpawn())) {
+                player.sendMessage(PREFIX + "§aТелепорт к сохранённому спавну мира: §f" + worldName);
             } else {
-                player.sendMessage(PREFIX + "§cТелепорт отменён (его мог заблокировать другой плагин). Смотри консоль.");
+                player.sendMessage(PREFIX + "§cТелепорт отменён (его мог заблокировать другой плагин).");
+                getLogger().warning("Teleport of " + player.getName() + " to '" + worldName + "' was refused by the server or a plugin.");
+            }
+            return;
+        }
+
+        // Only worlds without a valid saved spawn need the safe-surface search.
+        player.sendMessage(PREFIX + "§7Готовлю безопасную точку входа в мир §f" + worldName + "§7...");
+        findSpawn(level, spawn -> {
+            if (!player.isOnline()) return;
+            level.setSpawnLocation(new Vector3(spawn.x, spawn.y, spawn.z));
+            if (player.teleport(spawn)) {
+                player.sendMessage(PREFIX + "§aСпавн мира создан, телепорт выполнен: §f" + worldName);
+            } else {
+                player.sendMessage(PREFIX + "§cТелепорт отменён (его мог заблокировать другой плагин).");
                 getLogger().warning("Teleport of " + player.getName() + " to '" + worldName + "' was refused by the server or a plugin.");
             }
         }, problem -> {
-            if (player.isOnline()) {
-                player.sendMessage(PREFIX + "§c" + problem);
-            }
+            if (player.isOnline()) player.sendMessage(PREFIX + "§c" + problem);
         });
     }
 
