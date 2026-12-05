@@ -82,11 +82,31 @@ implements Listener {
         String type = this.store.cfg.getString("clans." + id + ".color.type", "");
         if (type.equals("gradient")) {
             String gradient = this.store.cfg.getString("clans." + id + ".color.gradient", "ocean");
-            return "\u00a78[" + this.gradientGlyphs(clanName, gradient) + "\u00a78]";
+            return "\u00a78[" + this.legacyGradientText(clanName, gradient) + "\u00a78]";
         }
         String value = this.store.cfg.getString("clans." + id + ".color.solid", "38C9FF");
         int rgb = this.parseHex(value, 3721727);
         return "\u00a78[" + this.solidText(clanName, rgb) + "\u00a78]";
+    }
+
+    private String legacyGradientText(String value, String gradientId) {
+        char[] colors = switch (this.gradientIndex(gradientId)) {
+            case 0 -> new char[]{'6', 'c', 'e', 'd', '5'};
+            case 2 -> new char[]{'d', '5', 'b', 'a'};
+            case 3 -> new char[]{'5', '9', 'd', 'b'};
+            default -> new char[]{'3', 'b', '9', '1'};
+        };
+        StringBuilder out = new StringBuilder();
+        int visible = 0;
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (ch == ' ') {
+                out.append(ch);
+                continue;
+            }
+            out.append('\u00a7').append(colors[visible++ % colors.length]).append(ch);
+        }
+        return out.toString();
     }
 
     private int gradientIndex(String id) {
