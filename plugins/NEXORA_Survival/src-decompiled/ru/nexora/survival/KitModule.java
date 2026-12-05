@@ -66,6 +66,74 @@ final class KitModule {
     KitModule(NEXORASurvival plugin) {
         this.plugin = plugin;
         this.store = new Store(new File(plugin.getDataFolder(), "kits.yml"));
+        migrateDonateKitContents();
+    }
+
+    /**
+     * Upgrade existing installations as well as fresh configs. Each donor tier gets
+     * Protection/Sharpness matching its level, plus the requested utility supplies.
+     */
+    private void migrateDonateKitContents() {
+        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 1) return;
+
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        for (int tier = 1; tier <= ids.length; tier++) {
+            String path = "kits." + ids[tier - 1] + ".items";
+            List<String> upgraded = new ArrayList<>();
+            for (String raw : plugin.getConfig().getStringList(path)) {
+                try {
+                    String[] parts = raw.trim().split(":");
+                    int itemId = Integer.parseInt(parts[0]);
+                    boolean armor = (itemId >= 306 && itemId <= 309) || (itemId >= 310 && itemId <= 313);
+                    boolean sword = itemId == 267 || itemId == 276;
+                    if (armor || sword) {
+                        List<String> values = new ArrayList<>();
+                        values.add(parts[0]);
+                        values.add(parts.length > 1 ? parts[1] : "0");
+                        values.add(parts.length > 2 ? parts[2] : "1");
+                        int wantedEnchant = armor ? 0 : 9;
+                        boolean inserted = false;
+                        for (int i = 3; i + 1 < parts.length; i += 2) {
+                            int enchantId = Integer.parseInt(parts[i]);
+                            if (enchantId == wantedEnchant) {
+                                if (!inserted) {
+                                    values.add(String.valueOf(wantedEnchant));
+                                    values.add(String.valueOf(tier));
+                                    inserted = true;
+                                }
+                            } else {
+                                values.add(parts[i]);
+                                values.add(parts[i + 1]);
+                            }
+                        }
+                        if (!inserted) {
+                            values.add(String.valueOf(wantedEnchant));
+                            values.add(String.valueOf(tier));
+                        }
+                        raw = String.join(":", values);
+                    }
+                } catch (RuntimeException ignored) {
+                    // Keep unrelated or legacy entries unchanged; normal parser reports invalid entries.
+                }
+                upgraded.add(raw);
+            }
+            addKitItemIfMissing(upgraded, "368:0:16");
+            addKitItemIfMissing(upgraded, "130:0:1");
+            addKitItemIfMissing(upgraded, "396:0:64");
+            addKitItemIfMissing(upgraded, "45:0:64");
+            plugin.getConfig().set(path, upgraded);
+        }
+        plugin.getConfig().set("kits.schema-version", 1);
+        plugin.saveConfig();
+        plugin.getLogger().info("Донат-киты обновлены: предметы и уровни чар по рангу.");
+    }
+
+    private void addKitItemIfMissing(List<String> items, String item) {
+        String itemId = item.substring(0, item.indexOf(':'));
+        for (String existing : items) {
+            if (existing.startsWith(itemId + ":")) return;
+        }
+        items.add(item);
     }
 
     /** The claims file, shared with SocialModule (first-join mark and flushing). */
