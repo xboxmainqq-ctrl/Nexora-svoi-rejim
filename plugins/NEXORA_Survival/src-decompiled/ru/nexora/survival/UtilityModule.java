@@ -353,7 +353,30 @@ final class UtilityModule implements Listener {
     private void enderChest(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
-        p.addWindow(p.getEnderChestInventory());
+        try {
+            // Use the player's own ender-chest inventory and open it through Nukkit's window API.
+            Object inventory = p.getEnderChestInventory();
+            Method addWindow = null;
+            for (Method candidate : p.getClass().getMethods()) {
+                if (candidate.getName().equals("addWindow") && candidate.getParameterCount() == 1
+                        && candidate.getParameterTypes()[0].isInstance(inventory)) {
+                    addWindow = candidate;
+                    break;
+                }
+            }
+            if (addWindow == null) {
+                throw new NoSuchMethodException("Player.addWindow(EnderChestInventory)");
+            }
+            Object result = addWindow.invoke(p, inventory);
+            if (result instanceof Number number && number.intValue() < 0) {
+                p.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Попробуй ещё раз.");
+                return;
+            }
+            p.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            p.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук на этом ядре.");
+            plugin.getLogger().warning("Не удалось открыть эндер-сундук: " + ex.getMessage());
+        }
     }
 
     private void trash(CommandSender sender) {
