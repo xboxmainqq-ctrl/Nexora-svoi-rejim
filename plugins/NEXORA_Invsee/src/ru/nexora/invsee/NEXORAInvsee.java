@@ -65,7 +65,6 @@ public final class NEXORAInvsee extends PluginBase implements Listener {
         window.setDefaultItemHandler((item, event) -> event.setCancelled());
         Session session = new Session(target.getUniqueId(), window);
         sessions.put(viewer.getUniqueId(), session);
-        window.setCloseHandler(player -> sessions.remove(player.getUniqueId()));
 
         // Снимок обновляется отдельно; клики всегда отменяются, поэтому предметы нельзя забрать.
         copyInventory(target, window);
@@ -125,6 +124,12 @@ public final class NEXORAInvsee extends PluginBase implements Listener {
                 sessions.remove(entry.getKey());
                 continue;
             }
+            // Старый MOT-вариант FakeInventories не имеет setCloseHandler:
+            // определяем закрытие окна по его window id.
+            if (viewer.getWindowId(entry.getValue().window) < 0) {
+                sessions.remove(entry.getKey());
+                continue;
+            }
             if (target == null || !target.isOnline()) {
                 closeView(entry.getKey());
                 viewer.sendMessage("§eИгрок вышел. Окно просмотра закрыто.");
@@ -138,7 +143,9 @@ public final class NEXORAInvsee extends PluginBase implements Listener {
         Session session = sessions.remove(viewerId);
         if (session == null) return;
         Player viewer = getServer().getPlayer(viewerId).orElse(null);
-        if (viewer != null && viewer.isOnline()) viewer.removeWindow(session.window);
+        if (viewer != null && viewer.isOnline() && viewer.getWindowId(session.window) >= 0) {
+            viewer.removeWindow(session.window);
+        }
     }
 
     @EventHandler
