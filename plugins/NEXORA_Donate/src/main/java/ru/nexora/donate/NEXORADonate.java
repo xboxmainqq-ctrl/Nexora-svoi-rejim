@@ -22,6 +22,7 @@ import java.util.UUID;
 /** Lightweight donation-rank catalogue for Nukkit-MOT. */
 public final class NEXORADonate extends PluginBase {
     private Config ranks;
+    private NexCoinsModule nexCoins;
 
     @Override
     public void onEnable() {
@@ -45,7 +46,9 @@ public final class NEXORADonate extends PluginBase {
         ensureRankDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
         migrateLegacyRanks();
-        getLogger().info("NEXORA Donate 2.1 loaded.");
+        nexCoins = new NexCoinsModule(this);
+        getServer().getPluginManager().registerEvents(nexCoins, this);
+        getLogger().info("NEXORA Donate 2.3 loaded with NEXCoins wallet.");
     }
 
     /**
@@ -166,10 +169,15 @@ public final class NEXORADonate extends PluginBase {
     @Override
     public void onDisable() {
         if (ranks != null) ranks.save();
+        if (nexCoins != null) nexCoins.flush();
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        String commandName = command.getName().toLowerCase(Locale.ROOT);
+        if (commandName.equals("nexcoins") || commandName.equals("nexcoin")) {
+            return nexCoins != null && nexCoins.handle(sender, commandName, args);
+        }
         if (command.getName().equalsIgnoreCase("donate")) {
             if (!(sender instanceof Player player)) {
                 sender.sendMessage("Команда доступна только игроку.");
@@ -269,6 +277,11 @@ public final class NEXORADonate extends PluginBase {
         }));
         player.showFormWindow((FormWindow) form);
     }
+
+    /** Public API used by NEXORA_DonShop and NEXORA_Cases. */
+    public long getNexCoins(UUID uuid) { return nexCoins == null ? 0L : nexCoins.balance(uuid); }
+    public boolean addNexCoins(UUID uuid, long amount) { return nexCoins != null && nexCoins.deposit(uuid, amount); }
+    public boolean takeNexCoins(UUID uuid, long amount) { return nexCoins != null && nexCoins.withdraw(uuid, amount); }
 
     public String getRankId(UUID uuid) {
         String rank = ranks.getString("players." + uuid, "").toLowerCase(Locale.ROOT);
