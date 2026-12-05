@@ -83,12 +83,13 @@ implements Listener {
     }
 
     private long maxDurationMillis(int level, boolean ban) {
-        if (level <= 1) return ban ? 3600000L : 600000L;
-        if (level == 2) return ban ? 21600000L : 1800000L;
-        if (level == 3) return ban ? 86400000L : 7200000L;
-        if (level == 4) return ban ? 259200000L : 21600000L;
-        if (level == 5) return ban ? 604800000L : 86400000L;
-        if (level == 6) return ban ? 2592000000L : 604800000L;
+        // Чем выше должность, тем заметно больше допустимый срок.
+        if (level <= 1) return ban ? 86400000L : 3600000L;          // Мл. хелпер: 1 день / 1 час
+        if (level == 2) return ban ? 259200000L : 21600000L;       // Хелпер: 3 дня / 6 часов
+        if (level == 3) return ban ? 604800000L : 86400000L;       // Мл. модератор: 7 дней / 1 день
+        if (level == 4) return ban ? 1209600000L : 259200000L;     // Модератор: 14 дней / 3 дня
+        if (level == 5) return ban ? 2592000000L : 604800000L;     // Ст. модератор: 30 дней / 7 дней
+        if (level == 6) return ban ? 7776000000L : 2592000000L;    // Администратор: 90 дней / 30 дней
         return Long.MAX_VALUE;
     }
 
