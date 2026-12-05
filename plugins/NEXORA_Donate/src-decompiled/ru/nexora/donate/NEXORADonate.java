@@ -175,14 +175,10 @@ extends PluginBase {
     public String getRankId(UUID id) {
         String rank = this.ranks.getString("players." + String.valueOf(id), "");
         rank = switch (rank.toLowerCase(Locale.ROOT)) {
-            case "nova", "aurvex" -> "vip";
-            case "pulse", "zyreth" -> "premium";
-            case "vortex", "veloria" -> "creative";
-            case "eclipse", "kryon" -> "king";
-            case "astral", "nymeris" -> "phoenix";
-            case "phantom", "solvex", "elite" -> "griefer";
-            case "sovereign", "eclyra" -> "magister";
-            case "infinity", "nexorion", "legend" -> "creator";
+            case "vip" -> "aurvex";
+            case "premium" -> "veloria";
+            case "elite" -> "solvex";
+            case "legend" -> "nexorion";
             default -> rank;
         };
         return this.getConfig().exists("privileges." + rank + ".label") ? rank : "";
