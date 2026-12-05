@@ -70,11 +70,12 @@ final class RankBridge {
         return switch (this.staffRankId(uuid)) {
             case "junior_helper" -> 1;
             case "helper" -> 2;
-            case "junior_moder" -> 3;
-            case "moder" -> 4;
-            case "senior_moder" -> 5;
-            case "admin" -> 6;
-            case "staff", "chief_admin" -> 7;
+            case "senior_helper" -> 3;
+            case "junior_moder" -> 4;
+            case "moder" -> 5;
+            case "senior_moder" -> 6;
+            case "admin" -> 7;
+            case "staff", "chief_admin" -> 8;
             default -> 0;
         };
     }
@@ -206,7 +207,7 @@ final class RankBridge {
 
     private boolean isStaff(String id) {
         return switch (id) {
-            case "junior_helper", "helper", "junior_moder", "moder", "senior_moder", "admin", "staff", "chief_admin" -> true;
+            case "junior_helper", "helper", "senior_helper", "junior_moder", "moder", "senior_moder", "admin", "staff", "chief_admin" -> true;
             default -> false;
         };
     }
