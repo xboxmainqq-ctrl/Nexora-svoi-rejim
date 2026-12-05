@@ -122,7 +122,10 @@ final class UtilityModule implements Listener {
                 openUtilityWindow(sender, "openWorkbench", "верстак");
                 return true;
             case "anvil":
-                openUtilityWindow(sender, "openAnvil", "наковальня");
+                openAnvil(sender);
+                return true;
+            case "clear":
+                clearInventory(sender);
                 return true;
             case "top":
                 teleportTop(sender);
@@ -154,7 +157,7 @@ final class UtilityModule implements Listener {
         if (p == null) return;
         if (!NEXORASurvival.isAdmin(sender)
                 && !sender.hasPermission("nexora.survival.fly")
-                && !plugin.rankBridge().hasPermission(p.getUniqueId(), "nexora.survival.fly")) {
+                && !plugin.rankBridge().hasPrivilegeAtLeast(p.getUniqueId(), "king")) {
             sender.sendMessage(PREFIX + "§cУ тебя нет права на полёт.");
             return;
         }
@@ -269,26 +272,53 @@ final class UtilityModule implements Listener {
     private void teleportTop(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
-        int x = (int) Math.floor(p.getX());
-        int z = (int) Math.floor(p.getZ());
+        int x = p.getFloorX();
+        int z = p.getFloorZ();
         var level = p.getLevel();
         int y = level.getHighestBlockAt(x, z);
-        if (y < 1 || y >= 250) {
-            p.sendMessage(PREFIX + "§cНе удалось найти безопасную точку над тобой.");
+        if (y < 0 || y >= 255) {
+            p.sendMessage(PREFIX + "§cНе удалось определить верхний блок в этой точке.");
             return;
         }
-        int ground = level.getBlockIdAt(x, y, z);
-        int feet = level.getBlockIdAt(x, y + 1, z);
-        int head = level.getBlockIdAt(x, y + 2, z);
-        if (feet != 0 || head != 0 || ground == 8 || ground == 9 || ground == 10 || ground == 11) {
-            p.sendMessage(PREFIX + "§cНад этим местом нет безопасной площадки.");
-            return;
-        }
-        if (p.teleport(new Location(x + 0.5, y + 1.0, z + 0.5, p.getYaw(), p.getPitch(), level))) {
-            p.sendMessage(PREFIX + "§aТы поднят на верхнюю безопасную точку.");
+        Location destination = new Location(x + 0.5, y + 1.0, z + 0.5, p.getYaw(), p.getPitch(), level);
+        if (p.teleport(destination)) {
+            p.sendMessage(PREFIX + "§aТы телепортирован на самый верхний блок.");
         } else {
             p.sendMessage(PREFIX + "§cНе удалось телепортироваться.");
         }
+    }
+
+    private void openAnvil(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        try {
+            cn.nukkit.level.Position position = new cn.nukkit.level.Position(
+                    p.getFloorX(), Math.min(p.getFloorY() + 3, 250), p.getFloorZ(), p.getLevel());
+            cn.nukkit.inventory.AnvilInventory inventory =
+                    new cn.nukkit.inventory.AnvilInventory(p.getUIInventory(), position);
+            int windowId = p.addWindow(inventory, Player.ANVIL_WINDOW_ID);
+            if (windowId < 0) {
+                p.sendMessage(PREFIX + "§cНе удалось открыть наковальню. Закрой другое окно и попробуй снова.");
+                return;
+            }
+            p.sendMessage(PREFIX + "§aНаковальня открыта.");
+        } catch (RuntimeException error) {
+            plugin.getLogger().warning("Не удалось открыть /anvil для " + p.getName() + ": " + error);
+            p.sendMessage(PREFIX + "§cНе удалось открыть наковальню на этом ядре.");
+        }
+    }
+
+    private void clearInventory(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        p.getInventory().clearAll();
+        p.getInventory().setHelmet(Item.get(0));
+        p.getInventory().setChestplate(Item.get(0));
+        p.getInventory().setLeggings(Item.get(0));
+        p.getInventory().setBoots(Item.get(0));
+        p.getInventory().sendContents(p);
+        p.getInventory().sendArmorContents(p);
+        p.sendMessage(PREFIX + "§aИнвентарь очищен.");
     }
 
     private void extinguish(CommandSender sender) {
