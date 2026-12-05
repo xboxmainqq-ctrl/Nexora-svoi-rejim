@@ -106,3 +106,5 @@ permissions:
   nexora.survival.admin:
     description: Administer NEXORA Survival (set spawn and warps, manage balances)
     default: op
+
+# Rebuild after chat, clan-tag and ender-chest fixes.
