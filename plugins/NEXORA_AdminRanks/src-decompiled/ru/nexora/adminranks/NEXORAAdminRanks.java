@@ -38,7 +38,7 @@ extends PluginBase implements Listener {
     private static final Map<String, Integer> OFFSETS = new LinkedHashMap<String, Integer>();
     private static final Map<String, Integer> DEFAULT_HOMES = Map.of("helper", 3, "junior_helper", 3, "senior_helper", 3, "junior_moder", 3, "moder", 10, "senior_moder", 10, "admin", 20, "staff", 20);
     private static final List<String> BASIC_KITS = List.of("start", "daily");
-    private static final List<String> FULL_KITS = List.of("start", "daily", "vip");
+    private static final List<String> FULL_KITS = List.of("start", "daily", "kit_vip");
     private static final Map<String, String> ALIASES = Map.of("chief_admin", "staff", "chiefadmin", "staff", "main_admin", "staff", "glav_admin", "staff", "glavadmin", "staff", "\u0433\u043b\u0430\u0432\u0430\u0434\u043c\u0438\u043d", "staff", "\u0433\u043b\u0430\u0432\u043d\u044b\u0439_\u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440", "staff", "seniorhelper", "senior_helper", "\u0441\u0442\u0430\u0440\u0448\u0438\u0439_\u0445\u0435\u043b\u043f\u0435\u0440", "senior_helper");
     private Config ranks;
     private final Map<UUID, PermissionAttachment> permissionAttachments = new HashMap<>();
@@ -217,7 +217,7 @@ extends PluginBase implements Listener {
             return false;
         }
         List<String> kits = this.getConfig().exists("ranks." + rank + ".kits") ? this.getConfig().getStringList("ranks." + rank + ".kits") : (rank.equals("helper") || rank.equals("junior_helper") || rank.equals("senior_helper") || rank.equals("junior_moder") ? BASIC_KITS : FULL_KITS);
-        return kits.contains(kit);
+        return kits.contains(kit) || ("kit_vip".equals(kit) && kits.contains("vip"));
     }
 
     static {
