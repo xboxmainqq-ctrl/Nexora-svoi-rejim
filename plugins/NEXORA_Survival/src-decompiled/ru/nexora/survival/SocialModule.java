@@ -115,7 +115,7 @@ implements Listener {
         for (int i = 0; i < codes.length; i++) labels.add(codes[i] + names[i]);
         labels.add("§r§fСбросить цвет");
         NEXORASurvival.choose(player, "§0" + title, "§7Выбери цвет:", labels, index -> {
-            String value = index == codes.length ? "" : codes[index];
+            String value = index == codes.length ? "§f" : codes[index];
             this.cosmetics.cfg.set("players." + player.getUniqueId() + "." + key, value);
             this.cosmetics.touch();
             this.cosmetics.flush();
