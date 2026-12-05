@@ -258,6 +258,7 @@ implements Listener {
         player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u0422\u044b \u043f\u043e\u043b\u0443\u0447\u0438\u043b \u043d\u0430\u0431\u043e\u0440 \u00a7f" + this.plugin.getConfig().getString(base + ".name", kit) + "\u00a7a.");
     }
 
+    // Supports standard item specs, overlevel enchantments, and rank-specific gear perks.
     private Item parseItem(String spec) {
         String[] parts = spec.split(":", 4);
         if (parts.length < 3) return null;
