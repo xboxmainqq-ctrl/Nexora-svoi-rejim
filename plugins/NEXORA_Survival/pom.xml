@@ -24,7 +24,7 @@
     <resources>
       <resource>
         <directory>${project.basedir}/runtime</directory>
-        <includes><include>plugin.yml</include><include>config.yml</include></includes>
+        <includes><include>plugin.yml</include><include>config.yml</include><include>shop.yml</include></includes>
       </resource>
     </resources>
     <plugins>
