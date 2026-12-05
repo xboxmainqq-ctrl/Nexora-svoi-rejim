@@ -1,10 +1,10 @@
 package ru.nexora.pvp;
 
-import cn.nukkit.command.Command;
-import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.Listener;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
+
+import java.io.File;
 
 public final class NEXORAPvP extends PluginBase {
     static final String PREFIX = "§d✦ NEXORA PvP §8» §r";
@@ -20,20 +20,20 @@ public final class NEXORAPvP extends PluginBase {
             return;
         }
         saveDefaultConfig();
-        kits = new KitModule(this);
         combat = new CombatModule(this);
         pearls = new PearlModule(this);
+        kits = new KitModule(this);
         for (Listener listener : new Listener[]{combat, pearls}) {
             getServer().getPluginManager().registerEvents(listener, (Plugin) this);
         }
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, combat::tick, 20);
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, pearls::tick, 20);
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, combat::flush, 1200);
-        getLogger().info("NEXORA_PvP включён: боевой режим, статистика, КД жемчуга и система PvP-китов.");
+        getLogger().info("NEXORA_PvP включён: PvP, киты, статистика и КД эндер-жемчуга.");
     }
 
     @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+    public boolean onCommand(cn.nukkit.command.CommandSender sender, cn.nukkit.command.Command command, String label, String[] args) {
         return kits != null && kits.handle(sender, command.getName(), args);
     }
 
@@ -55,6 +55,5 @@ public final class NEXORAPvP extends PluginBase {
             combat.close();
             combat.flush();
         }
-        if (kits != null) kits.flush();
     }
 }

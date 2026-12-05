@@ -4,270 +4,135 @@ import cn.nukkit.Player;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
-import cn.nukkit.form.window.FormWindow;
 import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.item.Item;
 import cn.nukkit.item.enchantment.Enchantment;
 import cn.nukkit.math.Vector3;
-import cn.nukkit.plugin.Plugin;
 import cn.nukkit.potion.Effect;
 import cn.nukkit.utils.Config;
 import cn.nukkit.utils.ConfigSection;
-
 import java.io.File;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
+import java.lang.reflect.Method;
+import java.util.*;
 
 final class KitModule {
+    private static final String PREFIX = "§d✦ NEXORA КИТЫ §8» §r";
     private final NEXORAPvP plugin;
-    private final Config cooldowns;
+    private final Config claims;
 
     KitModule(NEXORAPvP plugin) {
-        this.plugin = plugin;
-        migrateKitConfig();
-        File file = new File(plugin.getDataFolder(), "kit-cooldowns.yml");
-        migrateCooldowns(file);
-        this.cooldowns = new Config(file, Config.YAML);
+        this.plugin=plugin;
+        File data=plugin.getDataFolder(), claimsFile=new File(data,"kits.yml");
+        File old=new File(data.getParentFile(),"NEXORA_Survival/kits.yml");
+        if(!claimsFile.exists() && old.isFile()) try { Files.copy(old.toPath(),claimsFile.toPath(),StandardCopyOption.COPY_ATTRIBUTES); }
+        catch(Exception e) { plugin.getLogger().warning("Не удалось перенести историю кулдаунов: "+e.getMessage()); }
+        claims=new Config(claimsFile,Config.YAML);
     }
 
-
-    private void migrateKitConfig() {
-        Plugin survival = plugin.getServer().getPluginManager().getPlugin("NEXORA_Survival");
-        if (survival == null || !survival.isEnabled()) return;
-        File oldConfigFile = new File(survival.getDataFolder(), "config.yml");
-        if (!oldConfigFile.isFile()) return;
-        try {
-            Config oldConfig = new Config(oldConfigFile, Config.YAML);
-            ConfigSection oldKits = oldConfig.getSection("kits");
-            ConfigSection currentKits = plugin.getConfig().getSection("kits");
-            boolean changed = false;
-            for (String id : oldKits.getKeys(false)) {
-                if (currentKits.get(id) == null) {
-                    plugin.getConfig().set("kits." + id, oldKits.get(id));
-                    changed = true;
-                }
-            }
-            if (changed) {
-                plugin.saveConfig();
-                plugin.getLogger().info("Перенесены настройки китов из старого конфига NEXORA_Survival.");
-            }
-        } catch (RuntimeException exception) {
-            plugin.getLogger().warning("Не удалось перенести настройки китов: " + exception.getMessage());
-        }
-    }
-
-    private void migrateCooldowns(File destination) {
-        if (destination.exists()) return;
-        Plugin survival = plugin.getServer().getPluginManager().getPlugin("NEXORA_Survival");
-        if (survival == null) return;
-        File old = new File(survival.getDataFolder(), "kit-cooldowns.yml");
-        if (!old.isFile()) return;
-        try {
-            Files.copy(old.toPath(), destination.toPath(), StandardCopyOption.COPY_ATTRIBUTES);
-            plugin.getLogger().info("Перенесены старые перезарядки китов из NEXORA_Survival.");
-        } catch (Exception e) {
-            plugin.getLogger().warning("Не удалось перенести старые перезарядки китов: " + e.getMessage());
-        }
-    }
-
-    boolean handle(CommandSender sender, String command, String[] args) {
-        if (!command.equalsIgnoreCase("kit") && !command.equalsIgnoreCase("kits")) return false;
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cКоманда доступна только игроку.");
-            return true;
-        }
-        if (args.length == 0) {
-            openMenu(player);
-            return true;
-        }
-        String id = args[0].toLowerCase(Locale.ROOT);
-        if (!plugin.getConfig().exists("kits." + id + ".items")
-                && plugin.getConfig().exists("kits.kit_" + id + ".items")) id = "kit_" + id;
-        claim(player, id);
+    boolean handle(CommandSender sender,String command,String[] args) {
+        if(!command.equalsIgnoreCase("kit") && !command.equalsIgnoreCase("kits")) return false;
+        if(args.length>0 && args[0].equalsIgnoreCase("give")) { give(sender,args); return true; }
+        if(!(sender instanceof Player p)) { sender.sendMessage("§cИспользуй /kit в игре."); return true; }
+        if(args.length==0) openList(p); else claim(p,args[0].toLowerCase(Locale.ROOT),false);
         return true;
     }
-
-    private List<String> kitIds() {
-        ConfigSection section = plugin.getConfig().getSection("kits");
-        return new ArrayList<>(section.getKeys(false));
+    private List<String> ids() {
+        List<String> out=new ArrayList<>(); ConfigSection s=plugin.getConfig().getSection("kits");
+        if(s!=null) for(String id:s.getKeys(false)) if(plugin.getConfig().exists("kits."+id+".items")) out.add(id);
+        return out;
     }
-
-    private boolean canUse(Player player, String id) {
-        if (player.isOp() || id.equals("start") || id.equals("daily")) return true;
-        UUID uuid = player.getUniqueId();
-        return hasKitOn("NEXORA_AdminRanks", uuid, id) || hasKitOn("NEXORA_Donate", uuid, id);
-    }
-
-    private boolean hasKitOn(String name, UUID uuid, String id) {
-        Plugin target = plugin.getServer().getPluginManager().getPlugin(name);
-        if (target == null || !target.isEnabled()) return false;
+    private boolean admin(CommandSender s) { return s.isOp() || s.hasPermission("nexora.pvp.kits.admin"); }
+    private boolean hasKit(Player p,String id) {
+        if(id.equals("start")||id.equals("daily")||admin(p)) return true;
         try {
-            Method method = target.getClass().getMethod("hasKit", UUID.class, String.class);
-            return Boolean.TRUE.equals(method.invoke(target, uuid, id));
-        } catch (ReflectiveOperationException ignored) {
-            return false;
-        }
+            Object donate=plugin.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if(donate==null) return false;
+            Method m=donate.getClass().getMethod("hasKit",UUID.class,String.class);
+            return Boolean.TRUE.equals(m.invoke(donate,p.getUniqueId(),id));
+        } catch(Exception e) { plugin.getLogger().warning("Проверка ранга для "+id+": "+e.getMessage()); return false; }
     }
-
-    private void openMenu(Player player) {
-        List<String> ids = kitIds();
-        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fPvP-КИТЫ",
-                "§7Выбери набор. §aЗелёный — доступен, §cкрасный — нет.");
-        List<String> selectable = new ArrayList<>();
-        for (String id : ids) {
-            String path = "kits." + id;
-            String name = plugin.getConfig().getString(path + ".name", id.toUpperCase(Locale.ROOT));
-            boolean allowed = canUse(player, id);
-            long left = remaining(player.getUniqueId(), id);
-            String state = !allowed ? "§cНедоступен" : left > 0 ? "§eПерезарядка: " + format(left) : "§aДоступен";
-            form.addButton(new ElementButton((allowed ? "§a" : "§8") + name + "\n§7" + state));
-            selectable.add(id);
-        }
-        form.addButton(new ElementButton("§cЗакрыть"));
-        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
-            if (form.wasClosed() || !player.isOnline()) return;
-            int index = form.getResponse().getClickedButtonId();
-            if (index >= 0 && index < selectable.size()) claim(player, selectable.get(index));
-        }));
-        player.showFormWindow((FormWindow) form);
+    private long left(Player p,String id) {
+        int h=plugin.getConfig().getInt("kits."+id+".cooldown-hours",24);
+        long last=claims.getLong("players."+p.getUniqueId()+"."+id,0L);
+        if(last<=0)return 0; if(h<=0)return -1;
+        return Math.max(0,last+h*3600000L-System.currentTimeMillis());
     }
-
-    private void claim(Player player, String id) {
-        String path = "kits." + id;
-        if (!plugin.getConfig().exists(path + ".items")) {
-            player.sendMessage(NEXORAPvP.PREFIX + "§cТакого набора нет. Используй /kit.");
-            return;
-        }
-        if (!canUse(player, id)) {
-            player.sendMessage(NEXORAPvP.PREFIX + "§cЭтот набор недоступен для твоей привилегии.");
-            return;
-        }
-        long left = remaining(player.getUniqueId(), id);
-        if (left > 0) {
-            player.sendMessage(NEXORAPvP.PREFIX + "§eНабор будет доступен через §f" + format(left) + "§e.");
-            return;
-        }
-        int given = 0;
-        for (String entry : plugin.getConfig().getStringList(path + ".items")) {
-            if (entry == null || entry.isBlank()) continue;
-            if (entry.startsWith("gear:")) {
-                String[] parts = entry.split(":");
-                if (parts.length >= 2) for (Item item : customGear(parts[1])) {
-                    give(player, item);
-                    given++;
-                }
-                continue;
-            }
-            Item item = parseItem(entry);
-            if (item != null && !item.isNull()) {
-                give(player, item);
-                given++;
-            }
-        }
-        if (given == 0) {
-            player.sendMessage(NEXORAPvP.PREFIX + "§cВ наборе нет корректных предметов. Сообщи администрации.");
-            return;
-        }
-        int hours = Math.max(0, plugin.getConfig().getInt(path + ".cooldown-hours", 48));
-        if (hours > 0) {
-            cooldowns.set("players." + player.getUniqueId() + "." + id,
-                    System.currentTimeMillis() + hours * 3_600_000L);
-            cooldowns.save();
-        }
-        for (String perk : plugin.getConfig().getStringList(path + ".perk-effects")) {
-            try {
-                String[] values = perk.split(":");
-                int effectId = Integer.parseInt(values[0]);
-                int seconds = Integer.parseInt(values[1]);
-                int amplifier = values.length > 2 ? Integer.parseInt(values[2]) : 0;
-                Effect effect = Effect.getEffect(effectId);
-                if (effect != null && seconds > 0 && amplifier >= 0)
-                    player.addEffect(effect.setDuration(seconds * 20).setAmplifier(amplifier));
-            } catch (RuntimeException e) {
-                plugin.getLogger().warning("Пропущен некорректный PvP-перк: " + perk);
-            }
-        }
-        String name = plugin.getConfig().getString(path + ".name", id.toUpperCase(Locale.ROOT));
-        player.sendMessage(NEXORAPvP.PREFIX + "§aТы получил набор §f" + name + "§a. Предметов: §f" + given + "§a.");
+    private String time(long ms) {
+        long m=(ms+59999)/60000,d=m/1440,h=(m%1440)/60,n=m%60;
+        return d>0?d+"д. "+h+"ч.":h>0?h+"ч. "+n+"м.":n+"м.";
     }
-
-    private void give(Player player, Item item) {
-        if (player.getInventory().canAddItem(item)) player.getInventory().addItem(item);
-        else player.getLevel().dropItem((Vector3) player, item);
+    private String kitName(String id) { return plugin.getConfig().getString("kits."+id+".name",id); }
+    private void show(Player p,String title,String body,List<String> labels,java.util.function.IntConsumer action) {
+        FormWindowSimple w=new FormWindowSimple(title,body);
+        for(String s:labels) w.addButton(new ElementButton(s));
+        w.addHandler(FormResponseHandler.withoutPlayer(ignored->{ if(!w.wasClosed()){int n=w.getResponse().getClickedButtonId();if(n>=0&&n<labels.size())action.accept(n);} }));
+        p.showFormWindow(w);
     }
-
-    @SuppressWarnings("unchecked")
-    private List<Item> customGear(String id) {
+    private void openList(Player p) {
+        List<String> all=ids();
+        all.sort(Comparator.comparingInt(id->!hasKit(p,id)?2:(left(p,id)==0?0:1)));
+        List<String> labels=new ArrayList<>();
+        for(String id:all) {
+            boolean ok=hasKit(p,id); long t=left(p,id);
+            labels.add((ok?"§f":"§8")+kitName(id)+"\n"+(!ok?"§8Нужна привилегия":t<0?"§7Уже получен":t>0?"§eЧерез "+time(t):"§aМожно забрать"));
+        }
+        labels.add("§8Закрыть");
+        show(p,"§l§0✦ NEXORA · КИТЫ","§7Выбери набор. Привилегированные наборы открываются по рангу.",labels,i->{if(i<all.size())openKit(p,all.get(i));});
+    }
+    private void openKit(Player p,String id) {
+        if(!plugin.getConfig().exists("kits."+id+".items"))return;
+        boolean ok=hasKit(p,id); long t=left(p,id);
+        StringBuilder b=new StringBuilder("§7Статус: "+(!ok?"§cНужна привилегия":t<0?"§7Уже получен":t>0?"§eЧерез "+time(t):"§aМожно забрать")+"\n§7Кулдаун: §f"+plugin.getConfig().getInt("kits."+id+".cooldown-hours",24)+" ч.\n\n§7Содержимое:");
+        for(String raw:plugin.getConfig().getStringList("kits."+id+".items")) b.append("\n§8• §f").append(raw);
+        List<String> buttons=new ArrayList<>(); boolean ready=ok&&t==0;
+        if(ready)buttons.add("§a§lЗабрать набор"); buttons.add("§e← Назад");
+        show(p,"§l§0"+kitName(id),b.toString(),buttons,i->{if(ready&&i==0)claim(p,id,false);else openList(p);});
+    }
+    private boolean claim(Player p,String id,boolean force) {
+        if(!plugin.getConfig().exists("kits."+id+".items")){p.sendMessage(PREFIX+"§cТакого набора нет.");return false;}
+        boolean bypass=admin(p);
+        if(!force&&!hasKit(p,id)){p.sendMessage(PREFIX+"§cНужна соответствующая привилегия.");return false;}
+        long t=left(p,id);
+        if(!force&&!bypass&&t!=0){p.sendMessage(PREFIX+(t<0?"§7Набор уже получен.":"§eДоступен через §f"+time(t)));return false;}
+        int count=0,dropped=0;
+        for(String raw:plugin.getConfig().getStringList("kits."+id+".items")){
+            Item item=parse(raw); if(item==null){plugin.getLogger().warning("Некорректный предмет кита "+id+": "+raw);continue;}
+            Map<Integer,Item> rest=p.getInventory().addItem(item);
+            for(Item extra:rest.values()){p.getLevel().dropItem((Vector3)p,extra);dropped+=extra.getCount();}
+            count++;
+        }
+        if(count==0){p.sendMessage(PREFIX+"§cВ наборе нет корректных предметов.");return false;}
+        for(String raw:plugin.getConfig().getStringList("kits."+id+".perk-effects"))try{
+            String[] a=raw.split(":");Effect e=Effect.getEffect(Integer.parseInt(a[0]));
+            if(e!=null)p.addEffect(e.setDuration(Integer.parseInt(a[1])*20).setAmplifier(a.length>2?Integer.parseInt(a[2]):0));
+        }catch(Exception e){plugin.getLogger().warning("Некорректный эффект "+raw);}
+        if(!force&&!bypass){claims.set("players."+p.getUniqueId()+"."+id,System.currentTimeMillis());claims.save();}
+        p.sendMessage(PREFIX+"§aПолучен §f"+kitName(id)+"§a. Предметов: §f"+count+(dropped>0?" §7(часть выпала рядом)":""));
+        return true;
+    }
+    private Item parse(String raw) {
         try {
-            Class<?> type = Class.forName("ru.nexora.survival.GearModule");
-            Method method = type.getDeclaredMethod("createItemsById", String.class);
-            method.setAccessible(true);
-            Object result = method.invoke(null, id);
-            return result instanceof List<?> list ? (List<Item>) list : List.of();
-        } catch (ReflectiveOperationException e) {
-            plugin.getLogger().warning("Не удалось создать предмет экипировки " + id + ": " + e.getMessage());
-            return List.of();
-        }
-    }
-
-    private Item parseItem(String raw) {
-        try {
-            String[] parts = raw.trim().split(":");
-            if (parts.length < 3) return null;
-            int id = Integer.parseInt(parts[0]), meta = Integer.parseInt(parts[1]), count = Integer.parseInt(parts[2]);
-            if (id <= 0 || count <= 0) return null;
-            Item item = Item.get(id, meta, count);
-            for (int i = 3; i < parts.length; i++) {
-                String token = parts[i];
-                for (String enchant : token.split(",")) {
-                    String[] pair = enchant.trim().split("=", 2);
-                    if (pair.length != 2) {
-                        if (i + 1 < parts.length && parts[i + 1].matches("\\d+"))
-                            pair = new String[]{token, parts[++i]};
-                        else continue;
-                    }
-                    int enchantId = enchantmentId(pair[0]);
-                    int level = Integer.parseInt(pair[1]);
-                    Enchantment value = Enchantment.getEnchantment(enchantId);
-                    if (value != null && level > 0) item.addEnchantment(value.setLevel(level));
-                }
+            String[] p=raw.trim().split(":"); if(p.length<3)return null;
+            Item item=Item.get(Integer.parseInt(p[0]),Integer.parseInt(p[1]),Integer.parseInt(p[2]));
+            if(item==null||item.isNull())return null;
+            for(int i=3;i<p.length;i++) for(String token:p[i].split(",")) {
+                String[] pair=token.trim().split("="); if(pair.length!=2)continue;
+                String key=pair[0].toLowerCase(Locale.ROOT); int eid=switch(key){
+                    case "protection"->0;case "sharpness"->9;case "fire_aspect"->13;case "efficiency"->15;case "unbreaking"->17;case "power"->19;case "infinity"->22;default->Integer.parseInt(key);};
+                Enchantment e=Enchantment.getEnchantment(eid);int level=Integer.parseInt(pair[1]);
+                if(e!=null&&level>0)item.addEnchantment(e.setLevel(level));
             }
             return item;
-        } catch (RuntimeException e) {
-            plugin.getLogger().warning("Пропущен некорректный предмет кита: " + raw);
-            return null;
-        }
+        }catch(Exception e){return null;}
     }
-
-    private int enchantmentId(String value) {
-        return switch (value.trim().toLowerCase(Locale.ROOT)) {
-            case "protection" -> 0; case "fire_protection" -> 1; case "feather_falling" -> 2;
-            case "blast_protection" -> 3; case "projectile_protection" -> 4; case "thorns" -> 7;
-            case "sharpness" -> 9; case "smite" -> 10; case "bane_of_arthropods" -> 11;
-            case "knockback" -> 12; case "fire_aspect" -> 13; case "looting" -> 14;
-            case "efficiency" -> 15; case "silk_touch" -> 16; case "unbreaking" -> 17;
-            case "fortune" -> 18; case "power" -> 19; case "punch" -> 20;
-            case "flame" -> 21; case "infinity" -> 22;
-            default -> Integer.parseInt(value.trim());
-        };
+    private void give(CommandSender sender,String[] args) {
+        if(!admin(sender)){sender.sendMessage(PREFIX+"§cТолько администрация может выдавать наборы.");return;}
+        if(args.length<3){sender.sendMessage("§e/kit give <игрок> <кит>");return;}
+        String id=args[args.length-1].toLowerCase(Locale.ROOT),nick=String.join(" ",Arrays.copyOfRange(args,1,args.length-1));
+        Player target=null;for(Player online:plugin.getServer().getOnlinePlayers().values())if(online.getName().equalsIgnoreCase(nick)){target=online;break;}
+        if(target==null){sender.sendMessage(PREFIX+"§cИгрок не найден.");return;}
+        if(claim(target,id,true))sender.sendMessage(PREFIX+"§aНабор выдан игроку §f"+target.getName());else sender.sendMessage(PREFIX+"§cНе удалось выдать набор.");
     }
-
-    private long remaining(UUID id, String kit) {
-        return Math.max(0L, cooldowns.getLong("players." + id + "." + kit, 0L) - System.currentTimeMillis());
-    }
-
-    private String format(long millis) {
-        long minutes = (millis + 59_999L) / 60_000L;
-        long days = minutes / 1440L, hours = minutes % 1440L / 60L, rest = minutes % 60L;
-        if (days > 0) return days + "д. " + hours + "ч.";
-        if (hours > 0) return hours + "ч. " + rest + "м.";
-        return rest + "м.";
-    }
-
-    void flush() { cooldowns.save(); }
 }
