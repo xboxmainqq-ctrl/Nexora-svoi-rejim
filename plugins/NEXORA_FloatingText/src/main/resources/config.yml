@@ -1,0 +1,11 @@
+# Летающий текст NEXORA
+spawn:
+  enabled: true
+  welcome: "§l§6✦ NEXORA ✦\n§fДобро пожаловать на сервер!\n§7Приятной игры!"
+  boards:
+    coins: true
+    online: true
+    kills: true
+    clans: true
+  # Обновляем и пересоздаём частицы чаще, чтобы клиенты не теряли голограммы.
+  update-seconds: 30
