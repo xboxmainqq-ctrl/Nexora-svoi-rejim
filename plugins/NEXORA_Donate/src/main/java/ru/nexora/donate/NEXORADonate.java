@@ -103,7 +103,13 @@ public final class NEXORADonate extends PluginBase {
                 getConfig().set(target + ".kits", List.of("start", "daily", "kit_" + ids[i]));
                 changed = true;
             }
-            List<String> rankKits = List.of("start", "daily", "kit_" + ids[i]);
+            // Higher ranks inherit every lower-rank PvP kit.
+            List<String> rankKits = new ArrayList<>();
+            rankKits.add("start");
+            rankKits.add("daily");
+            for (int lower = ids.length - 1; lower >= i; lower--) {
+                rankKits.add("kit_" + ids[lower]);
+            }
             if (!getConfig().getStringList(target + ".kits").equals(rankKits)) {
                 getConfig().set(target + ".kits", rankKits);
                 changed = true;
