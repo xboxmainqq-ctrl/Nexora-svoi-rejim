@@ -162,7 +162,7 @@ final class ShopModule {
                         case "sharpness" -> Enchantment.ID_DAMAGE_ALL;
                         case "unbreaking" -> Enchantment.ID_DURABILITY;
                         case "efficiency" -> Enchantment.ID_EFFICIENCY;
-                        case "fortune" -> Enchantment.ID_LOOT_BONUS;
+                        case "fortune" -> 18;
                         case "silk_touch" -> Enchantment.ID_SILK_TOUCH;
                         default -> -1;
                     };
