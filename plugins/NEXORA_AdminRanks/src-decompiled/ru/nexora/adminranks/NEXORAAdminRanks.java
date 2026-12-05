@@ -16,6 +16,10 @@ import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.Listener;
+import cn.nukkit.event.player.PlayerJoinEvent;
+import cn.nukkit.permission.PermissionAttachment;
 import cn.nukkit.utils.Config;
 import java.io.File;
 import java.util.LinkedHashMap;
@@ -23,9 +27,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.HashMap;
 
 public final class NEXORAAdminRanks
-extends PluginBase {
+extends PluginBase implements Listener {
     private static final int GLYPH_BASE = 63312;
     private static final int STAFF_GLYPH_START = 51;
     private static final String[][] RANK_TABLE = new String[][]{{"helper", "\u0425\u0415\u041b\u041f\u0415\u0420"}, {"junior_moder", "\u041c\u041b\u0410\u0414\u0428\u0418\u0419 \u041c\u041e\u0414\u0415\u0420\u0410\u0422\u041e\u0420"}, {"moder", "\u041c\u041e\u0414\u0415\u0420\u0410\u0422\u041e\u0420"}, {"senior_moder", "\u0421\u0422\u0410\u0420\u0428\u0418\u0419 \u041c\u041e\u0414\u0415\u0420\u0410\u0422\u041e\u0420"}, {"admin", "\u0410\u0414\u041c\u0418\u041d\u0418\u0421\u0422\u0420\u0410\u0422\u041e\u0420"}, {"staff", "\u0413\u041b\u0410\u0412\u041d\u042b\u0419 \u0410\u0414\u041c\u0418\u041d\u0418\u0421\u0422\u0420\u0410\u0422\u041e\u0420"}, {"junior_helper", "\u041c\u041b. \u0425\u0415\u041b\u041f\u0415\u0420"}, {"senior_helper", "\u0421\u0422. \u0425\u0415\u041b\u041f\u0415\u0420"}};
@@ -36,6 +41,13 @@ extends PluginBase {
     private static final List<String> FULL_KITS = List.of("start", "daily", "vip");
     private static final Map<String, String> ALIASES = Map.of("chief_admin", "staff", "chiefadmin", "staff", "main_admin", "staff", "glav_admin", "staff", "glavadmin", "staff", "\u0433\u043b\u0430\u0432\u0430\u0434\u043c\u0438\u043d", "staff", "\u0433\u043b\u0430\u0432\u043d\u044b\u0439_\u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440", "staff", "seniorhelper", "senior_helper", "\u0441\u0442\u0430\u0440\u0448\u0438\u0439_\u0445\u0435\u043b\u043f\u0435\u0440", "senior_helper");
     private Config ranks;
+    private final Map<UUID, PermissionAttachment> permissionAttachments = new HashMap<>();
+    private static final String[] MANAGED_PERMISSIONS = {
+        "nexora.cases.admin", "nexora.floatingtext.admin", "nexora.admin",
+        "nexora.regions.admin", "nexora.beasts.admin", "nexora.dungeons.admin",
+        "nexora.quests.admin", "nexora.raids.admin", "nexora.survival.admin",
+        "nexora.pluginmanager.admin", "nexora.adminranks.manage", "nexora.donate.manage"
+    };
 
     public void onEnable() {
         if (!this.getDataFolder().exists()) {
@@ -43,12 +55,62 @@ extends PluginBase {
         }
         this.saveDefaultConfig();
         this.ranks = new Config(new File(this.getDataFolder(), "ranks.yml"), 2);
+        this.getServer().getPluginManager().registerEvents(this, this);
+        for (Player online : this.getServer().getOnlinePlayers().values()) this.applyRankPermissions(online);
         this.getLogger().info("\u041e\u0442\u0434\u0435\u043b\u044c\u043d\u0430\u044f \u0441\u0438\u0441\u0442\u0435\u043c\u0430 \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u0438\u0432\u043d\u044b\u0445 \u0440\u0430\u043d\u0433\u043e\u0432 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043d\u0430.");
     }
 
     public void onDisable() {
+        for (PermissionAttachment attachment : this.permissionAttachments.values()) attachment.remove();
+        this.permissionAttachments.clear();
         if (this.ranks != null) {
             this.ranks.save();
+        }
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        this.applyRankPermissions(event.getPlayer());
+    }
+
+    private int permissionLevel(String rank) {
+        return switch (rank) {
+            case "junior_helper" -> 1;
+            case "helper" -> 2;
+            case "senior_helper" -> 3;
+            case "junior_moder" -> 4;
+            case "moder" -> 5;
+            case "senior_moder" -> 6;
+            case "admin" -> 7;
+            case "staff" -> 8;
+            default -> 0;
+        };
+    }
+
+    private void applyRankPermissions(Player player) {
+        if (player == null) return;
+        PermissionAttachment attachment = this.permissionAttachments.get(player.getUniqueId());
+        if (attachment == null) {
+            attachment = player.addAttachment(this);
+            this.permissionAttachments.put(player.getUniqueId(), attachment);
+        }
+        int level = this.permissionLevel(this.getAdminRankId(player.getUniqueId()));
+        for (String permission : MANAGED_PERMISSIONS) attachment.setPermission(permission, false);
+        if (level >= 6) {
+            attachment.setPermission("nexora.cases.admin", true);
+            attachment.setPermission("nexora.regions.admin", true);
+        }
+        if (level >= 7) {
+            for (String permission : new String[]{
+                "nexora.floatingtext.admin", "nexora.admin", "nexora.beasts.admin",
+                "nexora.dungeons.admin", "nexora.quests.admin", "nexora.raids.admin",
+                "nexora.survival.admin"
+            }) attachment.setPermission(permission, true);
+        }
+        if (level >= 8) {
+            attachment.setPermission("nexora.pluginmanager.admin", true);
+            attachment.setPermission("nexora.adminranks.manage", true);
+            attachment.setPermission("nexora.donate.manage", true);
         }
     }
 
@@ -111,6 +173,7 @@ extends PluginBase {
 
     private void refreshOnlinePlayer(UUID id) {
         Player player = this.getServer().getPlayer(id).orElse(null);
+        if (player != null) this.applyRankPermissions(player);
         Plugin survival = this.getServer().getPluginManager().getPlugin("NEXORA_Survival");
         if (player == null || survival == null || !survival.isEnabled()) {
             return;
