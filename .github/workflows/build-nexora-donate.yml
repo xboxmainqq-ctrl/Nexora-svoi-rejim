@@ -1,7 +1,7 @@
 name: Build NEXORA Donate
 on:
   push:
-    branches: [main]
+    branches: ["**"]
     paths:
       - "plugins/NEXORA_Donate/pom.xml"
       - "plugins/NEXORA_Donate/src/**"
