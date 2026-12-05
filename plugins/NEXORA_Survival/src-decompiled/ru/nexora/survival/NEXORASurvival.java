@@ -115,6 +115,9 @@ extends PluginBase implements Listener {
     }
 
     public void onDisable() {
+        if (this.shop != null) {
+            this.shop.shutdown();
+        }
         this.flushAll();
     }
 
