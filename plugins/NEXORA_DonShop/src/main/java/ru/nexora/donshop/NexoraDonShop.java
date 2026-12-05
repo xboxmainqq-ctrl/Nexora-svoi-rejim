@@ -32,6 +32,17 @@ public final class NexoraDonShop extends PluginBase {
     private Buffs buffs;
 
     @Override
+    public void onLoad() {
+        saveDefaultConfig();
+        if (getConfig().getBoolean("custom-items", true)) {
+            CustomItems.register(this);
+            if (getConfig().getBoolean("install-pack", true)) {
+                CustomItems.installPack(this);
+            }
+        }
+    }
+
+    @Override
     public void onEnable() {
         saveDefaultConfig();
         Config config = getConfig();

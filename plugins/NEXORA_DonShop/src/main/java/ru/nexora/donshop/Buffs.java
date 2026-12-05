@@ -21,7 +21,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * What the donate items do: potion effects of talismans, orbs and armor sets (refreshed once a second), the
+ * What the donate items do: potion effects of talismans, orbs and armor sets (refreshed once a second; levels of the same effect from
+ * different items add up, so armor, talismans and the orb all work together), the
  * damage cut of a full armor set, the special hits of the swords, the immortality seal and fall immunity.
  */
 final class Buffs implements Listener {
@@ -62,22 +63,26 @@ final class Buffs implements Listener {
     }
 
     private void apply(Player player) {
-        Map<Integer, Integer> want = new HashMap<>();
+        Map<Integer, Integer> levels = new HashMap<>();
         Set<String> seen = new HashSet<>();
         for (Item item : player.getInventory().getContents().values()) {
             String id = Catalog.idOf(item);
             if (id != null && Catalog.TALISMAN_FX.containsKey(id) && seen.add(id)) {
-                merge(want, Catalog.TALISMAN_FX.get(id));
+                merge(levels, Catalog.TALISMAN_FX.get(id));
             }
         }
         String orb = Catalog.idOf(player.getOffhandInventory().getItem(0));
         if (orb != null && Catalog.ORB_FX.containsKey(orb)) {
-            merge(want, Catalog.ORB_FX.get(orb));
+            merge(levels, Catalog.ORB_FX.get(orb));
         }
         for (String setId : Catalog.SET_FX.keySet()) {
             if (wearsFullSet(player, setId)) {
-                merge(want, Catalog.SET_FX.get(setId));
+                merge(levels, Catalog.SET_FX.get(setId));
             }
+        }
+        Map<Integer, Integer> want = new HashMap<>();
+        for (Map.Entry<Integer, Integer> entry : levels.entrySet()) {
+            want.put(entry.getKey(), Math.min(cap(entry.getKey()), entry.getValue() - 1));
         }
         Set<Integer> owned = longEffects.computeIfAbsent(player.getUniqueId(), id -> new HashSet<>());
         for (Map.Entry<Integer, Integer> entry : want.entrySet()) {
@@ -91,10 +96,21 @@ final class Buffs implements Listener {
         }
     }
 
-    private static void merge(Map<Integer, Integer> want, List<Catalog.Fx> effects) {
+    /** Levels of the same effect from different items add up (amplifier + 1 per source), up to a cap. */
+    private static void merge(Map<Integer, Integer> levels, List<Catalog.Fx> effects) {
         for (Catalog.Fx fx : effects) {
-            want.merge(fx.effect(), fx.amp(), Math::max);
+            levels.merge(fx.effect(), fx.amp() + 1, Integer::sum);
         }
+    }
+
+    private static int cap(int effect) {
+        return switch (effect) {
+            case Effect.SPEED, Effect.JUMP -> 3;
+            case Effect.STRENGTH, Effect.HASTE -> 2;
+            case Effect.REGENERATION -> 2;
+            case Effect.HEALTH_BOOST -> 4;
+            default -> 0;
+        };
     }
 
     private void ensure(Player player, int id, int amp, Set<Integer> owned) {

@@ -42,7 +42,9 @@ final class Catalog {
         }
 
         Item icon() {
-            return plainIcon(iconName, iconId);
+            Item custom = this == TALISMAN ? CustomItems.create("t_immortal")
+                    : this == ORB ? CustomItems.create("o_life") : null;
+            return custom != null ? custom : plainIcon(iconName, iconId);
         }
     }
 
@@ -252,25 +254,31 @@ final class Catalog {
         return item;
     }
 
+    /** The own textured item when it is registered, otherwise the plain vanilla icon. */
+    private static Item base(String id, String name, int legacy) {
+        Item custom = CustomItems.create(id);
+        return custom != null ? custom : plainIcon(name, legacy).clone();
+    }
+
     private static Item talisman(String name, int legacy, String title, String id, String... buffs) {
-        Item item = plainIcon(name, legacy).clone();
+        Item item = base(id, name, legacy);
         item.setCustomName(title);
         List<String> lore = new ArrayList<>(List.of("§7Талисман · работает, пока лежит в инвентаре", "", "§6Баффы:"));
         lore.addAll(List.of(buffs));
         lore.add("");
-        lore.add("§8Одинаковые талисманы не складываются");
+        lore.add("§8Одинаковые талисманы не складываются, разные и броня с сферой — складываются");
         item.setLore(lore.toArray(new String[0]));
         glow(item);
         return finish(item, id);
     }
 
     private static Item orb(String name, int legacy, String title, String id, String... buffs) {
-        Item item = plainIcon(name, legacy).clone();
+        Item item = base(id, name, legacy);
         item.setCustomName(title);
         List<String> lore = new ArrayList<>(List.of("§7Сфера · кладётся в левую руку", "", "§6Баффы в левой руке:"));
         lore.addAll(List.of(buffs));
         lore.add("");
-        lore.add("§8Левая рука: кнопка смены рук или слот щита");
+        lore.add("§8Левая рука: кнопка смены рук или слот щита", "§8Баффы складываются с бронёй и талисманами");
         item.setLore(lore.toArray(new String[0]));
         glow(item);
         return finish(item, id);
