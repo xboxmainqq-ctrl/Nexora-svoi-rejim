@@ -11,7 +11,7 @@
 # и напишет об этом в консоль. Максимум 9 разделов на главную страницу.
 # При обновлении плагина старый shop.yml сохраняется как shop-old.yml и заменяется (shop-version).
 
-shop-version: 4
+shop-version: 5
 
 sections:
   food:
