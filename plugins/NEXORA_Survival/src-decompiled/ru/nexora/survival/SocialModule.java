@@ -233,7 +233,7 @@ implements Listener {
                 if (level > 0) {
                     boolean armor = List.of("scout", "guard", "knight", "raider", "dragon").contains(gearId);
                     Enchantment enchantment = Enchantment.getEnchantment(armor ? Enchantment.ID_PROTECTION_ALL : Enchantment.ID_DAMAGE_ALL);
-                    enchantment.setLevel(level);
+                    enchantment.setLevel(level, false);
                     for (Item perkItem : perkItems) perkItem.addEnchantment(enchantment);
                 }
                 for (Item perkItem : perkItems) {
@@ -281,7 +281,7 @@ implements Listener {
                     if (level < 1 || level > 8) return null;
                     Enchantment value = Enchantment.getEnchantment(enchantId);
                     if (value == null) return null;
-                    value.setLevel(level);
+                    value.setLevel(level, false);
                     item.addEnchantment(value);
                 }
             }
