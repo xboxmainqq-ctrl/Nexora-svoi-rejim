@@ -5,6 +5,7 @@
 ranks:
   junior_helper: {label: "МЛ. ХЕЛПЕР", homes: 3, kits: [start, daily]}
   helper: {label: "ХЕЛПЕР", homes: 3, kits: [start, daily]}
+  senior_helper: {label: "СТ. ХЕЛПЕР", homes: 3, kits: [start, daily]}
   junior_moder: {label: "МЛАДШИЙ МОДЕРАТОР", homes: 3, kits: [start, daily]}
   moder: {label: "МОДЕРАТОР", homes: 10, kits: [start, daily, vip]}
   senior_moder: {label: "СТАРШИЙ МОДЕРАТОР", homes: 10, kits: [start, daily, vip]}
