@@ -71,7 +71,7 @@ implements Listener {
     }
 
     private int staffLevel(CommandSender sender) {
-        if (NEXORASurvival.isAdmin(sender)) return 7;
+        if (NEXORASurvival.isAdmin(sender)) return 8;
         if (sender instanceof Player player) return this.plugin.rankBridge().staffRankLevel(player.getUniqueId());
         return 0;
     }
@@ -83,14 +83,15 @@ implements Listener {
     }
 
     private long maxDurationMillis(int level, boolean ban) {
-        // Чем выше должность, тем заметно больше допустимый срок.
+        // Отдельные лимиты для каждой ступени администрации.
         if (level <= 1) return ban ? 86400000L : 3600000L;          // Мл. хелпер: 1 день / 1 час
         if (level == 2) return ban ? 259200000L : 21600000L;       // Хелпер: 3 дня / 6 часов
-        if (level == 3) return ban ? 604800000L : 86400000L;       // Мл. модератор: 7 дней / 1 день
-        if (level == 4) return ban ? 1209600000L : 259200000L;     // Модератор: 14 дней / 3 дня
-        if (level == 5) return ban ? 2592000000L : 604800000L;     // Ст. модератор: 30 дней / 7 дней
-        if (level == 6) return ban ? 7776000000L : 2592000000L;    // Администратор: 90 дней / 30 дней
-        return Long.MAX_VALUE;
+        if (level == 3) return ban ? 432000000L : 43200000L;       // Ст. хелпер: 5 дней / 12 часов
+        if (level == 4) return ban ? 604800000L : 86400000L;       // Мл. модер: 7 дней / 1 день
+        if (level == 5) return ban ? 1209600000L : 259200000L;     // Модер: 14 дней / 3 дня
+        if (level == 6) return ban ? 2592000000L : 604800000L;     // Ст. модер: 30 дней / 7 дней
+        if (level == 7) return ban ? 7776000000L : 2592000000L;    // Админ: 90 дней / 30 дней
+        return Long.MAX_VALUE;                                     // Главный админ / OP
     }
 
     private String reason(String[] args, int from) {
@@ -166,7 +167,7 @@ implements Listener {
                 return;
             }
         }
-        if (level < 7) {
+        if (level < 8) {
             if (permanentRequested) {
                 sender.sendMessage("§6✦ NEXORA §8» §cТвоя должность не может выдавать вечные наказания.");
                 return;
@@ -201,7 +202,7 @@ implements Listener {
 
     private void pardon(CommandSender sender, String[] args, boolean ban) {
         String key;
-        if (!this.requireStaff(sender, 4)) {
+        if (!this.requireStaff(sender, 5)) {
             return;
         }
         if (args.length < 1) {
