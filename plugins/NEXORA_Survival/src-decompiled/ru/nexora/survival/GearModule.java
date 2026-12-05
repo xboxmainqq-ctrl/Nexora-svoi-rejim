@@ -88,6 +88,10 @@ implements Listener {
         return findStatic(id);
     }
 
+    static Gear lookup(String id) {
+        return findStatic(id);
+    }
+
     private static Gear findStatic(String id) {
         for (Gear gear : WEAPONS) {
             if (gear.id().equalsIgnoreCase(id)) return gear;
