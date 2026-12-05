@@ -278,7 +278,8 @@ final class Catalog {
         List<String> lore = new ArrayList<>(List.of("§7Сфера · кладётся в левую руку", "", "§6Баффы в левой руке:"));
         lore.addAll(List.of(buffs));
         lore.add("");
-        lore.add("§8Левая рука: кнопка смены рук или слот щита", "§8Баффы складываются с бронёй и талисманами");
+        lore.add("§8Левая рука: кнопка смены рук или слот щита");
+        lore.add("§8Баффы складываются с бронёй и талисманами");
         item.setLore(lore.toArray(new String[0]));
         glow(item);
         return finish(item, id);
