@@ -145,7 +145,15 @@ final class ShopModule {
             if (key.equals("shop-version") || key.equals("sections")) {
                 continue;
             }
-            copyCatalogValue(legacy, catalog, key, key);
+            ConfigSection nested = legacy.getSection(key);
+            if (nested != null) {
+                copyCatalogSection(nested, catalog, key);
+            } else {
+                Object value = legacy.get(key);
+                if (value != null) {
+                    catalog.set(key, value);
+                }
+            }
         }
         ConfigSection oldSections = legacy.getSection("sections");
         if (oldSections != null) {
