@@ -74,7 +74,7 @@ final class KitModule {
      * Protection/Sharpness matching its level, plus the requested utility supplies.
      */
     private void migrateDonateKitContents() {
-        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 2) return;
+        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 3) return;
 
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
         for (int tier = 1; tier <= ids.length; tier++) {
@@ -124,7 +124,7 @@ final class KitModule {
             setKitItem(upgraded, "322:1:" + enchantedAppleCount(tier));
             plugin.getConfig().set(path, upgraded);
         }
-        plugin.getConfig().set("kits.schema-version", 2);
+        plugin.getConfig().set("kits.schema-version", 3);
         plugin.saveConfig();
         plugin.getLogger().info("Донат-киты обновлены: предметы и уровни чар по рангу.");
     }
@@ -140,8 +140,13 @@ final class KitModule {
     }
 
     private void setKitItem(List<String> items, String item) {
-        String itemId = item.substring(0, item.indexOf(':'));
-        items.removeIf(existing -> existing.startsWith(itemId + ":"));
+        String[] wanted = item.split(":", 3);
+        String itemId = wanted[0];
+        String itemMeta = wanted.length > 1 ? wanted[1] : "0";
+        items.removeIf(existing -> {
+            String[] current = existing.trim().split(":", 3);
+            return current.length >= 2 && current[0].equals(itemId) && current[1].equals(itemMeta);
+        });
         items.add(item);
     }
 
