@@ -346,8 +346,13 @@ implements Listener {
     }
 
     private void adminCommand(CommandSender sender, String cmd, String[] args) {
-        if (!NEXORASurvival.isAdmin(sender)) {
-            sender.sendMessage("\u00a7c\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043f\u0440\u0430\u0432.");
+        boolean allowed = NEXORASurvival.isAdmin(sender);
+        if (!allowed && (cmd.equals("setwarp") || cmd.equals("delwarp")) && sender instanceof Player player) {
+            allowed = player.hasPermission("nexora.survival.warps")
+                    || this.plugin.rankBridge().hasPrivilegeAtLeast(player.getUniqueId(), "magister");
+        }
+        if (!allowed) {
+            sender.sendMessage("\u00a7cНедостаточно прав. Для /setwarp и /delwarp нужна привилегия Магистр или выше.");
             return;
         }
         switch (cmd) {
