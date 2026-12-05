@@ -44,6 +44,7 @@ public final class NEXORADonate extends PluginBase {
         }
         ensureRankDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
+        migrateLegacyRanks();
         getLogger().info("NEXORA Donate 2.1 loaded.");
     }
 
@@ -99,7 +100,12 @@ public final class NEXORADonate extends PluginBase {
                 changed = true;
             }
             if (!getConfig().exists(target + ".kits")) {
-                getConfig().set(target + ".kits", List.of("start", "daily", ids[i]));
+                getConfig().set(target + ".kits", List.of("start", "daily", "kit_" + ids[i]));
+                changed = true;
+            }
+            List<String> rankKits = List.of("start", "daily", "kit_" + ids[i]);
+            if (!getConfig().getStringList(target + ".kits").equals(rankKits)) {
+                getConfig().set(target + ".kits", rankKits);
                 changed = true;
             }
         }
@@ -121,6 +127,33 @@ public final class NEXORADonate extends PluginBase {
         if (changed) {
             saveConfig();
             getLogger().info("Донат-привилегии переведены на новую линейку NEXORA.");
+        }
+    }
+
+    private void migrateLegacyRanks() {
+        var players = ranks.getSection("players");
+        boolean changed = false;
+        for (String uuid : players.getKeys(false)) {
+            String old = players.getString(uuid, "").toLowerCase(Locale.ROOT);
+            String current = switch (old) {
+                case "nova", "aurvex" -> "vip";
+                case "pulse", "zyreth" -> "premium";
+                case "vortex", "veloria" -> "creative";
+                case "eclipse", "kryon" -> "king";
+                case "astral", "nymeris" -> "phoenix";
+                case "phantom", "solvex", "elite" -> "griefer";
+                case "sovereign", "eclyra" -> "magister";
+                case "infinity", "nexorion", "legend" -> "creator";
+                default -> old;
+            };
+            if (!current.equals(old)) {
+                ranks.set("players." + uuid, current);
+                changed = true;
+            }
+        }
+        if (changed) {
+            ranks.save();
+            getLogger().info("Старые назначения донат-рангов перенесены на новую линейку.");
         }
     }
 
