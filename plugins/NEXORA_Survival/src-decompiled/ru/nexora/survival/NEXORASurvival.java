@@ -140,8 +140,17 @@ extends PluginBase {
                 sender.sendMessage("§cКоманда доступна только игроку.");
                 return true;
             }
-            player.addWindow(player.getEnderChestInventory());
-            player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+            this.getServer().getScheduler().scheduleDelayedTask((Plugin)this, () -> {
+                if (!player.isOnline()) {
+                    return;
+                }
+                int windowId = player.addWindow(player.getEnderChestInventory());
+                if (windowId < 0) {
+                    player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Попробуй ещё раз.");
+                    return;
+                }
+                player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+            }, 1);
             return true;
         }
         return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
