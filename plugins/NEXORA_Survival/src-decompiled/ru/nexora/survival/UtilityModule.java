@@ -5,6 +5,7 @@ import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerChatEvent;
+import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerMoveEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
@@ -54,6 +55,19 @@ final class UtilityModule implements Listener {
         store.flush();
     }
 
+    @EventHandler
+    public void onEnderChestCommand(PlayerCommandPreprocessEvent event) {
+        String message = event.getMessage();
+        if (message == null) return;
+        String trimmed = message.trim();
+        if (!trimmed.startsWith("/")) return;
+        String[] parts = trimmed.substring(1).split("\\s+", 2);
+        if (parts.length == 0) return;
+        String command = parts[0].toLowerCase(Locale.ROOT);
+        if (!command.equals("ec") && !command.equals("enderchest")) return;
+        event.setCancelled(true);
+        enderChest(event.getPlayer());
+    }
     boolean handle(CommandSender sender, String command, String[] args) {
         switch (command.toLowerCase(Locale.ROOT)) {
             case "msg":
@@ -353,25 +367,37 @@ final class UtilityModule implements Listener {
     private void enderChest(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
-
-        // Open after the chat/command UI has closed; opening immediately can be ignored by Bedrock clients.
-        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
-            if (!p.isOnline()) return;
-            try {
-                int windowId = p.addWindow(p.getEnderChestInventory());
-                if (windowId < 0) {
-                    p.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Попробуй ещё раз.");
-                    plugin.getLogger().warning("Player.addWindow вернул отрицательный ID для " + p.getName());
-                    return;
-                }
-                p.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
-            } catch (RuntimeException ex) {
-                p.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук.");
-                plugin.getLogger().warning("Не удалось открыть эндер-сундук для " + p.getName() + ": " + ex.getMessage());
-            }
-        }, 10);
+        openEnderChest(p, 0);
     }
 
+    /** Retries briefly because Bedrock may still be closing the command/chat screen. */
+    private void openEnderChest(Player player, int attempt) {
+        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+            if (!player.isOnline()) return;
+            try {
+                cn.nukkit.inventory.Inventory inventory = player.getEnderChestInventory();
+                player.removeWindow(inventory);
+                int windowId = player.addWindow(inventory);
+                if (windowId >= 0) {
+                    player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+                    return;
+                }
+                if (attempt < 5) {
+                    openEnderChest(player, attempt + 1);
+                } else {
+                    player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Закрой открытый инвентарь и попробуй снова.");
+                    plugin.getLogger().warning("Не удалось открыть PlayerEnderChestInventory для " + player.getName() + " после " + (attempt + 1) + " попыток.");
+                }
+            } catch (RuntimeException ex) {
+                if (attempt < 5) {
+                    openEnderChest(player, attempt + 1);
+                } else {
+                    player.sendMessage(PREFIX + "§cОшибка открытия эндер-сундука. Сообщи администрации.");
+                    plugin.getLogger().warning("Ошибка открытия эндер-сундука для " + player.getName() + ": " + ex.getMessage());
+                }
+            }
+        }, 2);
+    }
     private void trash(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
