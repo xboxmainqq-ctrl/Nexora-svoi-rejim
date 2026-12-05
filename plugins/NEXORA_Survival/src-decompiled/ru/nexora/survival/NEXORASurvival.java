@@ -16,6 +16,7 @@
 package ru.nexora.survival;
 
 import cn.nukkit.Player;
+import cn.nukkit.Server;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.Listener;
@@ -63,6 +64,9 @@ extends PluginBase {
             return;
         }
         this.saveDefaultConfig();
+        // Donate kits intentionally use over-level enchantments (Protection VII/VIII, Sharpness VII/VIII).
+        // Nukkit-MOT's safety flag otherwise silently clamps every enchantment to vanilla maximums.
+        this.getServer().forcedSafetyEnchant = false;
         this.ensureDonateKit();
         this.ensureSellPrices();
         this.rankBridge = new RankBridge(this);
