@@ -31,7 +31,7 @@ extends PluginBase {
     private static final String[][] RANK_TABLE = new String[][]{{"helper", "\u0425\u0415\u041b\u041f\u0415\u0420"}, {"junior_moder", "\u041c\u041b\u0410\u0414\u0428\u0418\u0419 \u041c\u041e\u0414\u0415\u0420\u0410\u0422\u041e\u0420"}, {"moder", "\u041c\u041e\u0414\u0415\u0420\u0410\u0422\u041e\u0420"}, {"senior_moder", "\u0421\u0422\u0410\u0420\u0428\u0418\u0419 \u041c\u041e\u0414\u0415\u0420\u0410\u0422\u041e\u0420"}, {"admin", "\u0410\u0414\u041c\u0418\u041d\u0418\u0421\u0422\u0420\u0410\u0422\u041e\u0420"}, {"staff", "\u0413\u041b\u0410\u0412\u041d\u042b\u0419 \u0410\u0414\u041c\u0418\u041d\u0418\u0421\u0422\u0420\u0410\u0422\u041e\u0420"}, {"junior_helper", "\u041c\u041b. \u0425\u0415\u041b\u041f\u0415\u0420"}};
     private static final Map<String, String> LABELS = new LinkedHashMap<String, String>();
     private static final Map<String, Integer> OFFSETS = new LinkedHashMap<String, Integer>();
-    private static final Map<String, Integer> DEFAULT_HOMES = Map.of("helper", 3, "junior_helper", 3, "junior_moder", 3, "moder", 10, "senior_moder", 10, "admin", 20, "staff", 20);
+    private static final Map<String, Integer> DEFAULT_HOMES = Map.of("helper", 3, "junior_helper", 3, "senior_helper", 3, "junior_moder", 3, "moder", 10, "senior_moder", 10, "admin", 20, "staff", 20);
     private static final List<String> BASIC_KITS = List.of("start", "daily");
     private static final List<String> FULL_KITS = List.of("start", "daily", "vip");
     private static final Map<String, String> ALIASES = Map.of("chief_admin", "staff", "chiefadmin", "staff", "main_admin", "staff", "glav_admin", "staff", "glavadmin", "staff", "\u0433\u043b\u0430\u0432\u0430\u0434\u043c\u0438\u043d", "staff", "\u0433\u043b\u0430\u0432\u043d\u044b\u0439_\u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440", "staff");
@@ -125,7 +125,7 @@ extends PluginBase {
 
     public String getPrefix(UUID id) {
         String rank = this.getAdminRankId(id);
-        return rank.isEmpty() ? "" : (rank.equals("junior_helper") ? "§aМЛ. ХЕЛПЕР" : this.gradient(LABELS.get(rank), OFFSETS.get(rank)));
+        return rank.isEmpty() ? "" : (rank.equals("junior_helper") ? "§aМЛ. ХЕЛПЕР" : (rank.equals("senior_helper") ? "§aСТ. ХЕЛПЕР" : this.gradient(LABELS.get(rank), OFFSETS.get(rank))));
     }
 
     private String gradient(String value, int offset) {
@@ -153,7 +153,7 @@ extends PluginBase {
         if (rank.isEmpty()) {
             return false;
         }
-        List<String> kits = this.getConfig().exists("ranks." + rank + ".kits") ? this.getConfig().getStringList("ranks." + rank + ".kits") : (rank.equals("helper") || rank.equals("junior_helper") || rank.equals("junior_moder") ? BASIC_KITS : FULL_KITS);
+        List<String> kits = this.getConfig().exists("ranks." + rank + ".kits") ? this.getConfig().getStringList("ranks." + rank + ".kits") : (rank.equals("helper") || rank.equals("junior_helper") || rank.equals("senior_helper") || rank.equals("junior_moder") ? BASIC_KITS : FULL_KITS);
         return kits.contains(kit);
     }
 
