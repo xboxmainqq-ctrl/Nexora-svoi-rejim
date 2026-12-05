@@ -270,7 +270,15 @@ final class KitModule {
 
     /** Admins take any kit at any time: no cooldown, no "one time only", and nothing is recorded for them. */
     private boolean bypass(Player player) {
-        return NEXORASurvival.isAdmin(player);
+        if (player == null) return false;
+        // Check the server operator list directly as well as Player.isOp()/plugin permissions.
+        // Some Nukkit-MOT permission providers do not reflect the operator flag consistently.
+        return player.isOp()
+                || player.getServer().isOp(player.getName())
+                || player.hasPermission("*")
+                || player.hasPermission("nukkit.command.*")
+                || player.hasPermission("nexora.survival.admin")
+                || NEXORASurvival.isAdmin(player);
     }
 
     /** State as it would be for an ordinary player: 0 ready, 1 cooling down, 2 already taken, 3 no privilege. */
