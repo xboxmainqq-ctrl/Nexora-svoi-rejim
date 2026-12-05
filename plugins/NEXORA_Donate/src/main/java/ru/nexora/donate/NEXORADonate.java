@@ -164,14 +164,6 @@ public final class NEXORADonate extends PluginBase {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (command.getName().equalsIgnoreCase("cosmetics")) {
-            if (!(sender instanceof Player player)) {
-                sender.sendMessage("§cКоманда доступна только игроку.");
-                return true;
-            }
-            openCosmetics(player);
-            return true;
-        }
         if (command.getName().equalsIgnoreCase("donate")) {
             if (!(sender instanceof Player player)) {
                 sender.sendMessage("Команда доступна только игроку.");
@@ -298,36 +290,6 @@ public final class NEXORADonate extends PluginBase {
         } catch (ReflectiveOperationException exception) {
             getLogger().warning("Не удалось обновить отображение ранга: " + exception.getMessage());
         }
-    }
-
-    private void openCosmetics(Player player) {
-        String rank = getRankId(player.getUniqueId());
-        if (rank.isEmpty()) {
-            player.sendMessage("§cЦвет привилегии доступен только обладателям донат-ранга.");
-            return;
-        }
-        String[] codes = {"§a", "§b", "§3", "§e", "§6", "§c", "§d", "§5", "§f"};
-        String[] names = {"§aЗелёный", "§bГолубой", "§3Бирюзовый", "§eЖёлтый", "§6Золотой", "§cКрасный", "§dРозовый", "§5Фиолетовый", "§fБелый"};
-        FormWindowSimple form = new FormWindowSimple("§l§0ЦВЕТ ПРИВИЛЕГИИ", "§7Выбери цвет своего ранга. Изменение сразу отобразится в чате и над персонажем.");
-        for (String name : names) form.addButton(new ElementButton(name));
-        form.addButton(new ElementButton("§cСбросить цвет"));
-        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
-            if (form.wasClosed() || !player.isOnline()) return;
-            int selected = form.getResponse().getClickedButtonId();
-            String path = "cosmetics." + player.getUniqueId() + ".color";
-            if (selected >= 0 && selected < codes.length) {
-                ranks.set(path, codes[selected]);
-                ranks.save();
-                refreshOnlinePlayer(player.getUniqueId());
-                player.sendMessage("§aЦвет привилегии изменён на " + names[selected] + "§a.");
-            } else if (selected == codes.length) {
-                ranks.remove(path);
-                ranks.save();
-                refreshOnlinePlayer(player.getUniqueId());
-                player.sendMessage("§aСтандартный цвет привилегии восстановлен.");
-            }
-        }));
-        player.showFormWindow((FormWindow) form);
     }
 
     public String getPrefix(UUID uuid) {
