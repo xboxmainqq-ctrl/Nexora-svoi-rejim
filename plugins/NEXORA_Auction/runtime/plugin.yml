@@ -1,0 +1,12 @@
+name: NEXORA_Auction
+main: ru.nexora.auction.NEXORAAuction
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Игровой аукцион NEXORA с меню, покупкой и возвратом лотов"
+depend: [NEXORA_Survival]
+commands:
+  ah:
+    description: Открыть аукцион или управлять лотами
+    usage: "/ah [sell <цена> [количество]|mine|cancel <id>]"
+    aliases: ["auction", "аукцион"]
