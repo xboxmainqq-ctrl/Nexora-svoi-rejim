@@ -212,8 +212,8 @@ public final class NEXORACases extends PluginBase {
             donateRewards.add(reward);
         }
         // The keys case must award keys for other cases, never donor ranks.
-        List<Map> keyRewards = new ArrayList<>(getConfig().getMapList("cases.keys.rewards"));
-        boolean removedWrongRewards = keyRewards.removeIf(reward ->
+        List<Map> caseKeyRewards = new ArrayList<>(getConfig().getMapList("cases.keys.rewards"));
+        boolean removedWrongRewards = caseKeyRewards.removeIf(reward ->
             !"case_key".equalsIgnoreCase(String.valueOf(reward.get("type"))));
         String[] targetCases = {"nexcoins", "donate", "items"};
         String[] keyNames = {"Ключ от кейса NEXCOINS", "Ключ от кейса ДОНАТА", "Ключ от кейса ДОНАТ-ПРЕДМЕТОВ"};
@@ -221,7 +221,7 @@ public final class NEXORACases extends PluginBase {
         boolean addedKey = false;
         for (int i = 0; i < targetCases.length; i++) {
             final String targetCase = targetCases[i];
-            boolean exists = keyRewards.stream().anyMatch(reward ->
+            boolean exists = caseKeyRewards.stream().anyMatch(reward ->
                 targetCase.equalsIgnoreCase(String.valueOf(reward.get("case"))));
             if (!exists) {
                 Map<String, Object> key = new LinkedHashMap<>();
@@ -231,12 +231,12 @@ public final class NEXORACases extends PluginBase {
                 key.put("case", targetCase);
                 key.put("amount", 1);
                 key.put("icon", "minecraft:tripwire_hook");
-                keyRewards.add(key);
+                caseKeyRewards.add(key);
                 addedKey = true;
             }
         }
         if (removedWrongRewards || addedKey) {
-            getConfig().set("cases.keys.rewards", keyRewards);
+            getConfig().set("cases.keys.rewards", caseKeyRewards);
             changed = true;
         }
 
