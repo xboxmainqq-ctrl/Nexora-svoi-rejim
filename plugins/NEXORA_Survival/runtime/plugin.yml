@@ -121,7 +121,9 @@ commands:
   enderchest:
     description: Open your ender chest
     usage: "/enderchest"
-    aliases: ["ec"]
+  ec:
+    description: Open your ender chest
+    usage: "/ec"
   trash:
     description: Safely delete the item in your hand
     usage: "/trash"
