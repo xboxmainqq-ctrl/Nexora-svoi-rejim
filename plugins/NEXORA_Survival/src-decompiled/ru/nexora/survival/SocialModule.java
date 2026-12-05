@@ -79,12 +79,55 @@ implements Listener {
         return this.cosmeticColor(player, "rank", "\u00a7f") + raw;
     }
 
+    private String customPrefix(Player player) {
+        String value = this.cosmetics.cfg.getString("players." + player.getUniqueId() + ".custom-prefix", "");
+        return value.isEmpty() ? "" : " §8[§r" + value + "§8]";
+    }
+
     private void applyDisplay(Player player) {
         String rankTag = "\u00a78[" + this.coloredRank(player) + "\u00a78]";
+        String custom = this.customPrefix(player);
         String nick = this.cosmeticColor(player, "nick", "\u00a7f") + player.getName();
-        player.setDisplayName(rankTag + " " + nick);
+        player.setDisplayName(rankTag + custom + " " + nick);
         String clanTag = this.plugin.clans().tag(player);
-        player.setNameTag(rankTag + (clanTag.isEmpty() ? "" : " " + clanTag) + " " + nick);
+        player.setNameTag(rankTag + custom + (clanTag.isEmpty() ? "" : " " + clanTag) + " " + nick);
+    }
+
+    private void setCustomPrefix(Player player, String[] args) {
+        if (!NEXORASurvival.isAdmin((CommandSender)player)
+                && !this.plugin.rankBridge().hasPrivilegeAtLeast(player.getUniqueId(), "king")) {
+            player.sendMessage(NEXORASurvival.PREFIX + "§cКоманда /prefix доступна с привилегии Король.");
+            return;
+        }
+        if (args.length == 0) {
+            player.sendMessage(NEXORASurvival.PREFIX + "§eИспользуй: §f/prefix §aКрутой");
+            player.sendMessage(NEXORASurvival.PREFIX + "§7Сбросить: §f/prefix reset");
+            return;
+        }
+        String value = String.join(" ", args).replace('&', '§').trim();
+        if (value.equalsIgnoreCase("reset") || value.equalsIgnoreCase("off")) {
+            this.cosmetics.cfg.remove("players." + player.getUniqueId() + ".custom-prefix");
+            this.cosmetics.touch();
+            this.cosmetics.flush();
+            this.applyDisplay(player);
+            player.sendMessage(NEXORASurvival.PREFIX + "§aТвой дополнительный префикс сброшен.");
+            return;
+        }
+        value = value.replace("\\n", " ").replace("\\r", " ");
+        String visible = value.replaceAll("(?i)§(?:[0-9a-fk-or])", "").replaceAll("§x(?:§[0-9a-f]){6}", "");
+        if (visible.isBlank() || visible.length() > 16 || value.length() > 48) {
+            player.sendMessage(NEXORASurvival.PREFIX + "§cПрефикс должен содержать от 1 до 16 видимых символов.");
+            return;
+        }
+        if (value.contains("§k") || value.contains("§K")) {
+            player.sendMessage(NEXORASurvival.PREFIX + "§cСкрытый текст в префиксе запрещён.");
+            return;
+        }
+        this.cosmetics.cfg.set("players." + player.getUniqueId() + ".custom-prefix", value);
+        this.cosmetics.touch();
+        this.cosmetics.flush();
+        this.applyDisplay(player);
+        player.sendMessage(NEXORASurvival.PREFIX + "§aТвой префикс установлен: §r§8[§r" + value + "§8]");
     }
 
     private void cosmeticsMenu(Player player) {
@@ -134,7 +177,7 @@ implements Listener {
         boolean firstJoin;
         Player player = event.getPlayer();
         this.applyDisplay(player);
-        event.setJoinMessage("\u00a78[\u00a7a+\u00a78] " + this.coloredRank(player) + " " + this.cosmeticColor(player, "nick", "\u00a7f") + player.getName());
+        event.setJoinMessage("\u00a78[\u00a7a+\u00a78] " + this.coloredRank(player) + this.customPrefix(player) + " " + this.cosmeticColor(player, "nick", "\u00a7f") + player.getName());
         boolean bl = firstJoin = !this.kits.cfg.exists("players." + String.valueOf(player.getUniqueId()) + ".start");
         if (firstJoin && this.plugin.getConfig().getBoolean("start-kit-on-first-join", true) && this.plugin.getConfig().exists("kits.start.items")) {
             this.plugin.getServer().getScheduler().scheduleDelayedTask((Plugin)this.plugin, () -> {
@@ -150,7 +193,7 @@ implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
-        event.setQuitMessage("\u00a78[\u00a7c-\u00a78] " + this.coloredRank(player) + " " + this.cosmeticColor(player, "nick", "\u00a7f") + player.getName());
+        event.setQuitMessage("\u00a78[\u00a7c-\u00a78] " + this.coloredRank(player) + this.customPrefix(player) + " " + this.cosmeticColor(player, "nick", "\u00a7f") + player.getName());
     }
 
     @EventHandler(ignoreCancelled=true)
@@ -167,7 +210,7 @@ implements Listener {
         String rankTag = "\u00a78[" + this.coloredRank(player) + "\u00a78]";
         String clanTag = this.plugin.clans().tag(player);
         String nick = this.cosmeticColor(player, "nick", "\u00a7f") + player.getName();
-        String line = rankTag + (clanTag.isEmpty() ? "" : " " + clanTag) + " " + nick + "\u00a77: " + this.cosmeticColor(player, "chat", "\u00a7f") + message;
+        String line = rankTag + this.customPrefix(player) + (clanTag.isEmpty() ? "" : " " + clanTag) + " " + nick + "\u00a77: " + this.cosmeticColor(player, "chat", "\u00a7f") + message;
         this.plugin.getServer().broadcastMessage(line);
     }
 
@@ -179,6 +222,14 @@ implements Listener {
                     return true;
                 }
                 this.cosmeticsMenu((Player)sender);
+                break;
+            }
+            case "prefix": {
+                if (!(sender instanceof Player)) {
+                    sender.sendMessage("§cКоманда доступна только игроку.");
+                    return true;
+                }
+                this.setCustomPrefix((Player)sender, args);
                 break;
             }
             case "kit": {
