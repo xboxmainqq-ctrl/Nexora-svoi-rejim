@@ -1,12 +1,13 @@
-name: Build NEXORA_Survival
+name: Build NEXORA Survival and AdminRanks
 on:
   push:
     paths:
       - "plugins/NEXORA_Survival/**"
+      - "plugins/NEXORA_AdminRanks/**"
       - ".github/workflows/build-nexora-survival.yml"
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,19 +18,22 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Build plugin
+      - name: Build NEXORA_Survival
         run: mvn -B -f plugins/NEXORA_Survival/pom.xml clean package
-      - name: Stage JAR
+      - name: Build NEXORA_AdminRanks
+        run: mvn -B -f plugins/NEXORA_AdminRanks/pom.xml clean package
+      - name: Stage JARs
         run: |
-          mkdir -p plugins/NEXORA_Survival/dist
+          mkdir -p plugins/NEXORA_Survival/dist plugins/NEXORA_AdminRanks/dist
           cp plugins/NEXORA_Survival/target/NEXORA_Survival.jar plugins/NEXORA_Survival/dist/NEXORA_Survival.jar
+          cp plugins/NEXORA_AdminRanks/target/NEXORA_AdminRanks.jar plugins/NEXORA_AdminRanks/dist/NEXORA_AdminRanks.jar
       - uses: actions/upload-artifact@v4
         with:
           name: NEXORA_Survival
           path: plugins/NEXORA_Survival/dist/NEXORA_Survival.jar
           if-no-files-found: error
-      - name: Commit rebuilt JAR
-        uses: stefanzweifel/git-auto-commit-action@v5
+      - uses: actions/upload-artifact@v4
         with:
-          commit_message: "Build NEXORA_Survival 1.3.0"
-          file_pattern: plugins/NEXORA_Survival/dist/NEXORA_Survival.jar
+          name: NEXORA_AdminRanks
+          path: plugins/NEXORA_AdminRanks/dist/NEXORA_AdminRanks.jar
+          if-no-files-found: error
