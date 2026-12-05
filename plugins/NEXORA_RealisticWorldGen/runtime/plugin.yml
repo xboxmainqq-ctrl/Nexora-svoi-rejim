@@ -10,7 +10,6 @@ commands:
     description: Create and teleport to NEXORA worlds
     usage: "/worldgen create <name> [seed] | /worldgen tp <name>"
     aliases: ["nexoraworld"]
-    aliases: ["nexoraworld"]
     permission: nexora.worldgen.create
 permissions:
   nexora.worldgen.create:
