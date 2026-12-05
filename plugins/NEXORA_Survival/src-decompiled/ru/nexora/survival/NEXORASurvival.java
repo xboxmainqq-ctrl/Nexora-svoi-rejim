@@ -246,6 +246,11 @@ extends PluginBase implements Listener {
         this.economy.deposit(id, amount);
     }
 
+    /** Withdraws server coins for trusted economy integrations such as the auction. */
+    public boolean withdraw(UUID id, long amount) {
+        return amount > 0L && this.economy.withdraw(id, amount);
+    }
+
     EconomyModule economy() {
         return this.economy;
     }
