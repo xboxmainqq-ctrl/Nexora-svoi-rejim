@@ -321,6 +321,16 @@ final class UtilityModule implements Listener {
         p.sendMessage(PREFIX + "§aИнвентарь очищен.");
     }
 
+    @EventHandler
+    public void onClearCommand(cn.nukkit.event.player.PlayerCommandPreprocessEvent event) {
+        String message = event.getMessage();
+        if (message == null || message.isBlank()) return;
+        String[] parts = message.trim().split("\\s+", 2);
+        if (!parts[0].equalsIgnoreCase("/clear")) return;
+        event.setCancelled(true);
+        clearInventory(event.getPlayer());
+    }
+
     private void extinguish(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
