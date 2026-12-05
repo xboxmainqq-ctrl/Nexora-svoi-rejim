@@ -120,6 +120,15 @@ extends PluginBase {
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
+        if (name.equals("ec") || name.equals("enderchest")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("§cКоманда доступна только игроку.");
+                return true;
+            }
+            player.addWindow(player.getEnderChestInventory());
+            player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+            return true;
+        }
         return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
     }
 
