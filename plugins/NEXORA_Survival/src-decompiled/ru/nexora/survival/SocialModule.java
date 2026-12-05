@@ -66,12 +66,16 @@ implements Listener {
 
     private void applyDisplay(Player player) {
         String clanTag = this.plugin.clans().tag(player);
+        String customPrefix = customPrefix(player);
         String display = cosmeticsDisplay(player, clanTag);
         if (display == null || display.isBlank()) {
             String rank = prefix(player);
-            display = (rank == null || rank.isBlank() ? "§7Игрок" : rank)
+            display = (customPrefix.isBlank() ? "" : customPrefix + " ")
+                    + (rank == null || rank.isBlank() ? "§7Игрок" : rank)
                     + (clanTag == null || clanTag.isBlank() ? "" : " " + clanTag)
                     + " §f" + player.getName();
+        } else if (!customPrefix.isBlank() && !display.contains(customPrefix)) {
+            display = customPrefix + " " + display;
         }
         player.setDisplayName(display);
         player.setNameTag(display);
@@ -100,6 +104,18 @@ implements Listener {
             return value instanceof String ? (String) value : null;
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             return null;
+        }
+    }
+
+    private String customPrefix(Player player) {
+        Plugin custom = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Prefix");
+        if (custom == null || !custom.isEnabled()) return "";
+        try {
+            Object value = custom.getClass().getMethod("getPrefix", UUID.class)
+                    .invoke(custom, player.getUniqueId());
+            return value instanceof String ? (String) value : "";
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return "";
         }
     }
 
@@ -143,12 +159,16 @@ implements Listener {
             return;
         }
         String clanTag = this.plugin.clans().tag(player);
+        String customPrefix = customPrefix(player);
         String line = cosmeticsChat(player, clanTag, message);
         if (line == null || line.isBlank()) {
             String rank = this.prefix(player);
-            line = (rank == null || rank.isBlank() ? "§7Игрок" : rank)
+            line = (customPrefix.isBlank() ? "" : customPrefix + " ")
+                    + (rank == null || rank.isBlank() ? "§7Игрок" : rank)
                     + (clanTag == null || clanTag.isBlank() ? "" : " " + clanTag)
                     + " §f" + player.getName() + "§7: §f" + message;
+        } else if (!customPrefix.isBlank() && !line.contains(customPrefix)) {
+            line = customPrefix + " " + line;
         }
         this.plugin.getServer().broadcastMessage(line);
     }
