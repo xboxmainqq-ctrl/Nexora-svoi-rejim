@@ -1,0 +1,30 @@
+name: Build NEXORA Invsee
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_Invsee/**"
+      - ".github/workflows/build-nexora-invsee.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA_Invsee
+        run: mvn -B -f plugins/NEXORA_Invsee/pom.xml clean package
+      - name: Stage JAR
+        run: |
+          mkdir -p plugins/NEXORA_Invsee/dist
+          cp plugins/NEXORA_Invsee/target/NEXORA_Invsee.jar plugins/NEXORA_Invsee/dist/NEXORA_Invsee.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Invsee
+          path: plugins/NEXORA_Invsee/dist/NEXORA_Invsee.jar
+          if-no-files-found: error
