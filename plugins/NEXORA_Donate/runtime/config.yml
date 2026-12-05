@@ -8,7 +8,7 @@ privileges:
     label: "§8[§c§lСоздатель§8]"
     short: "§7Высшая привилегия"
     homes: 16
-    kits: [start, daily, kit_creator]
+    kits: [start, daily, kit_vip, kit_premium, kit_creative, kit_king, kit_phoenix, kit_griefer, kit_magister, kit_creator]
     description: "§7Максимальный статус проекта NEXORA."
     benefits: ["§c• §fДо 16 точек дома", "§c• §fПерсональный набор Создателя", "§c• §fProtection VIII и Sharpness VIII"]
     price: "§eСкоро на сайте"
@@ -16,7 +16,7 @@ privileges:
     label: "§8[§6§lМагистр§8]"
     short: "§7Особый статус"
     homes: 12
-    kits: [start, daily, kit_magister]
+    kits: [start, daily, kit_vip, kit_premium, kit_creative, kit_king, kit_phoenix, kit_griefer, kit_magister]
     description: "§7Высокая привилегия с расширенными возможностями."
     benefits: ["§6• §fДо 12 точек дома", "§6• §fПерсональный набор Магистра", "§6• §fProtection VII и Sharpness VII"]
     price: "§eСкоро на сайте"
@@ -24,7 +24,7 @@ privileges:
     label: "§8[§4§lГрифер§8]"
     short: "§7Сильная привилегия"
     homes: 10
-    kits: [start, daily, kit_griefer]
+    kits: [start, daily, kit_vip, kit_premium, kit_creative, kit_king, kit_phoenix, kit_griefer]
     description: "§7Продвинутый ранг для активной игры."
     benefits: ["§4• §fДо 10 точек дома", "§4• §fПерсональный набор Грифера", "§4• §fProtection VI и Sharpness VI"]
     price: "§eСкоро на сайте"
@@ -32,7 +32,7 @@ privileges:
     label: "§8[§d§lФеникс§8]"
     short: "§7Редкая привилегия"
     homes: 8
-    kits: [start, daily, kit_phoenix]
+    kits: [start, daily, kit_vip, kit_premium, kit_creative, kit_king, kit_phoenix]
     description: "§7Ранг с хорошим набором игровых преимуществ."
     benefits: ["§d• §fДо 8 точек дома", "§d• §fПерсональный набор Феникса", "§d• §fProtection V и Sharpness V"]
     price: "§eСкоро на сайте"
@@ -40,7 +40,7 @@ privileges:
     label: "§8[§e§lКороль§8]"
     short: "§7Королевский статус"
     homes: 7
-    kits: [start, daily, kit_king]
+    kits: [start, daily, kit_vip, kit_premium, kit_creative, kit_king]
     description: "§7Уверенный набор возможностей и повышенные лимиты."
     benefits: ["§e• §fДо 7 точек дома", "§e• §fПерсональный набор Короля", "§e• §fProtection IV и Sharpness IV"]
     price: "§eСкоро на сайте"
@@ -48,7 +48,7 @@ privileges:
     label: "§8[§b§lКреатив§8]"
     short: "§7Больше свободы"
     homes: 6
-    kits: [start, daily, kit_creative]
+    kits: [start, daily, kit_vip, kit_premium, kit_creative]
     description: "§7Дополнительные удобства и собственный набор."
     benefits: ["§b• §fДо 6 точек дома", "§b• §fПерсональный набор Креатива", "§b• §fProtection III и Sharpness III"]
     price: "§eСкоро на сайте"
@@ -56,7 +56,7 @@ privileges:
     label: "§8[§a§lПремиум§8]"
     short: "§7Премиальный старт"
     homes: 5
-    kits: [start, daily, kit_premium]
+    kits: [start, daily, kit_vip, kit_premium]
     description: "§7Больше комфорта для постоянной игры."
     benefits: ["§a• §fДо 5 точек дома", "§a• §fПерсональный набор Премиум", "§a• §fProtection II и Sharpness II"]
     price: "§eСкоро на сайте"
