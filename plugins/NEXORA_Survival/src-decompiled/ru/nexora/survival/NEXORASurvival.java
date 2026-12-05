@@ -86,7 +86,7 @@ extends PluginBase {
         for (int i = 0; i < ids.length; i++) {
             String path = "kits.kit_" + ids[i];
             int level = 8 - i;
-            List<String> items = this.getConfig().getStringList(path + ".items");
+            List<String> items = new java.util.ArrayList<>(this.getConfig().getStringList(path + ".items"));
             if (items.isEmpty()) {
                 items = new java.util.ArrayList<>(List.of(
                     "306:0:1:protection=" + level,
@@ -97,8 +97,8 @@ extends PluginBase {
                     "261:0:1", "262:0:32", "364:0:24", "5:0:48", "4:0:48", "50:0:16"
                 ));
             }
-            String weapon = "gear:" + weapons[i];
-            String armor = "gear:" + armorSets[i];
+            String weapon = "gear:" + weapons[i] + ":" + level;
+            String armor = "gear:" + armorSets[i] + ":" + level;
             if (!items.contains(weapon)) items.add(weapon);
             if (!items.contains(armor)) items.add(armor);
             this.getConfig().set(path + ".name", names[i]);
