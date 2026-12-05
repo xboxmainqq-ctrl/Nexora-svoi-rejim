@@ -1,4 +1,4 @@
-name: Build NEXORA_Survival # chat-cosmetics-fix
+name: Build NEXORA_Survival # kit-upgrade-tiered-gear
 on:
   push:
     paths:
