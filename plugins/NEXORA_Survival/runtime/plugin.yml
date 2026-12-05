@@ -161,6 +161,9 @@ commands:
   anvil:
     description: Open an anvil
     usage: "/anvil"
+  clear:
+    description: Clear your inventory
+    usage: "/clear"
   top:
     description: Teleport to the highest safe point above you
     usage: "/top"
@@ -177,6 +180,9 @@ permissions:
   nexora.survival.admin:
     description: Administer NEXORA Survival (set spawn and warps, manage balances)
     default: op
+  nexora.survival.warps:
+    description: Create and delete warps (Magister+)
+    default: false
 
 # Rebuild after chat, clan-tag and ender-chest fixes.
 
