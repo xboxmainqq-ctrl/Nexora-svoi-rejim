@@ -470,6 +470,12 @@ public final class NEXORACases extends PluginBase {
             player.sendMessage("§cКейс донат-предметов временно недоступен (плагин NEXORA_DonShop не запущен). Ключ не потрачен.");
             return;
         }
+        if (needsDonate(rewards)) {
+            opening.remove(uuid);
+            openingCenters.remove(uuid);
+            player.sendMessage("§cКейс доната временно недоступен (NEXORA_Donate не запущен или API наград не загружен). Ключ не потрачен.");
+            return;
+        }
         Map reward = chooseReward(rewards);
         if (reward == null) {
             opening.remove(uuid);
@@ -509,6 +515,22 @@ public final class NEXORACases extends PluginBase {
             }
         }
         return false;
+    }
+
+    /** Check the rank-reward integration before consuming the player's case key. */
+    private boolean needsDonate(List<Map> rewards) {
+        boolean hasRankReward = rewards.stream().anyMatch(reward ->
+            "donate_rank".equalsIgnoreCase(String.valueOf(reward.get("type"))));
+        if (!hasRankReward) return false;
+        Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
+        if (donate == null || !donate.isEnabled()) return true;
+        try {
+            donate.getClass().getMethod("grantRankIfHigher", UUID.class, String.class);
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().warning("NEXORA_Donate не предоставляет grantRankIfHigher: " + error.getMessage());
+            return true;
+        }
     }
 
     /** Tells everyone about a legendary prize (the "broadcast-rare" switches of the config). */
