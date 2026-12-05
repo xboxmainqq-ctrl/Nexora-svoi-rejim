@@ -121,7 +121,7 @@ public final class NEXORADonate extends PluginBase {
                 changed = true;
             }
         }
-        List<String> order = List.of(ids);
+        List<String> order = List.of("vip", "premium", "creative", "king", "phoenix", "griefer", "magister", "creator");
         if (!getConfig().getStringList("display-order").equals(order)) {
             getConfig().set("display-order", order);
             changed = true;
