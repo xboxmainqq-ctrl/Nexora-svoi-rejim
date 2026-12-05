@@ -24,6 +24,7 @@ import cn.nukkit.event.player.PlayerChatEvent;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.item.Item;
+import cn.nukkit.item.enchantment.Enchantment;
 import cn.nukkit.math.Vector3;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.utils.ConfigSection;
@@ -227,20 +228,34 @@ implements Listener {
     }
 
     private Item parseItem(String spec) {
-        String[] parts = spec.split(":");
-        if (parts.length != 3) {
-            return null;
-        }
+        String[] parts = spec.split(":", 4);
+        if (parts.length < 3) return null;
         try {
             int id = Integer.parseInt(parts[0].trim());
             int meta = Integer.parseInt(parts[1].trim());
             int count = Integer.parseInt(parts[2].trim());
-            if (id <= 0 || count <= 0 || count > 64) {
-                return null;
+            if (id <= 0 || count <= 0 || count > 64) return null;
+            Item item = Item.get(id, meta, count);
+            if (parts.length == 4 && !parts[3].trim().isEmpty()) {
+                for (String token : parts[3].split(",")) {
+                    String[] enchant = token.trim().split("=", 2);
+                    if (enchant.length != 2) return null;
+                    String type = enchant[0].trim().toLowerCase(Locale.ROOT);
+                    int enchantId = switch (type) {
+                        case "protection" -> Enchantment.ID_PROTECTION_ALL;
+                        case "sharpness" -> Enchantment.ID_DAMAGE_ALL;
+                        default -> Integer.parseInt(type);
+                    };
+                    int level = Integer.parseInt(enchant[1].trim());
+                    if (level < 1 || level > 8) return null;
+                    Enchantment value = Enchantment.getEnchantment(enchantId);
+                    if (value == null) return null;
+                    value.setLevel(level);
+                    item.addEnchantment(value);
+                }
             }
-            return Item.get((int)id, (Integer)meta, (int)count);
-        }
-        catch (NumberFormatException ex) {
+            return item;
+        } catch (NumberFormatException ex) {
             return null;
         }
     }
