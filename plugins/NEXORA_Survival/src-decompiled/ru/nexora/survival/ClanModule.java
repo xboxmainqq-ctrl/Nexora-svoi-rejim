@@ -130,12 +130,24 @@ implements Listener {
     }
 
     private String hexCode(int rgb) {
-        String hex = String.format(Locale.ROOT, "%06X", rgb & 0xFFFFFF);
-        StringBuilder code = new StringBuilder("\u00a7x");
-        for (int i = 0; i < hex.length(); ++i) {
-            code.append('\u00a7').append(hex.charAt(i));
+        int[] palette = new int[]{0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
+        char[] codes = "0123456789abcdef".toCharArray();
+        int best = 0;
+        long bestDistance = Long.MAX_VALUE;
+        int red = (rgb >> 16) & 255;
+        int green = (rgb >> 8) & 255;
+        int blue = rgb & 255;
+        for (int i = 0; i < palette.length; i++) {
+            int dr = red - ((palette[i] >> 16) & 255);
+            int dg = green - ((palette[i] >> 8) & 255);
+            int db = blue - (palette[i] & 255);
+            long distance = (long) dr * dr + (long) dg * dg + (long) db * db;
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = i;
+            }
         }
-        return code.toString();
+        return "\\u00a7" + codes[best];
     }
 
     private String solidText(String value, int rgb) {
