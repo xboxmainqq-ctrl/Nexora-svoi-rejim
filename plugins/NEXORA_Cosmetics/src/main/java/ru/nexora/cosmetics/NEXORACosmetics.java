@@ -485,18 +485,4 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         }
         return "";
     }
-    /**
-     * Public reward API for NEXORA_Cases and future website integrations.
-     * Unlocks the selected aura tier for the player and enables it immediately.
-     */
-    public boolean grantAuraTier(UUID uuid, int tier) {
-        if (uuid == null || data == null) return false;
-        int safeTier = Math.max(0, Math.min(9, tier));
-        String base = "players." + uuid + ".aura";
-        data.set(base + ".tier", safeTier);
-        data.set(base + ".enabled", true);
-        data.save();
-        return true;
-    }
-
 }
