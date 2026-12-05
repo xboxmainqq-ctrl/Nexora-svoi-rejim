@@ -75,7 +75,7 @@ chat:
 
 start-kit-on-first-join: true
 kits:
-  schema-version: 2
+  schema-version: 3
   start:
     name: "Стартовый набор"
     cooldown-hours: 0
