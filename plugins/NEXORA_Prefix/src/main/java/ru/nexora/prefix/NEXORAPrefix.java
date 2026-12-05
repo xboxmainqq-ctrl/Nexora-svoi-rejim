@@ -91,7 +91,8 @@ public final class NEXORAPrefix extends PluginBase {
             sender.sendMessage("§cПрефикс слишком длинный. Максимум: " + getConfig().getInt("max-visible-length", 20) + " символов.");
             return;
         }
-        players.set(path(target.getUniqueId()), value);
+        players.set(path(target.getUniqueId()) + ".prefix", value);
+        players.set(path(target.getUniqueId()) + ".name", target.getName());
         players.save();
         refresh(target);
         sender.sendMessage("§aПрефикс игрока §f" + target.getName() + " §aизменён: " + value);
@@ -101,7 +102,7 @@ public final class NEXORAPrefix extends PluginBase {
     /** Returns the player's custom prefix, or an empty string when none is set. */
     public String getPrefix(UUID uuid) {
         if (uuid == null || players == null) return "";
-        return players.getString("players." + uuid, "");
+        return players.getString("players." + uuid + ".prefix", "");
     }
 
     private void refresh(Player player) {
@@ -125,8 +126,9 @@ public final class NEXORAPrefix extends PluginBase {
     private void list(CommandSender sender) {
         List<String> entries = new ArrayList<>();
         for (String key : players.getSection("players").getKeys(false)) {
-            String prefix = players.getString("players." + key, "");
-            entries.add("§7" + key + " §8» " + prefix);
+            String prefix = players.getString("players." + key + ".prefix", "");
+            String name = players.getString("players." + key + ".name", key);
+            entries.add("§f" + name + " §8» " + prefix);
         }
         sender.sendMessage("§l§6NEXORA §8| §fПРЕФИКСЫ");
         if (entries.isEmpty()) sender.sendMessage("§7Пока нет установленных префиксов.");
