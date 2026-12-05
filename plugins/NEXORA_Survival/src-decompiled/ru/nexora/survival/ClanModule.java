@@ -82,7 +82,7 @@ implements Listener {
         String type = this.store.cfg.getString("clans." + id + ".color.type", "");
         if (type.equals("gradient")) {
             String gradient = this.store.cfg.getString("clans." + id + ".color.gradient", "ocean");
-            return "\u00a78[" + this.legacyGradientText(clanName, gradient) + "\u00a78]";
+            return "\u00a78[" + this.gradientGlyphs(clanName, gradient) + "\u00a78]";
         }
         String value = this.store.cfg.getString("clans." + id + ".color.solid", "38C9FF");
         int rgb = this.parseHex(value, 3721727);
