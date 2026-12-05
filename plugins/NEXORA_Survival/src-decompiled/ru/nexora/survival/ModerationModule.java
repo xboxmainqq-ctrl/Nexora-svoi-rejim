@@ -159,7 +159,7 @@ implements Listener {
             } else if (args[1].equalsIgnoreCase("perm") || args[1].equalsIgnoreCase("permanent")) {
                 permanentRequested = true;
                 reasonAt = 2;
-            } else if (args[1].matches(".*\\\\d.*")) {
+            } else if (args[1].matches(".*\\d.*")) {
                 sender.sendMessage("§6✦ NEXORA §8» §cНеверный срок наказания: §f" + args[1]);
                 sender.sendMessage("§7Примеры: §f30s, 5m, 2h, 7d, 2w, 1d12h30m, perm");
                 return;
