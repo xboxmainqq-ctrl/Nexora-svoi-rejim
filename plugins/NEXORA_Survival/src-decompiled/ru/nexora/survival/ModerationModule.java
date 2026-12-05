@@ -150,7 +150,7 @@ implements Listener {
         long expires = 0L;
         String duration = "навсегда";
         boolean permanentRequested = false;
-        if (args.length >= 3) {
+        if (args.length >= 2) {
             long parsed = this.parseDuration(args[1]);
             if (parsed > 0L) {
                 expires = System.currentTimeMillis() + parsed;
