@@ -57,6 +57,7 @@ extends PluginBase implements Listener {
     private RankBridge rankBridge;
     private UtilityModule utilities;
     private SpecModule spec;
+    private KitModule kits;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -77,6 +78,7 @@ extends PluginBase implements Listener {
         this.moderation = new ModerationModule(this);
         this.utilities = new UtilityModule(this);
         this.spec = new SpecModule(this);
+        this.kits = new KitModule(this);
         this.rankBridge.migrateLegacy();
         this.getServer().getPluginManager().registerEvents(this, (Plugin)this);
         for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities, this.spec}) {
@@ -174,7 +176,7 @@ extends PluginBase implements Listener {
             this.social.openCosmetics(player);
             return true;
         }
-        return this.spec.handle(sender, name, args) || this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+        return this.kits.handle(sender, name, args) || this.spec.handle(sender, name, args) || this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
     }
 
     @EventHandler
