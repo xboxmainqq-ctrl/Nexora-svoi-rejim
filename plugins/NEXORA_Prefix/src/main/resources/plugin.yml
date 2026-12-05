@@ -4,7 +4,7 @@ version: "1.0.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Постоянные пользовательские префиксы для чата и ника"
-softdepend: [NEXORA_Cosmetics, NEXORA_Survival]
+softdepend: [NEXORA_Survival]
 commands:
   prefix:
     description: Управление префиксами игроков
