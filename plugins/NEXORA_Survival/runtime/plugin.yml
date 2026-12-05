@@ -112,3 +112,5 @@ permissions:
 # Rebuild with resource-pack-independent clan gradients.
 
 # Rebuild with the original clan gradient renderer restored.
+
+# Rebuild with direct ender-chest opening and legacy-compatible clan color codes.
