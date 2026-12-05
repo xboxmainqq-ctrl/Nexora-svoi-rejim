@@ -213,10 +213,28 @@ implements Listener {
         }
         for (String spec : items) {
             if (spec.startsWith("gear:")) {
-                List<Item> perkItems = GearModule.createItemsById(spec.substring("gear:".length()).trim());
+                String[] gearSpec = spec.substring("gear:".length()).split(":", 2);
+                String gearId = gearSpec[0].trim();
+                int level = 0;
+                if (gearSpec.length == 2) {
+                    try {
+                        level = Integer.parseInt(gearSpec[1].trim());
+                    } catch (NumberFormatException ex) {
+                        this.plugin.getLogger().warning("Набор " + kit + ": неверный уровень зачарования в «" + spec + "».");
+                        continue;
+                    }
+                    if (level < 1 || level > 8) continue;
+                }
+                List<Item> perkItems = GearModule.createItemsById(gearId);
                 if (perkItems.isEmpty()) {
                     this.plugin.getLogger().warning("Набор " + kit + ": неизвестный предмет экипировки «" + spec + "».");
                     continue;
+                }
+                if (level > 0) {
+                    boolean armor = List.of("scout", "guard", "knight", "raider", "dragon").contains(gearId);
+                    Enchantment enchantment = Enchantment.getEnchantment(armor ? Enchantment.ID_PROTECTION_ALL : Enchantment.ID_DAMAGE_ALL);
+                    enchantment.setLevel(level);
+                    for (Item perkItem : perkItems) perkItem.addEnchantment(enchantment);
                 }
                 for (Item perkItem : perkItems) {
                     for (Item leftover : player.getInventory().addItem(new Item[]{perkItem})) {
