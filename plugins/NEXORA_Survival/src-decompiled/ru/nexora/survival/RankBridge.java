@@ -142,7 +142,8 @@ final class RankBridge {
         if (Boolean.TRUE.equals(donateAllowed)) {
             return true;
         }
-        return this.staffRankId(uuid).isEmpty() && this.donorRankId(uuid).isEmpty()\n                && ("start".equals(kit) || "daily".equals(kit));
+        return this.staffRankId(uuid).isEmpty() && this.donorRankId(uuid).isEmpty()
+                && ("start".equals(kit) || "daily".equals(kit));
     }
 
     int migrateLegacy() {
