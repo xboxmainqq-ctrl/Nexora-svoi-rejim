@@ -247,6 +247,7 @@ extends PluginBase implements Listener {
     }
 
     /** Withdraws server coins for trusted economy integrations such as the auction. */
+    // Keep this public API available to NEXORA_Auction without touching player-facing commands.
     public boolean withdraw(UUID id, long amount) {
         return amount > 0L && this.economy.withdraw(id, amount);
     }
