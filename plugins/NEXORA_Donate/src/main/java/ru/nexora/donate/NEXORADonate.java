@@ -311,6 +311,33 @@ public final class NEXORADonate extends PluginBase {
         }
     }
 
+    /**
+     * API for NEXORA_Cases: grants a rank only when it is higher than the player's current rank.
+     * Legacy case IDs are mapped to the current NEXORA rank ladder.
+     */
+    public boolean grantRankIfHigher(UUID uuid, String requestedRank) {
+        if (uuid == null || requestedRank == null) return false;
+        String target = switch (requestedRank.toLowerCase(Locale.ROOT)) {
+            case "nova", "aurvex" -> "vip";
+            case "pulse", "zyreth" -> "premium";
+            case "vortex", "veloria" -> "creative";
+            case "eclipse", "kryon" -> "king";
+            case "astral", "nymeris" -> "phoenix";
+            case "phantom", "solvex", "elite" -> "griefer";
+            case "sovereign", "eclyra" -> "magister";
+            case "infinity", "nexorion", "legend" -> "creator";
+            default -> requestedRank.toLowerCase(Locale.ROOT);
+        };
+        List<String> order = List.of("vip", "premium", "creative", "king", "phoenix", "griefer", "magister", "creator");
+        int targetLevel = order.indexOf(target);
+        if (targetLevel < 0 || !getConfig().exists("privileges." + target + ".label")) return false;
+        String current = getRankId(uuid);
+        int currentLevel = order.indexOf(current);
+        if (currentLevel >= targetLevel) return false;
+        setRank(uuid, target);
+        return true;
+    }
+
     public String getPrefix(UUID uuid) {
         String rank = getRankId(uuid);
         if (rank.isEmpty()) return "";
