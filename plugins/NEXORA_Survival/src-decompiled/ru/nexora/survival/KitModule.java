@@ -74,7 +74,7 @@ final class KitModule {
      * Protection/Sharpness matching its level, plus the requested utility supplies.
      */
     private void migrateDonateKitContents() {
-        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 1) return;
+        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 2) return;
 
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
         for (int tier = 1; tier <= ids.length; tier++) {
@@ -121,11 +121,22 @@ final class KitModule {
             setKitItem(upgraded, "130:0:1");
             setKitItem(upgraded, "396:0:64");
             setKitItem(upgraded, "45:0:64");
+            setKitItem(upgraded, "322:1:" + enchantedAppleCount(tier));
             plugin.getConfig().set(path, upgraded);
         }
-        plugin.getConfig().set("kits.schema-version", 1);
+        plugin.getConfig().set("kits.schema-version", 2);
         plugin.saveConfig();
         plugin.getLogger().info("Донат-киты обновлены: предметы и уровни чар по рангу.");
+    }
+
+    private int enchantedAppleCount(int tier) {
+        return switch (tier) {
+            case 1, 2 -> 1;
+            case 3, 4 -> 2;
+            case 5, 6 -> 3;
+            case 7 -> 4;
+            default -> 5;
+        };
     }
 
     private void setKitItem(List<String> items, String item) {
