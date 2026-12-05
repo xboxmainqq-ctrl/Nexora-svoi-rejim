@@ -426,7 +426,20 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         if (!prefixColor.isEmpty() && !prefix.isEmpty()) {
             prefix = prefixColor + prefix.replaceAll("(?i)§[0-9a-fk-or]", "");
         }
+        String custom = customPrefix(uuid);
+        if (!custom.isEmpty()) return custom + (prefix.isEmpty() ? "" : " " + prefix);
         return prefix;
+    }
+
+    private String customPrefix(UUID uuid) {
+        Plugin custom = getServer().getPluginManager().getPlugin("NEXORA_Prefix");
+        if (custom == null || !custom.isEnabled()) return "";
+        try {
+            Object value = custom.getClass().getMethod("getPrefix", UUID.class).invoke(custom, uuid);
+            return value instanceof String ? (String) value : "";
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return "";
+        }
     }
 
     private String staffLabel(String rank) {
