@@ -9,9 +9,6 @@ commands:
     description: Открыть каталог донат-привилегий
     usage: "/donate"
     aliases: ["донат", "привилегии"]
-  cosmetics:
-    description: Изменить цвет своей донат-привилегии
-    usage: "/cosmetics"
   donaterank:
     description: Выдать или снять донат-привилегию
     usage: "/donaterank <игрок> <ранг|remove>"
