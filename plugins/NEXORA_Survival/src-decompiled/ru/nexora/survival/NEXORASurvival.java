@@ -164,6 +164,7 @@ extends PluginBase {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
         if (sender instanceof Player player && !isAdmin(sender)
+                && !name.equals("enderchest") && !name.equals("ec")
                 && !this.rankBridge.hasCommand(player.getUniqueId(), name)
                 && !(name.equals("fly") && player.hasPermission("nexora.survival.fly"))) {
             player.sendMessage(PREFIX + "§cЭта команда недоступна для твоей привилегии.");
