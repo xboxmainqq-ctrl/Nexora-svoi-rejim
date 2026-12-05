@@ -1,6 +1,6 @@
 name: NEXORA_DonShop
 main: ru.nexora.donshop.NexoraDonShop
-version: "1.2.0"
+version: "1.3.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Донат-магазин NEXORA за NEXCoins: талисманы, мечи, наборы брони и сферы, меню-сундук"

@@ -19,7 +19,7 @@ public final class NexoraDonShop extends PluginBase {
     private static final String PREFIX = "§8[§b✦ §lNEXORA§8] ";
     private static final String CURRENCY = "NEXCoins";
     /** Where the four categories stand on the main page. */
-    private static final int[] CATEGORY_SPOTS = {10, 12, 14, 16};
+    private static final int[] CATEGORY_SPOTS = {11, 12, 13, 14, 15};
 
     /** What a window shows: the main page (category null), a category, or one good. */
     private static final class View {
@@ -144,7 +144,8 @@ public final class NexoraDonShop extends PluginBase {
                 "§7баланс смотри командой §e/nexcoins§7.",
                 "§7Предметы работают сами: талисманы",
                 "§7в инвентаре, сферы в левой руке,",
-                "§7броня и мечи, когда ты их носишь."), null);
+                "§7броня и мечи, когда ты их носишь,",
+                "§7зелья пьются правым кликом."), null);
         if (!wallet.available()) {
             window.set(40, ChestIcons.make(ChestIcons.redPane(), "§cКошелёк недоступен",
                     "§7Плагин NEXORA_Donate не запущен,", "§7покупки временно отключены."), null);

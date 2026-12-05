@@ -7,7 +7,9 @@ import cn.nukkit.event.EventPriority;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.entity.EntityDamageEvent;
+import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
+import cn.nukkit.level.Sound;
 import cn.nukkit.item.Item;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.potion.Effect;
@@ -46,6 +48,54 @@ final class Buffs implements Listener {
     void start() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().scheduleRepeatingTask(plugin, this::tick, TICK_PERIOD);
+    }
+
+    // ------------------------------------------------------------------ elixirs
+
+    private final Map<UUID, Long> lastDrink = new HashMap<>();
+
+    /** Right click with an elixir in the hand drinks one bottle. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onDrink(PlayerInteractEvent event) {
+        PlayerInteractEvent.Action action = event.getAction();
+        if (action != PlayerInteractEvent.Action.RIGHT_CLICK_AIR && action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        String id = Catalog.idOf(event.getItem());
+        if (id == null || !Catalog.POTION_FX.containsKey(id)) {
+            return;
+        }
+        // the elixir is never thrown or placed
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        long now = System.currentTimeMillis();
+        Long last = lastDrink.get(player.getUniqueId());
+        if (last != null && now - last < 600) {
+            return;
+        }
+        lastDrink.put(player.getUniqueId(), now);
+        Item hand = player.getInventory().getItemInHand();
+        if (!id.equals(Catalog.idOf(hand))) {
+            return;
+        }
+        if (hand.getCount() <= 1) {
+            player.getInventory().setItemInHand(Item.get(0));
+        } else {
+            hand.setCount(hand.getCount() - 1);
+            player.getInventory().setItemInHand(hand);
+        }
+        for (Catalog.Brew brew : Catalog.POTION_FX.get(id)) {
+            player.addEffect(Effect.getEffect(brew.effect()).setDuration(brew.seconds() * 20)
+                    .setAmplifier(brew.amp()).setVisible(true));
+        }
+        if (id.equals("p_phoenix")) {
+            player.setHealth(player.getMaxHealth());
+        }
+        if (player.getLevel() != null) {
+            player.getLevel().addSound(player, Sound.RANDOM_DRINK, 1f, 1f, new Player[]{player});
+        }
+        Catalog.Good good = Catalog.find(id);
+        player.sendTip("§d✦ §fВыпито: " + (good == null ? id : good.name()));
     }
 
     // ------------------------------------------------------------------ effects
@@ -261,5 +311,6 @@ final class Buffs implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         sealUntil.remove(event.getPlayer().getUniqueId());
         longEffects.remove(event.getPlayer().getUniqueId());
+        lastDrink.remove(event.getPlayer().getUniqueId());
     }
 }

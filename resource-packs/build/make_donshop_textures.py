@@ -225,6 +225,63 @@ def head(name, h):
     sparkle(d, W * .08, W * .86, S * 3.4, h["aura"] + (235,))
     finish(canvas, name)
 
+
+# ----------------------------------------------------------------- elixirs
+ELIXIRS = {
+    "nexora_p_berserk": dict(liq=((255, 90, 70), (150, 12, 24)), aura=(255, 60, 50), bubble=(255, 210, 190), cork=(120, 70, 40)),
+    "nexora_p_cheetah": dict(liq=((255, 240, 110), (230, 150, 20)), aura=(255, 220, 60), bubble=(255, 255, 220), cork=(110, 80, 40)),
+    "nexora_p_phoenix": dict(liq=((255, 200, 80), (230, 70, 20)), aura=(255, 140, 40), bubble=(255, 240, 170), cork=(140, 60, 30)),
+    "nexora_p_miner":   dict(liq=((190, 170, 140), (110, 82, 52)), aura=(220, 180, 110), bubble=(255, 240, 210), cork=(90, 60, 36)),
+    "nexora_p_dragon":  dict(liq=((200, 120, 255), (86, 24, 170)), aura=(180, 80, 255), bubble=(240, 200, 255), cork=(60, 30, 90)),
+    "nexora_p_ghost":   dict(liq=((235, 250, 255), (110, 170, 210)), aura=(170, 225, 255), bubble=(255, 255, 255), cork=(150, 160, 175)),
+}
+
+def bottle(name, e):
+    canvas = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    glow(canvas, e["aura"], (W / 2, W * .58), W * .5, 190)
+    cx = W / 2
+    # flask outline: neck + round belly
+    def flask(d, fill, grow=0):
+        d.rectangle([cx - W * .075 - grow, W * .17 - grow, cx + W * .075 + grow, W * .40 + grow], fill=fill)
+        d.ellipse([cx - W * .30 - grow, W * .30 - grow, cx + W * .30 + grow, W * .90 + grow], fill=fill)
+        d.rectangle([cx - W * .11 - grow, W * .15 - grow, cx + W * .11 + grow, W * .21 + grow], fill=fill)
+    sh = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    flask(ImageDraw.Draw(sh), (0, 0, 0, 120))
+    canvas.alpha_composite(sh.filter(ImageFilter.GaussianBlur(S * 1.5)), (S, S * 2))
+    d = ImageDraw.Draw(canvas)
+    flask(d, (30, 24, 40, 255), S * 1.6)
+    # glass body
+    glass = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    flask(ImageDraw.Draw(glass), (210, 235, 245, 120))
+    canvas.alpha_composite(glass)
+    # liquid
+    liquid_mask = Image.new("L", (W, W), 0)
+    flask(ImageDraw.Draw(liquid_mask), 255)
+    cut = Image.new("L", (W, W), 0)
+    ImageDraw.Draw(cut).rectangle([0, W * .47, W, W], fill=255)
+    liquid_mask = ImageChops.multiply(liquid_mask, cut)
+    canvas.paste(vgrad((W, W), e["liq"][0], e["liq"][1]), (0, 0), liquid_mask)
+    d = ImageDraw.Draw(canvas)
+    # liquid surface
+    d.ellipse([cx - W * .27, W * .44, cx + W * .27, W * .50], fill=shade(e["liq"][0], 1.15) + (255,))
+    # bubbles
+    rnd = random.Random(name)
+    for i in range(7):
+        bx = cx + (rnd.random() - .5) * W * .36
+        by = W * (.55 + rnd.random() * .27)
+        r = S * (1.4 + rnd.random() * 2.2)
+        d.ellipse([bx - r, by - r, bx + r, by + r], outline=e["bubble"] + (230,), width=max(1, S // 2))
+    # glass highlights
+    d.arc([cx - W * .24, W * .34, cx + W * .1, W * .84], 150, 215, fill=(255, 255, 255, 220), width=int(S * 2))
+    d.rectangle([cx - W * .045, W * .2, cx - W * .02, W * .36], fill=(255, 255, 255, 170))
+    # cork and ribbon
+    d.rectangle([cx - W * .085, W * .08, cx + W * .085, W * .19], fill=e["cork"] + (255,), outline=(30, 24, 40, 255), width=S)
+    d.rectangle([cx - W * .115, W * .385, cx + W * .115, W * .43], fill=e["liq"][1] + (255,), outline=(30, 24, 40, 255), width=S)
+    sparkle(d, W * .84, W * .22, S * 5.5, (255, 255, 255, 235))
+    sparkle(d, W * .14, W * .66, S * 3.4, e["aura"] + (235,))
+    finish(canvas, name)
+
 for n, t in TOTEMS.items(): totem(n, t)
 for n, h in HEADS.items(): head(n, h)
+for n, e in ELIXIRS.items(): bottle(n, e)
 print("ok")

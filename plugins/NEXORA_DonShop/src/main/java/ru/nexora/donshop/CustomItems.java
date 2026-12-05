@@ -48,6 +48,54 @@ final class CustomItems {
         }
     }
 
+    /** Elixirs stack by sixteen. */
+    abstract static class Brew extends Don {
+        Brew(String id, String name, String texture) {
+            super(id, name, texture);
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return 16;
+        }
+    }
+
+    static final class PBerserk extends Brew {
+        PBerserk() {
+            super("p_berserk", "Нектар Берсерка", "nexora_p_berserk");
+        }
+    }
+
+    static final class PCheetah extends Brew {
+        PCheetah() {
+            super("p_cheetah", "Эликсир Гепарда", "nexora_p_cheetah");
+        }
+    }
+
+    static final class PPhoenix extends Brew {
+        PPhoenix() {
+            super("p_phoenix", "Слеза Феникса", "nexora_p_phoenix");
+        }
+    }
+
+    static final class PMiner extends Brew {
+        PMiner() {
+            super("p_miner", "Гномий Самогон", "nexora_p_miner");
+        }
+    }
+
+    static final class PDragon extends Brew {
+        PDragon() {
+            super("p_dragon", "Дыхание Дракона", "nexora_p_dragon");
+        }
+    }
+
+    static final class PGhost extends Brew {
+        PGhost() {
+            super("p_ghost", "Эктоплазма Призрака", "nexora_p_ghost");
+        }
+    }
+
     static final class TPhoenix extends Don {
         TPhoenix() {
             super("t_phoenix", "Талисман Феникса", "nexora_t_phoenix");
@@ -108,7 +156,8 @@ final class CustomItems {
     /** Registers the items. Must run before players join, so the plugin calls it from onLoad. */
     static void register(PluginBase plugin) {
         List<Class<? extends CustomItem>> classes = List.of(TPhoenix.class, TWind.class, TTitan.class, TDeep.class,
-                TImmortal.class, OLife.class, OStorm.class, OFury.class, OAbyss.class);
+                TImmortal.class, OLife.class, OStorm.class, OFury.class, OAbyss.class,
+                PBerserk.class, PCheetah.class, PPhoenix.class, PMiner.class, PDragon.class, PGhost.class);
         for (Class<? extends CustomItem> type : classes) {
             try {
                 var result = Item.registerCustomItem(type);

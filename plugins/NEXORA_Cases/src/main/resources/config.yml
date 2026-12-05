@@ -66,5 +66,12 @@ cases:
       - {name: "§b§lБроня Титана (комплект)", weight: 4, type: command, commands: ["donshop give %player% a_titan"], icon: "minecraft:diamond_chestplate"}
       - {name: "§5§lДоспех Дракона (комплект)", weight: 3, type: command, commands: ["donshop give %player% a_dragon"], icon: "minecraft:netherite_chestplate"}
       - {name: "§d§lПечать Бессмертия", weight: 3, type: command, commands: ["donshop give %player% t_immortal"], icon: "nexora:t_immortal"}
+      - {name: "§e§lЭликсир Гепарда ×3", weight: 14, type: command, commands: ["donshop give %player% p_cheetah"], icon: "nexora:p_cheetah"}
+      - {name: "§7§lГномий Самогон ×3", weight: 14, type: command, commands: ["donshop give %player% p_miner"], icon: "nexora:p_miner"}
+      - {name: "§c§lНектар Берсерка ×3", weight: 10, type: command, commands: ["donshop give %player% p_berserk"], icon: "nexora:p_berserk"}
+      - {name: "§f§lЭктоплазма Призрака ×3", weight: 9, type: command, commands: ["donshop give %player% p_ghost"], icon: "nexora:p_ghost"}
+      - {name: "§5§lДыхание Дракона ×3", weight: 7, type: command, commands: ["donshop give %player% p_dragon"], icon: "nexora:p_dragon"}
+      - {name: "§6§lСлеза Феникса ×3", weight: 6, type: command, commands: ["donshop give %player% p_phoenix"], icon: "nexora:p_phoenix"}
 migrations:
   items-key: true
+  items-potions: true

@@ -353,6 +353,7 @@ final class UtilityModule implements Listener {
     /** Where the temporary ender chest of a player stands (the client needs a real chest block to open the window). */
     private final Map<UUID, int[]> enderSpots = new HashMap<>();
 
+    /** Puts a real ender chest block into free air above the player, opens the player's ender chest on it and removes it on close. */
     private void enderChest(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
@@ -361,60 +362,63 @@ final class UtilityModule implements Listener {
             if (p.getWindowId(inventory) > 0) {
                 p.removeWindow(inventory);
             }
+            removeEnderSpot(p.getUniqueId(), p.getLevel());
             cn.nukkit.level.Level level = p.getLevel();
             int x = p.getFloorX();
             int z = p.getFloorZ();
-            int y = Math.min(p.getFloorY() + 3, 250);
-            cn.nukkit.block.BlockEnderChest fake = new cn.nukkit.block.BlockEnderChest();
-            fake.position(new cn.nukkit.level.Position(x, y, z, level));
-            cn.nukkit.network.protocol.UpdateBlockPacket block = new cn.nukkit.network.protocol.UpdateBlockPacket();
-            block.blockRuntimeId = cn.nukkit.level.GlobalBlockPalette.getOrCreateRuntimeId(p.protocol, cn.nukkit.block.BlockID.ENDER_CHEST, 2);
-            block.flags = cn.nukkit.network.protocol.UpdateBlockPacket.FLAG_ALL_PRIORITY;
-            block.x = x;
-            block.y = y;
-            block.z = z;
-            p.dataPacket(block);
-            cn.nukkit.network.protocol.BlockEntityDataPacket data = new cn.nukkit.network.protocol.BlockEntityDataPacket();
-            data.x = x;
-            data.y = y;
-            data.z = z;
-            data.namedTag = cn.nukkit.nbt.NBTIO.write(new cn.nukkit.nbt.tag.CompoundTag()
-                    .putString("id", cn.nukkit.blockentity.BlockEntity.ENDER_CHEST)
-                    .putInt("x", x).putInt("y", y).putInt("z", z),
-                    java.nio.ByteOrder.LITTLE_ENDIAN, true);
-            p.dataPacket(data);
-            enderSpots.put(p.getUniqueId(), new int[]{x, y, z});
-            p.setViewingEnderChest(fake);
-            // the client needs a moment to learn about the block before the window opens on it
+            Vector3 spot = null;
+            for (int up = 3; up <= 7 && spot == null; up++) {
+                int y = p.getFloorY() + up;
+                if (y > 250) break;
+                Vector3 candidate = new Vector3(x, y, z);
+                if (level.getBlock(candidate).getId() == cn.nukkit.block.BlockID.AIR) spot = candidate;
+            }
+            for (int down = 2; down <= 4 && spot == null; down++) {
+                int y = p.getFloorY() - down;
+                if (y < -60) break;
+                Vector3 candidate = new Vector3(x, y, z);
+                if (level.getBlock(candidate).getId() == cn.nukkit.block.BlockID.AIR) spot = candidate;
+            }
+            if (spot == null) {
+                p.sendMessage(PREFIX + "§cЗдесь нет места для сундука Края. Отойди на открытое место.");
+                return;
+            }
+            level.setBlock(spot, new cn.nukkit.block.BlockEnderChest(), true, false);
+            enderSpots.put(p.getUniqueId(), new int[]{spot.getFloorX(), spot.getFloorY(), spot.getFloorZ()});
+            Vector3 where = spot;
+            // let the client receive the block before the window opens on it
             plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
-                if (p.isOnline()) {
-                    p.addWindow(inventory);
+                if (!p.isOnline()) {
+                    removeEnderSpot(p.getUniqueId(), level);
+                    return;
                 }
-            }, 3);
-        } catch (java.io.IOException | RuntimeException error) {
+                if (level.getBlock(where) instanceof cn.nukkit.block.BlockEnderChest chest) {
+                    p.setViewingEnderChest(chest);
+                }
+                p.addWindow(inventory);
+            }, 4);
+        } catch (RuntimeException error) {
             plugin.getLogger().warning("/ec не открылся у " + p.getName() + ": " + error);
             p.sendMessage(PREFIX + "§cНе удалось открыть сундук Края, попробуй ещё раз.");
         }
     }
 
-    /** Puts the real block back where the temporary ender chest stood. */
+    private void removeEnderSpot(UUID id, cn.nukkit.level.Level level) {
+        int[] spot = enderSpots.remove(id);
+        if (spot == null || level == null) return;
+        Vector3 where = new Vector3(spot[0], spot[1], spot[2]);
+        if (level.getBlock(where).getId() == cn.nukkit.block.BlockID.ENDER_CHEST) {
+            level.setBlock(where, cn.nukkit.block.Block.get(cn.nukkit.block.BlockID.AIR), true, false);
+        }
+    }
+
+    /** Takes the temporary block away when the window closes. */
     @EventHandler
     public void onEnderClosed(cn.nukkit.event.inventory.InventoryCloseEvent event) {
         Player p = event.getPlayer();
         if (!(event.getInventory() instanceof cn.nukkit.inventory.PlayerEnderChestInventory)) return;
-        int[] spot = enderSpots.remove(p.getUniqueId());
-        if (spot == null) return;
-        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
-            if (!p.isOnline() || p.getLevel() == null) return;
-            cn.nukkit.network.protocol.UpdateBlockPacket block = new cn.nukkit.network.protocol.UpdateBlockPacket();
-            block.blockRuntimeId = cn.nukkit.level.GlobalBlockPalette.getOrCreateRuntimeId(p.protocol,
-                    p.getLevel().getBlock(new Vector3(spot[0], spot[1], spot[2])).getFullId());
-            block.flags = cn.nukkit.network.protocol.UpdateBlockPacket.FLAG_ALL_PRIORITY;
-            block.x = spot[0];
-            block.y = spot[1];
-            block.z = spot[2];
-            p.dataPacket(block);
-        }, 3);
+        cn.nukkit.level.Level level = p.getLevel();
+        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> removeEnderSpot(p.getUniqueId(), level), 3);
     }
 
     private void trash(CommandSender sender) {

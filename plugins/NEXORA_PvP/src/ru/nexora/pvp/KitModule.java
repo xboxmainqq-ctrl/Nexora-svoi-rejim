@@ -256,6 +256,15 @@ final class KitModule {
                 setLevel = enchantmentClass.getMethod("setLevel", int.class);
                 setLevel.invoke(enchantment, level);
             }
+            if (level > 0) {
+                try {
+                    java.lang.reflect.Field field = enchantmentClass.getDeclaredField("level");
+                    field.setAccessible(true);
+                    field.setInt(enchantment, level);
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // keep the level the server allowed
+                }
+            }
             enchantments.add(enchantment);
         }
         Object array = java.lang.reflect.Array.newInstance(enchantmentClass, enchantments.size());

@@ -136,6 +136,9 @@ final class Roulette {
             if (icon.contains(":t_")) {
                 return ChestIcons.named("minecraft:totem_of_undying", 450, 0);
             }
+            if (icon.contains(":p_")) {
+                return ChestIcons.named("minecraft:experience_bottle", 384, 0);
+            }
             if (icon.contains(":o_")) {
                 return ChestIcons.named("minecraft:heart_of_the_sea", 467, 0);
             }

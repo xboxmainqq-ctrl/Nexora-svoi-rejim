@@ -237,6 +237,21 @@ public final class NEXORACases extends PluginBase {
             getConfig().set("cases.items.rewards", itemRewards());
             changed = true;
         }
+        if (!getConfig().getBoolean("migrations.items-potions", false)) {
+            List<Map> current = new ArrayList<>(getConfig().getMapList("cases.items.rewards"));
+            boolean hasPotions = current.stream().anyMatch(reward -> {
+                Object commands = reward.get("commands");
+                return commands != null && commands.toString().contains(" p_");
+            });
+            if (!hasPotions) {
+                for (Map reward : itemRewards()) {
+                    if (String.valueOf(reward.get("commands")).contains(" p_")) current.add(reward);
+                }
+                getConfig().set("cases.items.rewards", current);
+            }
+            getConfig().set("migrations.items-potions", true);
+            changed = true;
+        }
         if (!getConfig().getBoolean("migrations.items-key", false)) {
             List<Map> keyRewards = new ArrayList<>(getConfig().getMapList("cases.keys.rewards"));
             boolean hasItemsKey = keyRewards.stream().anyMatch(reward ->
@@ -305,6 +320,12 @@ public final class NEXORACases extends PluginBase {
             {"a_titan", "§b§lБроня Титана (комплект)", 4, "minecraft:diamond_chestplate"},
             {"a_dragon", "§5§lДоспех Дракона (комплект)", 3, "minecraft:netherite_chestplate"},
             {"t_immortal", "§d§lПечать Бессмертия", 3, "nexora:t_immortal"},
+            {"p_cheetah", "§e§lЭликсир Гепарда ×3", 14, "nexora:p_cheetah"},
+            {"p_miner", "§7§lГномий Самогон ×3", 14, "nexora:p_miner"},
+            {"p_berserk", "§c§lНектар Берсерка ×3", 10, "nexora:p_berserk"},
+            {"p_ghost", "§f§lЭктоплазма Призрака ×3", 9, "nexora:p_ghost"},
+            {"p_dragon", "§5§lДыхание Дракона ×3", 7, "nexora:p_dragon"},
+            {"p_phoenix", "§6§lСлеза Феникса ×3", 6, "nexora:p_phoenix"},
         };
         List<Map> list = new ArrayList<>();
         for (Object[] row : table) {

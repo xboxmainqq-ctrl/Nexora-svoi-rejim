@@ -27,7 +27,8 @@ final class Catalog {
         TALISMAN("§l§dТалисманы", "Пассивные баффы, пока лежат в инвентаре", "minecraft:magma_cream", 378),
         SWORD("§l§cМечи", "Зачарованные мечи с особыми ударами", "minecraft:netherite_sword", 743),
         ARMOR("§l§bНаборы брони", "Полные комплекты с бонусом за все 4 части", "minecraft:netherite_chestplate", 749),
-        ORB("§l§aСферы", "Кладутся в левую руку и дают баффы", "minecraft:heart_of_the_sea", 467);
+        ORB("§l§aСферы", "Кладутся в левую руку и дают баффы", "minecraft:heart_of_the_sea", 467),
+        POTION("§l§5Зелья", "Одноразовые эликсиры с мощными баффами", "minecraft:experience_bottle", 384);
 
         final String title;
         final String hint;
@@ -43,7 +44,8 @@ final class Catalog {
 
         Item icon() {
             Item custom = this == TALISMAN ? CustomItems.create("t_immortal")
-                    : this == ORB ? CustomItems.create("o_life") : null;
+                    : this == ORB ? CustomItems.create("o_life")
+                    : this == POTION ? CustomItems.create("p_phoenix") : null;
             return custom != null ? custom : plainIcon(iconName, iconId);
         }
     }
@@ -59,6 +61,14 @@ final class Catalog {
 
     // ------------------------------------------------------------------ buff data
 
+    /** An effect of an elixir: effect id, amplifier (0 = level I) and duration in seconds. */
+    record Brew(int effect, int amp, int seconds) {
+    }
+
+    /** Elixirs: effects when drunk. p_phoenix additionally heals fully (see Buffs.drink). */
+    static final Map<String, List<Brew>> POTION_FX = new LinkedHashMap<>();
+    /** How many bottles one purchase gives. */
+    static final int POTION_PACK = 3;
     static final Map<String, List<Fx>> TALISMAN_FX = new LinkedHashMap<>();
     static final Map<String, List<Fx>> ORB_FX = new LinkedHashMap<>();
     static final Map<String, List<Fx>> SET_FX = new LinkedHashMap<>();
@@ -79,6 +89,16 @@ final class Catalog {
         SET_FX.put("a_dragon", List.of(new Fx(Effect.FIRE_RESISTANCE, 0), new Fx(Effect.HEALTH_BOOST, 0)));
         SET_FX.put("a_shadow", List.of(new Fx(Effect.SPEED, 1), new Fx(Effect.JUMP, 0)));
         SET_FX.put("a_titan", List.of(new Fx(Effect.HEALTH_BOOST, 1)));
+
+        POTION_FX.put("p_berserk", List.of(new Brew(Effect.STRENGTH, 1, 180), new Brew(Effect.HASTE, 1, 180)));
+        POTION_FX.put("p_cheetah", List.of(new Brew(Effect.SPEED, 2, 240), new Brew(Effect.JUMP, 2, 240)));
+        POTION_FX.put("p_phoenix", List.of(new Brew(Effect.REGENERATION, 2, 20), new Brew(Effect.ABSORPTION, 3, 120),
+                new Brew(Effect.FIRE_RESISTANCE, 0, 300)));
+        POTION_FX.put("p_miner", List.of(new Brew(Effect.HASTE, 2, 300), new Brew(Effect.NIGHT_VISION, 0, 480)));
+        POTION_FX.put("p_dragon", List.of(new Brew(Effect.RESISTANCE, 2, 90), new Brew(Effect.FIRE_RESISTANCE, 0, 300),
+                new Brew(Effect.STRENGTH, 0, 90)));
+        POTION_FX.put("p_ghost", List.of(new Brew(Effect.INVISIBILITY, 0, 180), new Brew(Effect.SPEED, 1, 180),
+                new Brew(Effect.NIGHT_VISION, 0, 180)));
 
         SET_CUT.put("a_dragon", 0.12);
         SET_CUT.put("a_shadow", 0.08);
@@ -202,6 +222,42 @@ final class Catalog {
                 "Холодный свет глубин", List.of("§e▸ Ночное зрение", "§e▸ Подводное дыхание"), 500,
                 () -> List.of(orb("minecraft:amethyst_shard", 771, "§9§lСфера Бездны", "o_abyss",
                         "§e▸ Ночное зрение", "§e▸ Подводное дыхание"))));
+
+        // ---- elixirs (one purchase = a pack of bottles)
+        GOODS.add(potionGood("p_berserk", "§c§lНектар Берсерка", "Кровь кипит, руки сами тянутся к топору", 500,
+                "§c▸ Сила II §7(3:00)", "§c▸ Спешка II §7(3:00)"));
+        GOODS.add(potionGood("p_cheetah", "§e§lЭликсир Гепарда", "Догонишь даже собственную тень", 400,
+                "§e▸ Скорость III §7(4:00)", "§e▸ Прыгучесть III §7(4:00)"));
+        GOODS.add(potionGood("p_phoenix", "§6§lСлеза Феникса", "Возвращает с того света, и не только", 700,
+                "§6▸ Мгновенное полное исцеление", "§6▸ Регенерация III §7(0:20)", "§6▸ Поглощение IV §7(2:00)",
+                "§6▸ Огнестойкость §7(5:00)"));
+        GOODS.add(potionGood("p_miner", "§7§lГномий Самогон", "Крепкий, зато шахта становится светлее", 300,
+                "§7▸ Спешка III §7(5:00)", "§7▸ Ночное зрение §7(8:00)"));
+        GOODS.add(potionGood("p_dragon", "§5§lДыхание Дракона", "Чешуя, которую не берёт ни огонь, ни меч", 800,
+                "§5▸ Сопротивление III §7(1:30)", "§5▸ Огнестойкость §7(5:00)", "§5▸ Сила I §7(1:30)"));
+        GOODS.add(potionGood("p_ghost", "§f§lЭктоплазма Призрака", "Тебя нет. Совсем. Ну почти", 550,
+                "§f▸ Невидимость §7(3:00)", "§f▸ Скорость II §7(3:00)", "§f▸ Ночное зрение §7(3:00)"));
+    }
+
+    private static Good potionGood(String id, String name, String summary, int price, String... buffs) {
+        List<String> shown = new ArrayList<>(List.of(buffs));
+        shown.add("§8В упаковке: " + POTION_PACK + " шт.");
+        return new Good(id, Category.POTION, name, summary, shown, price,
+                () -> List.of(potion(name, id, buffs)));
+    }
+
+    private static Item potion(String title, String id, String... buffs) {
+        Item item = base(id, "minecraft:experience_bottle", 384);
+        item.setCustomName(title);
+        List<String> lore = new ArrayList<>(List.of("§7Эликсир · правый клик, чтобы выпить", "", "§6Эффекты:"));
+        lore.addAll(List.of(buffs));
+        lore.add("");
+        lore.add("§8Одна бутылка за раз");
+        item.setLore(lore.toArray(new String[0]));
+        glow(item);
+        Item done = finish(item, id);
+        done.setCount(POTION_PACK);
+        return done;
     }
 
     private Catalog() {
