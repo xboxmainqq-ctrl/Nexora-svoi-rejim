@@ -52,13 +52,35 @@ final class RankBridge {
         return value instanceof String ? (s = (String)value) : "";
     }
 
+    String staffRankId(UUID uuid) {
+        return this.id(this.staff, "getAdminRankId", uuid).toLowerCase(Locale.ROOT);
+    }
+
+    String donorRankId(UUID uuid) {
+        String id = this.id(this.donate, "getRankId", uuid).toLowerCase(Locale.ROOT);
+        return id.isEmpty() ? "player" : id;
+    }
+
     String rankId(UUID uuid) {
-        String staffId = this.id(this.staff, "getAdminRankId", uuid);
-        if (!staffId.isEmpty()) {
-            return staffId;
-        }
-        String donateId = this.id(this.donate, "getRankId", uuid);
-        return donateId.isEmpty() ? "player" : donateId;
+        String staffId = this.staffRankId(uuid);
+        return !staffId.isEmpty() ? staffId : this.donorRankId(uuid);
+    }
+
+    int staffRankLevel(UUID uuid) {
+        return switch (this.staffRankId(uuid)) {
+            case "junior_helper" -> 1;
+            case "helper" -> 2;
+            case "junior_moder" -> 3;
+            case "moder" -> 4;
+            case "senior_moder" -> 5;
+            case "admin" -> 6;
+            case "staff", "chief_admin" -> 7;
+            default -> 0;
+        };
+    }
+
+    boolean hasStaffRankAtLeast(UUID uuid, int level) {
+        return this.staffRankLevel(uuid) >= level;
     }
 
     String prefix(UUID uuid) {
@@ -84,7 +106,7 @@ final class RankBridge {
     }
 
     boolean hasPrivilegeAtLeast(UUID uuid, String minimum) {
-        String id = this.rankId(uuid).toLowerCase(Locale.ROOT);
+        String id = this.donorRankId(uuid).toLowerCase(Locale.ROOT);
         int actual = switch (id) {
             case "vip", "aurvex", "nova" -> 1;
             case "premium", "zyreth", "pulse" -> 2;
@@ -184,7 +206,7 @@ final class RankBridge {
 
     private boolean isStaff(String id) {
         return switch (id) {
-            case "helper", "junior_moder", "moder", "senior_moder", "admin", "staff", "chief_admin" -> true;
+            case "junior_helper", "helper", "junior_moder", "moder", "senior_moder", "admin", "staff", "chief_admin" -> true;
             default -> false;
         };
     }
