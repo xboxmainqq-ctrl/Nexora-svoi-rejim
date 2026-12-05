@@ -40,6 +40,7 @@ import ru.nexora.survival.ReportModule;
 import ru.nexora.survival.ShopModule;
 import ru.nexora.survival.SocialModule;
 import ru.nexora.survival.TeleportModule;
+import ru.nexora.survival.UtilityModule;
 
 public final class NEXORASurvival
 extends PluginBase implements Listener {
@@ -54,6 +55,7 @@ extends PluginBase implements Listener {
     private ReportModule reports;
     private ModerationModule moderation;
     private RankBridge rankBridge;
+    private UtilityModule utilities;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -72,9 +74,10 @@ extends PluginBase implements Listener {
         this.clans = new ClanModule(this);
         this.reports = new ReportModule(this);
         this.moderation = new ModerationModule(this);
+        this.utilities = new UtilityModule(this);
         this.rankBridge.migrateLegacy();
         this.getServer().getPluginManager().registerEvents(this, (Plugin)this);
-        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation}) {
+        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities}) {
             this.getServer().getPluginManager().registerEvents(listener, (Plugin)this);
         }
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this::flushAll, 1200);
@@ -134,6 +137,9 @@ extends PluginBase implements Listener {
         if (this.moderation != null) {
             this.moderation.flush();
         }
+        if (this.utilities != null) {
+            this.utilities.flush();
+        }
     }
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -146,7 +152,7 @@ extends PluginBase implements Listener {
             this.openEnderChest(player);
             return true;
         }
-        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
     }
 
     @EventHandler
