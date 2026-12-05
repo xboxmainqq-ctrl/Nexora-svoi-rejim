@@ -166,6 +166,14 @@ extends PluginBase implements Listener {
             this.openEnderChest(player);
             return true;
         }
+        if (name.equals("cosmetics") || name.equals("cosmetic")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("§cКоманда доступна только игроку.");
+                return true;
+            }
+            this.social.openCosmetics(player);
+            return true;
+        }
         return this.spec.handle(sender, name, args) || this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
     }
 
@@ -177,6 +185,16 @@ extends PluginBase implements Listener {
         }
         String[] parts = message.trim().split("\\s+", 2);
         String label = parts[0].toLowerCase(Locale.ROOT);
+        if (label.equals("/cosmetics") || label.equals("/cosmetic")) {
+            event.setCancelled(true);
+            Player player = event.getPlayer();
+            this.getServer().getScheduler().scheduleDelayedTask(this, () -> {
+                if (player.isOnline() && this.social != null) {
+                    this.social.openCosmetics(player);
+                }
+            }, 2);
+            return;
+        }
         if (!label.equals("/ec") && !label.equals("/enderchest")) {
             return;
         }
