@@ -99,8 +99,8 @@ final class KitModule {
         int count=0,dropped=0;
         for(String raw:plugin.getConfig().getStringList("kits."+id+".items")){
             Item item=parse(raw); if(item==null){plugin.getLogger().warning("Некорректный предмет кита "+id+": "+raw);continue;}
-            Map<Integer,Item> rest=p.getInventory().addItem(item);
-            for(Item extra:rest.values()){p.getLevel().dropItem((Vector3)p,extra);dropped+=extra.getCount();}
+            Item[] rest=p.getInventory().addItem(item);
+            for(Item extra:rest){p.getLevel().dropItem((Vector3)p,extra);dropped+=extra.getCount();}
             count++;
         }
         if(count==0){p.sendMessage(PREFIX+"§cВ наборе нет корректных предметов.");return false;}
