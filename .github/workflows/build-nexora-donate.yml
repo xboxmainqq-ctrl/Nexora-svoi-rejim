@@ -5,6 +5,8 @@ on:
     paths:
       - "plugins/NEXORA_Donate/pom.xml"
       - "plugins/NEXORA_Donate/src/**"
+      - "plugins/NEXORA_Donate/runtime/config.yml"
+      - "plugins/NEXORA_Donate/runtime/plugin.yml"
       - ".github/workflows/build-nexora-donate.yml"
   workflow_dispatch:
 permissions:
