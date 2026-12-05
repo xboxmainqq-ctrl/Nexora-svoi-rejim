@@ -110,3 +110,5 @@ permissions:
 # Rebuild after chat, clan-tag and ender-chest fixes.
 
 # Rebuild with resource-pack-independent clan gradients.
+
+# Rebuild with the original clan gradient renderer restored.
