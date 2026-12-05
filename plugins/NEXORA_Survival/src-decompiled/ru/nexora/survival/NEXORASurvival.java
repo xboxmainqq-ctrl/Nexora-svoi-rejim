@@ -113,6 +113,14 @@ extends PluginBase implements Listener {
             this.getConfig().set(path + ".cooldown-hours", 48);
             this.getConfig().set(path + ".items", items);
         }
+        // Keep the original VIP kit contents while migrating to the new privilege IDs.
+        List<String> vipItems = new java.util.ArrayList<>(this.getConfig().getStringList("kits.kit_vip.items"));
+        for (String legacyItem : List.of("298:0:1", "299:0:1", "300:0:1", "301:0:1", "272:0:1")) {
+            if (!vipItems.contains(legacyItem)) {
+                vipItems.add(legacyItem);
+            }
+        }
+        this.getConfig().set("kits.kit_vip.items", vipItems);
         this.saveConfig();
     }
 
