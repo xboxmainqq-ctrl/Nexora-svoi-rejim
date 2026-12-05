@@ -18,7 +18,9 @@ package ru.nexora.survival;
 import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
+import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
+import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
 import cn.nukkit.form.window.FormWindow;
@@ -40,7 +42,7 @@ import ru.nexora.survival.SocialModule;
 import ru.nexora.survival.TeleportModule;
 
 public final class NEXORASurvival
-extends PluginBase {
+extends PluginBase implements Listener {
     static final String PREFIX = "\u00a76\u2726 NEXORA \u00a78\u00bb ";
     private static final long MAX_AMOUNT = 1000000000L;
     private EconomyModule economy;
@@ -71,6 +73,7 @@ extends PluginBase {
         this.reports = new ReportModule(this);
         this.moderation = new ModerationModule(this);
         this.rankBridge.migrateLegacy();
+        this.getServer().getPluginManager().registerEvents(this, (Plugin)this);
         for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation}) {
             this.getServer().getPluginManager().registerEvents(listener, (Plugin)this);
         }
@@ -140,20 +143,39 @@ extends PluginBase {
                 sender.sendMessage("§cКоманда доступна только игроку.");
                 return true;
             }
-            this.getServer().getScheduler().scheduleDelayedTask((Plugin)this, () -> {
-                if (!player.isOnline()) {
-                    return;
-                }
-                int windowId = player.addWindow(player.getEnderChestInventory());
-                if (windowId < 0) {
-                    player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Попробуй ещё раз.");
-                    return;
-                }
-                player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
-            }, 1);
+            this.openEnderChest(player);
             return true;
         }
         return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+    }
+
+    @EventHandler
+    public void onEnderChestCommand(PlayerCommandPreprocessEvent event) {
+        String message = event.getMessage();
+        if (message == null || message.isBlank()) {
+            return;
+        }
+        String[] parts = message.trim().split("\\s+", 2);
+        String label = parts[0].toLowerCase(Locale.ROOT);
+        if (!label.equals("/ec") && !label.equals("/enderchest")) {
+            return;
+        }
+        event.setCancelled(true);
+        this.openEnderChest(event.getPlayer());
+    }
+
+    private void openEnderChest(Player player) {
+        this.getServer().getScheduler().scheduleDelayedTask((Plugin)this, () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            int windowId = player.addWindow(player.getEnderChestInventory());
+            if (windowId < 0) {
+                player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Попробуй ещё раз.");
+                return;
+            }
+            player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+        }, 1);
     }
 
     public long getBalance(UUID id) {
