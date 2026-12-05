@@ -64,6 +64,9 @@ commands:
   cosmetics:
     description: Customize nickname, chat and rank colors
     usage: "/cosmetics"
+  prefix:
+    description: Set a custom colored prefix (King+)
+    usage: "/prefix <text|reset>"
   kit:
     description: Receive a kit
     usage: "/kit [name]"
