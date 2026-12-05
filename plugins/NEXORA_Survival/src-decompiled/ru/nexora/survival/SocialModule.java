@@ -75,7 +75,7 @@ implements Listener {
     private String coloredRank(Player player) {
         String raw = this.prefix(player);
         if (raw == null || raw.isEmpty()) raw = "\u00a77Игрок";
-        raw = raw.replaceAll("(?i)\u00a7[0-9a-f]", "");
+        raw = raw.replaceAll("(?i)\\u00a7(?:[0-9a-fk-or]|x(?:\\u00a7[0-9a-f]){6})", "");
         return this.cosmeticColor(player, "rank", "\u00a7f") + raw;
     }
 
