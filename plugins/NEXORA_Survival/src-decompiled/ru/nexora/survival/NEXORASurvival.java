@@ -82,7 +82,7 @@ extends PluginBase {
         String[] ids = {"creator", "magister", "griefer", "phoenix", "king", "creative", "premium", "vip"};
         String[] names = {"Набор Создателя", "Набор Магистра", "Набор Грифера", "Набор Феникса", "Набор Короля", "Набор Креатива", "Набор Премиум", "Набор ВИП"};
         for (int i = 0; i < ids.length; i++) {
-            String path = "kits." + ids[i];
+            String path = "kits.kit_" + ids[i];
             if (this.getConfig().exists(path + ".items")) continue;
             int level = 8 - i;
             this.getConfig().set(path + ".name", names[i]);
