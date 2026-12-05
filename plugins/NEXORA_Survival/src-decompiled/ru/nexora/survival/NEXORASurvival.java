@@ -165,17 +165,15 @@ extends PluginBase implements Listener {
     }
 
     private void openEnderChest(Player player) {
-        this.getServer().getScheduler().scheduleDelayedTask((Plugin)this, () -> {
-            if (!player.isOnline()) {
-                return;
-            }
-            int windowId = player.addWindow(player.getEnderChestInventory());
-            if (windowId < 0) {
-                player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Попробуй ещё раз.");
-                return;
-            }
-            player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
-        }, 1);
+        if (!player.isOnline()) {
+            return;
+        }
+        int windowId = player.addWindow(player.getEnderChestInventory());
+        if (windowId < 0) {
+            player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Попробуй ещё раз.");
+            return;
+        }
+        player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
     }
 
     public long getBalance(UUID id) {
