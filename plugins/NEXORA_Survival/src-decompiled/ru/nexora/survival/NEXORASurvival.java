@@ -177,15 +177,27 @@ extends PluginBase implements Listener {
     }
 
     private void openEnderChest(Player player) {
-        if (!player.isOnline()) {
+        if (player == null || !player.isOnline()) {
             return;
         }
-        int windowId = player.addWindow(player.getEnderChestInventory());
-        if (windowId < 0) {
-            player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Попробуй ещё раз.");
-            return;
-        }
-        player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+        // Open after command preprocessing finishes. Opening synchronously inside
+        // PlayerCommandPreprocessEvent can be overridden by the command pipeline.
+        this.getServer().getScheduler().scheduleDelayedTask(this, () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            cn.nukkit.inventory.Inventory inventory = player.getEnderChestInventory();
+            int existingWindow = player.getWindowId(inventory);
+            if (existingWindow >= 0) {
+                player.removeWindow(inventory);
+            }
+            int windowId = player.addWindow(inventory);
+            if (windowId < 0) {
+                player.sendMessage(PREFIX + "§cНе удалось открыть эндер-сундук. Закрой открытое окно и повтори /ec.");
+                return;
+            }
+            player.sendMessage(PREFIX + "§aЭндер-сундук открыт.");
+        }, 2);
     }
 
     public long getBalance(UUID id) {
