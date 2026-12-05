@@ -104,7 +104,7 @@ implements Listener {
     }
 
     private void kick(CommandSender sender, String[] args) {
-        if (!this.requireAdmin(sender)) {
+        if (!this.requireStaff(sender, 1)) {
             return;
         }
         if (args.length < 2) {
@@ -126,7 +126,7 @@ implements Listener {
     }
 
     private void punish(CommandSender sender, String[] args, boolean ban) {
-        if (!this.requireAdmin(sender)) {
+        if (!this.requireStaff(sender, 1)) {
             return;
         }
         if (args.length < 2) {
@@ -200,7 +200,7 @@ implements Listener {
 
     private void pardon(CommandSender sender, String[] args, boolean ban) {
         String key;
-        if (!this.requireAdmin(sender)) {
+        if (!this.requireStaff(sender, 4)) {
             return;
         }
         if (args.length < 1) {
