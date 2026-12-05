@@ -70,12 +70,26 @@ implements Listener {
         return true;
     }
 
-    private boolean requireAdmin(CommandSender sender) {
-        if (NEXORASurvival.isAdmin(sender)) {
-            return true;
-        }
-        sender.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u0423 \u0442\u0435\u0431\u044f \u043d\u0435\u0442 \u043f\u0440\u0430\u0432 \u043d\u0430 \u044d\u0442\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435.");
+    private int staffLevel(CommandSender sender) {
+        if (NEXORASurvival.isAdmin(sender)) return 7;
+        if (sender instanceof Player player) return this.plugin.rankBridge().staffRankLevel(player.getUniqueId());
+        return 0;
+    }
+
+    private boolean requireStaff(CommandSender sender, int minimumLevel) {
+        if (this.staffLevel(sender) >= minimumLevel) return true;
+        sender.sendMessage("§6✦ NEXORA §8» §cНедостаточно прав для этого действия.");
         return false;
+    }
+
+    private long maxDurationMillis(int level, boolean ban) {
+        if (level <= 1) return ban ? 3600000L : 600000L;
+        if (level == 2) return ban ? 21600000L : 1800000L;
+        if (level == 3) return ban ? 86400000L : 7200000L;
+        if (level == 4) return ban ? 259200000L : 21600000L;
+        if (level == 5) return ban ? 604800000L : 86400000L;
+        if (level == 6) return ban ? 2592000000L : 604800000L;
+        return Long.MAX_VALUE;
     }
 
     private String reason(String[] args, int from) {
@@ -130,9 +144,12 @@ implements Listener {
             sender.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u043d\u0430\u043a\u0430\u0437\u0430\u0442\u044c \u043e\u043f\u0435\u0440\u0430\u0442\u043e\u0440\u0430.");
             return;
         }
+        int level = this.staffLevel(sender);
+        long maxDuration = this.maxDurationMillis(level, ban);
         int reasonAt = 1;
         long expires = 0L;
-        String duration = "\u043d\u0430\u0432\u0441\u0435\u0433\u0434\u0430";
+        String duration = "навсегда";
+        boolean permanentRequested = false;
         if (args.length >= 3) {
             long parsed = this.parseDuration(args[1]);
             if (parsed > 0L) {
@@ -140,10 +157,24 @@ implements Listener {
                 duration = this.prettyDuration(parsed);
                 reasonAt = 2;
             } else if (args[1].equalsIgnoreCase("perm") || args[1].equalsIgnoreCase("permanent")) {
+                permanentRequested = true;
                 reasonAt = 2;
-            } else if (args[1].matches(".*\\d.*")) {
-                sender.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u0441\u0440\u043e\u043a \u043d\u0430\u043a\u0430\u0437\u0430\u043d\u0438\u044f: \u00a7f" + args[1]);
-                sender.sendMessage("\u00a77\u041f\u0440\u0438\u043c\u0435\u0440\u044b: \u00a7f30s, 5m, 2h, 7d, 2w, 1d12h30m, perm");
+            } else if (args[1].matches(".*\\\\d.*")) {
+                sender.sendMessage("§6✦ NEXORA §8» §cНеверный срок наказания: §f" + args[1]);
+                sender.sendMessage("§7Примеры: §f30s, 5m, 2h, 7d, 2w, 1d12h30m, perm");
+                return;
+            }
+        }
+        if (level < 7) {
+            if (permanentRequested) {
+                sender.sendMessage("§6✦ NEXORA §8» §cТвоя должность не может выдавать вечные наказания.");
+                return;
+            }
+            if (expires == 0L) {
+                expires = System.currentTimeMillis() + maxDuration;
+                duration = this.prettyDuration(maxDuration);
+            } else if (expires - System.currentTimeMillis() > maxDuration) {
+                sender.sendMessage("§6✦ NEXORA §8» §cМаксимальный срок для твоей должности: §f" + this.prettyDuration(maxDuration));
                 return;
             }
         }
