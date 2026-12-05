@@ -173,7 +173,7 @@ final class ShopModule {
                     }
                     Enchantment enchantment = Enchantment.getEnchantment(enchantId);
                     if (enchantment == null) {
-                        problems.add("недоступное зачарование \\"" + enchant + "\\" (" + where + ")");
+                        problems.add("недоступное зачарование \"" + enchant + "\" (" + where + ")");
                         continue;
                     }
                     prototype.addEnchantment(enchantment.setLevel(level));
