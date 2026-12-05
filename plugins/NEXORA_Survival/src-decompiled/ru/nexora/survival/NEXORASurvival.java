@@ -60,7 +60,7 @@ extends PluginBase {
             return;
         }
         this.saveDefaultConfig();
-        this.ensureDonateKit();
+        this.ensureDonateKits();
         this.rankBridge = new RankBridge(this);
         this.economy = new EconomyModule(this);
         this.teleports = new TeleportModule(this);
@@ -78,19 +78,25 @@ extends PluginBase {
         this.getLogger().info("NEXORA_Survival \u0432\u043a\u043b\u044e\u0447\u0451\u043d: \u044d\u043a\u043e\u043d\u043e\u043c\u0438\u043a\u0430, \u0442\u0435\u043b\u0435\u043f\u043e\u0440\u0442\u044b, \u043a\u043b\u0430\u043d\u044b, \u0447\u0430\u0442, \u043a\u0438\u0442\u044b \u0438 \u0430\u0440\u0441\u0435\u043d\u0430\u043b. \u0420\u0430\u043d\u0433\u0438 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u044b \u0438\u0437 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0445 \u043f\u043b\u0430\u0433\u0438\u043d\u043e\u0432.");
     }
 
-    private void ensureDonateKit() {
-        if (this.getConfig().exists("kits.vip.items")) {
-            return;
+    private void ensureDonateKits() {
+        String[] ids = {"creator", "magister", "griefer", "phoenix", "king", "creative", "premium", "vip"};
+        String[] names = {"Набор Создателя", "Набор Магистра", "Набор Грифера", "Набор Феникса", "Набор Короля", "Набор Креатива", "Набор Премиум", "Набор ВИП"};
+        for (int i = 0; i < ids.length; i++) {
+            String path = "kits." + ids[i];
+            if (this.getConfig().exists(path + ".items")) continue;
+            int level = 8 - i;
+            this.getConfig().set(path + ".name", names[i]);
+            this.getConfig().set(path + ".cooldown-hours", 48);
+            this.getConfig().set(path + ".items", List.of(
+                "306:0:1:protection=" + level,
+                "307:0:1:protection=" + level,
+                "308:0:1:protection=" + level,
+                "309:0:1:protection=" + level,
+                "267:0:1:sharpness=" + level,
+                "261:0:1", "262:0:32", "364:0:24", "5:0:48", "4:0:48", "50:0:16"
+            ));
         }
-        this.getConfig().set("kits.vip.name", "Донат-набор");
-        this.getConfig().set("kits.vip.cooldown-hours", 48);
-        this.getConfig().set("kits.vip.items", List.of(
-            "298:0:1", "299:0:1", "300:0:1", "301:0:1",
-            "272:0:1", "261:0:1", "262:0:32", "364:0:24",
-            "5:0:48", "4:0:48", "50:0:16"
-        ));
         this.saveConfig();
-        this.getLogger().info("Добавлен набор vip для новых донат-привилегий.");
     }
 
     public void onDisable() {
