@@ -370,8 +370,10 @@ final class UtilityModule implements Listener {
         openEnderChest(p, 0);
     }
 
-    /** Retries briefly because Bedrock may still be closing the command/chat screen. */
+    /** Bedrock needs time to close the chat/form window before another container can open. */
     private void openEnderChest(Player player, int attempt) {
+        // First attempt waits 15 ticks; retries wait 5 ticks while another window is still active.
+        int delay = attempt == 0 ? 15 : 5;
         plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
             if (!player.isOnline()) return;
             try {
@@ -396,7 +398,7 @@ final class UtilityModule implements Listener {
                     plugin.getLogger().warning("Ошибка открытия эндер-сундука для " + player.getName() + ": " + ex.getMessage());
                 }
             }
-        }, 2);
+        }, delay);
     }
     private void trash(CommandSender sender) {
         Player p = player(sender);
