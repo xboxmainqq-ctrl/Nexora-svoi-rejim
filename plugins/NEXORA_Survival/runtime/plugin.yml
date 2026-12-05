@@ -89,9 +89,6 @@ commands:
   spec:
     description: Follow a player in spectator mode (junior helper+)
     usage: "/spec <player|off>"
-  invsee:
-    description: View a player's inventory read-only (Griefer+)
-    usage: "/invsee <player>"
   report:
     description: Submit a player report or close a report (admin)
     usage: "/report <player> <reason>"
