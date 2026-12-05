@@ -23,7 +23,7 @@ import java.util.function.Supplier;
  */
 final class ShopModule {
     /** Version of the catalog that ships in the jar; an older shop.yml is replaced (the old one is kept). */
-    private static final int CATALOG_VERSION = 4;
+    private static final int CATALOG_VERSION = 5;
     /** The shop never sells for less than this multiple of the price the seller pays for the same item. */
     private static final double MIN_MARKUP = 1.5;
     private static final int[] PACKS = {1, 5, 10};
@@ -91,11 +91,17 @@ final class ShopModule {
             Config existing = new Config(file, Config.YAML);
             if (existing.getInt("shop-version", 0) < CATALOG_VERSION) {
                 File backup = new File(plugin.getDataFolder(), "shop-old.yml");
-                if (backup.exists() && !backup.delete()) {
-                    plugin.getLogger().warning("Магазин: не удалось удалить прежний shop-old.yml");
+                if (backup.exists()) {
+                    int suffix = 2;
+                    do {
+                        backup = new File(plugin.getDataFolder(), "shop-old-" + suffix + ".yml");
+                        suffix++;
+                    } while (backup.exists());
                 }
                 if (!file.renameTo(backup)) {
-                    plugin.getLogger().warning("Магазин: не удалось сохранить старый shop.yml как shop-old.yml");
+                    plugin.getLogger().warning("Магазин: не удалось сохранить старый shop.yml как " + backup.getName());
+                } else {
+                    plugin.getLogger().info("Магазин: прежний каталог сохранён как " + backup.getName());
                 }
                 plugin.getLogger().info("Магазин: каталог обновлён, прежний shop.yml сохранён как shop-old.yml.");
             }
@@ -142,12 +148,7 @@ final class ShopModule {
         }
         String namedItem = raw.getString("item-name", "");
         if (!namedItem.isEmpty()) {
-            Item prototype;
-            try {
-                prototype = Item.fromString(namedItem);
-            } catch (RuntimeException error) {
-                prototype = null;
-            }
+            Item prototype = resolveNamedItem(namedItem);
             if (!ChestIcons.valid(prototype)) {
                 problems.add("неизвестный предмет \"" + namedItem + "\" (" + where + ")");
                 return null;
@@ -170,7 +171,12 @@ final class ShopModule {
                         problems.add("неизвестное зачарование \"" + enchant + "\" (" + where + ")");
                         continue;
                     }
-                    prototype.addEnchantment(Enchantment.getEnchantment(enchantId).setLevel(level));
+                    Enchantment enchantment = Enchantment.getEnchantment(enchantId);
+                    if (enchantment == null) {
+                        problems.add("недоступное зачарование \\"" + enchant + "\\" (" + where + ")");
+                        continue;
+                    }
+                    prototype.addEnchantment(enchantment.setLevel(level));
                 }
             }
             Item icon = prototype.clone();
@@ -211,6 +217,36 @@ final class ShopModule {
         int id = spec[0];
         return new Good(raw.getString("name", where), raw.getString("desc", ""), price, count, false, icon,
                 () -> List.of(Item.get(id, meta, count)));
+    }
+
+    private static Item resolveNamedItem(String name) {
+        try {
+            Item item = Item.fromString(name);
+            if (ChestIcons.valid(item)) {
+                return item;
+            }
+        } catch (RuntimeException ignored) {
+            // Fall back to the stable Nukkit-MOT legacy item IDs below.
+        }
+        String key = name.trim().toLowerCase(java.util.Locale.ROOT).replace("minecraft:", "");
+        int id = switch (key) {
+            case "diamond_sword" -> 276;
+            case "netherite_sword" -> 640;
+            case "diamond_pickaxe" -> 278;
+            case "netherite_pickaxe" -> 642;
+            case "diamond_axe" -> 279;
+            case "netherite_axe" -> 643;
+            case "diamond_shovel" -> 277;
+            case "netherite_shovel" -> 641;
+            case "diamond_hoe" -> 293;
+            case "netherite_hoe" -> 644;
+            default -> -1;
+        };
+        if (id < 0) {
+            return null;
+        }
+        Item item = Item.get(id, 0, 1);
+        return ChestIcons.valid(item) ? item : null;
     }
 
     private static int[] parseItem(String text) {
