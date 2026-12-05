@@ -74,7 +74,7 @@ final class KitModule {
      * Protection/Sharpness matching its level, plus the requested utility supplies.
      */
     private void migrateDonateKitContents() {
-        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 3) return;
+        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 4) return;
 
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
         for (int tier = 1; tier <= ids.length; tier++) {
@@ -124,7 +124,13 @@ final class KitModule {
             setKitItem(upgraded, "322:1:" + enchantedAppleCount(tier));
             plugin.getConfig().set(path, upgraded);
         }
-        plugin.getConfig().set("kits.schema-version", 3);
+        // Restore the original cooldowns for regular players. Operators/admins bypass these in bypass().
+        plugin.getConfig().set("kits.start.cooldown-hours", 0);
+        plugin.getConfig().set("kits.daily.cooldown-hours", 24);
+        for (String id : ids) {
+            plugin.getConfig().set("kits." + id + ".cooldown-hours", 48);
+        }
+        plugin.getConfig().set("kits.schema-version", 4);
         plugin.saveConfig();
         plugin.getLogger().info("Донат-киты обновлены: предметы и уровни чар по рангу.");
     }
@@ -258,8 +264,8 @@ final class KitModule {
         int hours = plugin.getConfig().getInt("kits." + id + ".cooldown-hours", 24);
         long last = store.cfg.getLong("players." + uuid + "." + id, 0L);
         if (last <= 0L) return 0L;
-        // All kits are repeatable immediately; legacy claim timestamps are ignored.
-        return 0L;
+        if (hours <= 0) return -1L;
+        return Math.max(0L, last + hours * 3_600_000L - System.currentTimeMillis());
     }
 
     /** Admins take any kit at any time: no cooldown, no "one time only", and nothing is recorded for them. */
@@ -336,7 +342,7 @@ final class KitModule {
 
         StringBuilder body = new StringBuilder(LINE);
         body.append("\n§7Статус: ").append(status(player, id));
-        body.append("\n§7Повтор: §fбез задержки");
+        body.append("\n§7Повтор: §f").append(hours <= 0 ? "один раз" : "раз в " + hours + " ч.");
         List<String> perks = plugin.getConfig().getStringList(path + ".perk-effects");
         StringBuilder effects = new StringBuilder();
         for (String perk : perks) {
@@ -438,7 +444,11 @@ final class KitModule {
             player.sendMessage(NEXORASurvival.PREFIX + "§cВ наборе нет корректных предметов. Сообщи администрации.");
             return false;
         }
-        // Do not write claim timestamps: every kit can be claimed again immediately.
+        if (!free) {
+            store.cfg.set("players." + player.getUniqueId() + "." + id, System.currentTimeMillis());
+            store.touch();
+            store.flush();
+        }
 
         player.sendMessage(NEXORASurvival.PREFIX + "§aТы получил набор §f" + displayName(id) + "§a. Предметов: §f" + delivery.items() + "§a.");
         if (delivery.dropped() > 0) {
