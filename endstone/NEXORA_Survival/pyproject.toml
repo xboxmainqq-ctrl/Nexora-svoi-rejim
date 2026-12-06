@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "endstone-nexora-survival"
+version = "0.1.0"
+description = "NEXORA Survival systems for Endstone"
+requires-python = ">=3.12"
+
+[project.entry-points."endstone"]
+nexora-survival = "nexora_survival:NEXORASurvival"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nexora_survival"]
