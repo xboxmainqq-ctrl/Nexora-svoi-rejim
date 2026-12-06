@@ -1,0 +1,60 @@
+name: Build NEXORA Scoreboard for Endstone
+
+on:
+  push:
+    branches:
+      - endstone-port
+    paths:
+      - "endstone/NEXORA_Scoreboard/**"
+      - ".github/workflows/build-endstone-nexora-scoreboard.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Scoreboard/**"
+      - ".github/workflows/build-endstone-nexora-scoreboard.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: endstone-port
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Scoreboard/src
+      - name: Verify supported Scoreboard API
+        run: |
+          python - <<'PY'
+          from endstone.event import PlayerJoinEvent, PlayerQuitEvent
+          from endstone.scoreboard import Criteria, DisplaySlot, ObjectiveSortOrder
+          from nexora_scoreboard import NEXORAScoreboard
+          from pathlib import Path
+          import inspect
+          source = Path("endstone/NEXORA_Scoreboard/src/nexora_scoreboard/plugin.py").read_text(encoding="utf-8")
+          assert "from __future__ import annotations" not in source
+          assert "server.create_scoreboard()" in source
+          assert "objective.set_display(DisplaySlot.SIDE_BAR, ObjectiveSortOrder.DESCENDING)" in source
+          assert Criteria.DUMMY is not None and DisplaySlot.SIDE_BAR is not None
+          assert inspect.signature(NEXORAScoreboard.on_player_join).parameters["event"].annotation is PlayerJoinEvent
+          assert inspect.signature(NEXORAScoreboard.on_player_quit).parameters["event"].annotation is PlayerQuitEvent
+          print("Endstone 0.11.16 scoreboard imports, per-player sidebar calls and concrete event annotations verified")
+          PY
+        env:
+          PYTHONPATH: endstone/NEXORA_Scoreboard/src
+      - name: Build wheel
+        run: python -m build --wheel endstone/NEXORA_Scoreboard --outdir dist
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-scoreboard-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
