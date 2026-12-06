@@ -54,6 +54,7 @@ jobs:
           source = open("endstone/NEXORA_Arena/src/nexora_arena/plugin.py", encoding="utf-8").read()
           assert "/arena build confirm" in source
           assert "self.server.scheduler.run_task(self, self._build_step" in source
+          assert "self.config[key] = value" in source and "self.config.set(" not in source
           print("Arena: original dimensions, incremental build, block API and barrier events verified")
           PY
       - name: Build wheel
