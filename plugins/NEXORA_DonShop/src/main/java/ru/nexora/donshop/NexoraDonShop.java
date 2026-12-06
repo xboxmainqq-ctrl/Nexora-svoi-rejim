@@ -4,6 +4,7 @@ import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.item.Item;
+import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.utils.Config;
 
@@ -87,6 +88,13 @@ public final class NexoraDonShop extends PluginBase {
     /** /donshop list and /donshop give <player> <id> for administrators. */
     private boolean admin(CommandSender sender, String[] args) {
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("upgrade")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(PREFIX + "§cУлучшать предмет можно только в игре.");
+                return true;
+            }
+            return upgrade(player);
+        }
         if (sub.equals("list")) {
             for (Catalog.Good good : Catalog.all()) {
                 sender.sendMessage("§7" + good.id() + " §8- §f" + good.name() + " §8(§b" + priceOf(good) + "§8)");
@@ -94,7 +102,8 @@ public final class NexoraDonShop extends PluginBase {
             return true;
         }
         if (!sub.equals("give") || !(sender.isOp() || sender.hasPermission("nexora.donshop.admin"))) {
-            sender.sendMessage(PREFIX + "§e/donshop §7- открыть магазин" + (sender.isOp()
+            sender.sendMessage(PREFIX + "§e/donshop §7- открыть магазин\n§e/donshop upgrade §7- улучшить предмет в руке"
+                    + (sender.isOp() || sender.hasPermission("nexora.donshop.admin")
                     ? "\n§e/donshop list §7- id товаров\n§e/donshop give <игрок> <id> §7- выдать товар бесплатно" : ""));
             return true;
         }
@@ -111,6 +120,70 @@ public final class NexoraDonShop extends PluginBase {
         hand(target, good.factory().get());
         sender.sendMessage(PREFIX + "§aВыдано: §f" + good.name() + " §aигроку " + target.getName());
         return true;
+    }
+
+    /**
+     * Balanced item progression: a held donor sword or armor piece can be upgraded with NEXCoins.
+     * Sharpness and custom Protection stop at X; each step has an explicit rising price.
+     */
+    private boolean upgrade(Player player) {
+        Item item = player.getInventory().getItemInHand();
+        String id = Catalog.idOf(item);
+        if (id == null || (!id.startsWith("s_") && !id.startsWith("a_"))) {
+            player.sendMessage(PREFIX + "§cВозьми в руку донатный меч или часть донат-брони.");
+            return true;
+        }
+        if (!wallet.available()) {
+            player.sendMessage(PREFIX + "§cКошелёк NEXCoins сейчас недоступен.");
+            return true;
+        }
+        CompoundTag tag = item.hasCompoundTag() ? item.getNamedTag() : new CompoundTag();
+        boolean sword = id.startsWith("s_");
+        String key = sword ? "nexora_ce_sharpness" : "nexora_ce_protection";
+        int current = tag.getInt(key);
+        if (current <= 0) {
+            current = sword ? 5 : 4;
+        }
+        if (current >= 10) {
+            player.sendMessage(PREFIX + "§aУ этого предмета уже максимальный уровень X.");
+            return true;
+        }
+        int base = getConfig().getInt(sword ? "upgrade.sword-base-cost" : "upgrade.armor-base-cost",
+                sword ? 350 : 300);
+        int step = getConfig().getInt("upgrade.step-cost", 100);
+        int price = Math.max(1, base + (current - (sword ? 5 : 4)) * step);
+        long balance = wallet.balance(player.getUniqueId());
+        if (balance < price) {
+            player.sendMessage(PREFIX + "§cНе хватает NEXCoins: нужно §b" + price + "§c, у тебя §b" + balance + "§c.");
+            return true;
+        }
+        if (!wallet.take(player.getUniqueId(), price)) {
+            player.sendMessage(PREFIX + "§cНе удалось списать NEXCoins. Улучшение отменено.");
+            return true;
+        }
+        int next = current + 1;
+        tag.putInt(key, next);
+        item.setNamedTag(tag);
+        String[] lore = item.getLore();
+        for (int i = 0; i < lore.length; i++) {
+            if (sword && lore[i].contains("Острота ")) {
+                lore[i] = lore[i].replaceAll("Острота [IVX]+", "Острота " + roman(next));
+            } else if (!sword && lore[i].startsWith("§b✦ Кастомная защита ")) {
+                lore[i] = "§b✦ Кастомная защита " + next;
+            }
+        }
+        item.setLore(lore);
+        player.getInventory().setItemInHand(item);
+        player.sendMessage(PREFIX + "§aУлучшение успешно! §f" + (sword ? "Острота " : "Защита ")
+                + roman(next) + " §7— списано §b" + price + " NEXCoins.");
+        return true;
+    }
+
+    private static String roman(int value) {
+        return switch (value) {
+            case 1 -> "I"; case 2 -> "II"; case 3 -> "III"; case 4 -> "IV"; case 5 -> "V";
+            case 6 -> "VI"; case 7 -> "VII"; case 8 -> "VIII"; case 9 -> "IX"; default -> "X";
+        };
     }
 
     // ------------------------------------------------------------------ pages
@@ -156,6 +229,7 @@ public final class NexoraDonShop extends PluginBase {
     private void drawCategory(Player player, ChestWindow window, Catalog.Category category) {
         window.set(4, balanceItem(player), null);
         List<Catalog.Good> goods = Catalog.of(category);
+        goods.sort((a, b) -> Integer.compare(priceOf(a), priceOf(b)));
         long balance = wallet.available() ? wallet.balance(player.getUniqueId()) : 0L;
         int first = 9 + (9 - goods.size()) / 2;
         for (int i = 0; i < goods.size() && i < 9; i++) {
