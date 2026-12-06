@@ -1120,6 +1120,9 @@ class NEXORASurvival(Plugin):
                                      if self._is_number(stamp)}
                     for player_id, entries in invites.items() if isinstance(entries, dict)
                 }
+            names = raw.get("names", {})
+            if isinstance(names, dict):
+                result["names"] = {str(key): str(value) for key, value in names.items()}
             return result
         return {}
 
@@ -1243,14 +1246,16 @@ class NEXORASurvival(Plugin):
                 player.send_message(f"{self.PREFIX}§cТы не состоишь в клане.")
                 return True
             clan = clans[clan_id]
-            leader = next((p.name for p in self.server.online_players if self._uuid(p) == clan.get("leader")), clan.get("leader", "?")[:8])
+            saved_names = self._clan_data().get("names", {})
+            leader_id = clan.get("leader", "")
+            leader = next((p.name for p in self.server.online_players if self._uuid(p) == leader_id), saved_names.get(leader_id, leader_id[:8]))
             player.send_message("§8§m------------------------")
             player.send_message(f"§b§lКЛАН §f{clan['name']}")
             player.send_message(f"§7Лидер: §f{leader}")
             player.send_message(f"§7Участников: §f{len(clan.get('members', [])) + 1}/20")
             player.send_message(f"§7Твоя роль: §b{self._clan_role(clan_id, player_id)}")
             for member_id in clan.get("members", []):
-                member_name = next((p.name for p in self.server.online_players if self._uuid(p) == member_id), member_id[:8])
+                member_name = next((p.name for p in self.server.online_players if self._uuid(p) == member_id), saved_names.get(member_id, member_id[:8]))
                 role = "заместитель" if member_id in clan.get("officers", []) else "участник"
                 player.send_message(f"§8• §f{member_name} §7— {role}")
             return True
@@ -1524,6 +1529,10 @@ class NEXORASurvival(Plugin):
         economy.setdefault("_names", {})[player_id] = player.name
         economy.setdefault(player_id, int(self.config.get("economy", {}).get("start_balance", 100)))
         self._save("economy")
+        clan_names = self._clan_data().setdefault("names", {})
+        if clan_names.get(player_id) != player.name:
+            clan_names[player_id] = player.name
+            self._save("clans")
         name_key = player.name.casefold()
         record = self.stores["moderation"].data.setdefault("bans", {}).get(name_key)
         if record:
