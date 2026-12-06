@@ -1,0 +1,61 @@
+name: Build Endstone NEXORA DonShop
+
+on:
+  push:
+    paths:
+      - "endstone/NEXORA_DonShop/**"
+      - ".github/workflows/build-endstone-nexora-donshop.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_DonShop/**"
+      - ".github/workflows/build-endstone-nexora-donshop.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_DonShop/src
+      - name: Verify Endstone API imports and catalogue
+        run: |
+          PYTHONPATH=endstone/NEXORA_DonShop/src python - <<'PY'
+          from endstone import Player
+          from endstone.event import ActorDamageEvent, PlayerInteractEvent
+          from endstone.form import ActionForm
+          from endstone.inventory import ItemStack
+          from nexora_donshop import NEXORADonShop
+          assert hasattr(Player, "send_form")
+          assert hasattr(ActionForm, "add_button")
+          assert hasattr(ActorDamageEvent, "actor")
+          assert hasattr(PlayerInteractEvent, "action")
+          assert len(NEXORADonShop.GOODS) == 22
+          assert set(NEXORADonShop.CATEGORIES) == {"talisman", "sword", "armor", "orb", "potion"}
+          print("Endstone API imports and 22-item catalogue verified")
+          PY
+      - name: Build wheel
+        working-directory: endstone/NEXORA_DonShop
+        run: python -m build --wheel
+      - name: Verify packaged config and entry point
+        working-directory: endstone/NEXORA_DonShop
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          wheel = glob.glob("dist/*.whl")[0]
+          with zipfile.ZipFile(wheel) as archive:
+              names = archive.namelist()
+              assert "nexora_donshop/config.toml" in names
+          PY
+          python -m pip install --no-deps dist/*.whl
+          python -c "from importlib.metadata import entry_points; assert 'nexora_donshop' in {ep.name for ep in entry_points(group='endstone')}; print('wheel ready')"
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-donshop-wheel
+          path: endstone/NEXORA_DonShop/dist/*.whl
