@@ -43,6 +43,7 @@ jobs:
             NEXORA_Cases
             NEXORA_Menus
             NEXORA_FloatingText
+            NEXORA_Arena
           )
           for project in "${projects[@]}"; do
             echo "=== Building ${project} ==="
@@ -61,10 +62,10 @@ jobs:
           1. Остановите тестовый сервер Endstone.
           2. Скопируйте все .whl из папки wheels в отдельную папку, например plugins/wheels.
           3. Установите каждый пакет в окружение Python сервера:
-             python -m pip install --no-index --find-links plugins/wheels endstone-nexora-core endstone-nexora-survival endstone-nexora-seller endstone-nexora-regions endstone-nexora-quests endstone-nexora-mapbuilder endstone-nexora-pluginmanager endstone-nexora-donshop endstone-nexora-scoreboard endstone-nexora-pvp endstone-nexora-cases endstone-nexora-menus endstone-nexora-floatingtext
+             python -m pip install --no-index --find-links plugins/wheels endstone-nexora-core endstone-nexora-survival endstone-nexora-seller endstone-nexora-regions endstone-nexora-quests endstone-nexora-mapbuilder endstone-nexora-pluginmanager endstone-nexora-donshop endstone-nexora-scoreboard endstone-nexora-pvp endstone-nexora-cases endstone-nexora-menus endstone-nexora-floatingtext endstone-nexora-arena
           4. Запустите сервер и проверьте журнал загрузки. Перед production сначала используйте копию мира и папки данных.
 
-          В комплекте 13 отдельных Endstone wheel-пакетов: Core, Survival, Seller, Regions, Quests, MapBuilder, PluginManager, DonShop, Scoreboard, PvP, Cases, Menus и FloatingText. Raids и Dungeons временно исключены по просьбе владельца; исходные проекты остаются в репозитории и не удаляются. Core и Survival являются общими зависимостями игровых систем; Seller использует экономику Survival при его наличии. AdminRanks и Donate объединены в Core.
+          В комплекте 14 отдельных Endstone wheel-пакетов: Core, Survival, Seller, Regions, Quests, MapBuilder, PluginManager, DonShop, Scoreboard, PvP, Cases, Menus, FloatingText и Arena. Raids и Dungeons временно исключены по просьбе владельца; исходные проекты остаются в репозитории и не удаляются. Core и Survival являются общими зависимостями игровых систем; Seller использует экономику Survival при его наличии. AdminRanks и Donate объединены в Core.
 
           НЕ ВКЛЮЧЕНО:
           - NEXORA_Beasts — исключён по просьбе владельца.
