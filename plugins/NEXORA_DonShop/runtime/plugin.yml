@@ -1,6 +1,6 @@
 name: NEXORA_DonShop
 main: ru.nexora.donshop.NexoraDonShop
-version: "1.5.1"
+version: "1.5.2"
 api: ["1.0.0"]
 author: NEXORA
 description: "Донат-магазин NEXORA за NEXCoins: талисманы, мечи, наборы брони и сферы, меню-сундук"
@@ -8,5 +8,5 @@ softdepend: ["NEXORA_Donate"]
 commands:
   donshop:
     description: Открыть донат-магазин (список и выдача товаров для админов)
-    usage: "/donshop [offhand|upgrade|list|give <игрок> <id>]"
+    usage: "/donshop [upgrade|list|give <игрок> <id>]"
     aliases: ["donatshop"]
