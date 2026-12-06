@@ -1,0 +1,1 @@
+The first-join redirect store is UUID-validated and skips malformed entries rather than discarding valid records.
