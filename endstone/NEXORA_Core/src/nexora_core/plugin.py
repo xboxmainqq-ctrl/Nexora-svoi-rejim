@@ -22,12 +22,12 @@ class NEXORACore(Plugin):
         },
         "adminrank": {
             "description": "Выдать или снять административный ранг.",
-            "usages": ["/adminrank <игрок> <ранг|remove>"],
+            "usages": ["/adminrank <player: str> <rank: str>"],
             "permissions": ["nexora.adminranks.manage"],
         },
         "donaterank": {
             "description": "Выдать или снять донат-привилегию.",
-            "usages": ["/donaterank <игрок> <ранг|remove>"],
+            "usages": ["/donaterank <player: str> <rank: str>"],
             "permissions": ["nexora.donate.manage"],
         },
         "donate": {
@@ -189,7 +189,7 @@ class NEXORACore(Plugin):
     ) -> bool:
         command_name = "adminrank" if field == "staff_rank" else "donaterank"
         if len(args) < 2:
-            sender.send_message(f"§eИспользование: /{command_name} <игрок> <ранг|remove>")
+            sender.send_message(f"§eИспользование: /{command_name} <player: str> <rank: str>")
             sender.send_message("§7Доступно: §f" + ", ".join(ranks.keys()))
             return True
 
