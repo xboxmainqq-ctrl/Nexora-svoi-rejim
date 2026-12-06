@@ -353,6 +353,9 @@ class NEXORACases(Plugin):
         if self._needs_donshop(rewards):
             player.send_message("§cDonShop не запущен. Ключ не потрачен.")
             return
+        if not self._reward_available(reward):
+            player.send_message("§cЭта награда сейчас недоступна. Ключ не потрачен; сообщи администрации.")
+            return
         records[case_id] = amount - 1
         self._atomic_save(self.keys_path, self.keys)
         self.opening.add(player_id)
@@ -395,6 +398,24 @@ class NEXORACases(Plugin):
                 return reward
         return valid[-1]
 
+    def _reward_available(self, reward: dict[str, Any]) -> bool:
+        reward_type = str(reward.get("type", "command")).lower()
+        if reward_type == "case_key":
+            return self._normalize_case(str(reward.get("case", "keys"))) is not None
+        if reward_type == "donate_rank":
+            return self.server.plugin_manager.get_plugin("nexora_core") is not None
+        commands = reward.get("commands", [])
+        if not isinstance(commands, list):
+            return False
+        for raw in commands:
+            command = str(raw).replace("%player%", "Player").strip().lstrip("/")
+            if not command:
+                continue
+            command_name = command.split()[0]
+            if self.server.get_plugin_command(command_name) is None:
+                return False
+        return True
+
     def _grant_reward(self, player: Player, case_id: str, reward: dict[str, Any]) -> None:
         reward_type = str(reward.get("type", "command")).lower()
         if reward_type == "case_key":
@@ -430,9 +451,9 @@ class NEXORACases(Plugin):
         commands = reward.get("commands", [])
         if isinstance(commands, list):
             for raw in commands:
-                command = str(raw).replace("%player%", player.name).strip()
+                command = str(raw).replace("%player%", player.name).strip().lstrip("/")
                 if command and not self.server.dispatch_command(self.server.command_sender, command):
-                    self.logger.warning(f"Команда награды не выполнена: {command}")
+                    raise RuntimeError(f"Команда награды не выполнена: {command}")
 
     def _announce(self, player: Player, case_id: str, rewards: list[Any], reward: dict[str, Any], reward_name: str) -> None:
         flags = self.settings.get("broadcast-rare", {})
