@@ -81,15 +81,26 @@ class NEXORACore(Plugin):
         "chiefadmin": "staff",
         "main_admin": "staff",
     }
+    # Старые внутренние ID оставлены для совместимости с уже сохранёнными данными.
     DONATE_RANKS = {
-        "aurvex": {"label": "Nova", "homes": 4, "description": "Начальная привилегия для комфортного старта."},
-        "zyreth": {"label": "Pulse", "homes": 5, "description": "Больше удобства и дополнительные игровые возможности."},
-        "veloria": {"label": "Vortex", "homes": 6, "description": "Расширенная привилегия для активной игры."},
-        "kryon": {"label": "Eclipse", "homes": 7, "description": "Особые возможности и дополнительные преимущества."},
-        "nymeris": {"label": "Astral", "homes": 8, "description": "Продвинутый статус с расширенными лимитами."},
-        "solvex": {"label": "Phantom", "homes": 10, "description": "Премиальная привилегия с увеличенными лимитами."},
-        "eclyra": {"label": "Sovereign", "homes": 12, "description": "Высокий статус с большим набором возможностей."},
-        "nexorion": {"label": "Infinity", "homes": 16, "description": "Максимальная привилегия проекта."},
+        "aurvex": {"label": "ВИП", "homes": 4, "description": "Стартовая привилегия с дополнительными удобствами."},
+        "zyreth": {"label": "ПРЕМИУМ", "homes": 5, "description": "Расширенные возможности и больше комфорта."},
+        "veloria": {"label": "ДЕЛЮКС", "homes": 6, "description": "Повышенные лимиты и дополнительные преимущества."},
+        "kryon": {"label": "ЭЛИТА", "homes": 7, "description": "Привилегия для активных игроков."},
+        "nymeris": {"label": "ЛЕГЕНДА", "homes": 8, "description": "Особый статус и расширенные возможности."},
+        "solvex": {"label": "ТИТАН", "homes": 10, "description": "Высокий статус с увеличенными лимитами."},
+        "eclyra": {"label": "ИМПЕРАТОР", "homes": 12, "description": "Премиальный статус проекта."},
+        "nexorion": {"label": "БОГ", "homes": 16, "description": "Высшая донат-привилегия NEXORA."},
+    }
+    DONATE_ALIASES = {
+        "vip": "aurvex", "вип": "aurvex",
+        "premium": "zyreth", "премиум": "zyreth",
+        "deluxe": "veloria", "делюкс": "veloria",
+        "elite": "kryon", "элита": "kryon",
+        "legend": "nymeris", "легенда": "nymeris",
+        "titan": "solvex", "титан": "solvex",
+        "emperor": "eclyra", "император": "eclyra",
+        "god": "nexorion", "бог": "nexorion",
     }
 
     def on_enable(self) -> None:
@@ -174,7 +185,7 @@ class NEXORACore(Plugin):
 
         if name == "donaterank":
             labels = {key: value["label"] for key, value in self.DONATE_RANKS.items()}
-            return self._handle_rank_command(sender, args, "donate_rank", labels, {}, "донат-привилегию")
+            return self._handle_rank_command(sender, args, "donate_rank", labels, self.DONATE_ALIASES, "донат-привилегию")
 
         return False
 
@@ -190,7 +201,8 @@ class NEXORACore(Plugin):
         command_name = "adminrank" if field == "staff_rank" else "donaterank"
         if len(args) < 2:
             sender.send_message(f"§eИспользование: /{command_name} <player: str> <rank: str>")
-            sender.send_message("§7Доступно: §f" + ", ".join(ranks.keys()))
+            available = [value["label"] for value in self.DONATE_RANKS.values()] if field == "donate_rank" else list(ranks.values())
+            sender.send_message("§7Доступно: §f" + ", ".join(available))
             return True
 
         target = self.server.get_player(args[0])
@@ -208,7 +220,8 @@ class NEXORACore(Plugin):
             return True
 
         if rank not in ranks:
-            sender.send_message("§cНеизвестный ранг. Доступно: §f" + ", ".join(ranks.keys()))
+            available = [value["label"] for value in self.DONATE_RANKS.values()] if field == "donate_rank" else list(ranks.values())
+            sender.send_message("§cНеизвестный ранг. Доступно: §f" + ", ".join(available))
             return True
 
         data[field] = rank
