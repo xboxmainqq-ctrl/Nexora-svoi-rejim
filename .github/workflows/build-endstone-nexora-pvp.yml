@@ -1,0 +1,79 @@
+name: Build NEXORA PvP for Endstone
+
+on:
+  push:
+    branches:
+      - endstone-port
+    paths:
+      - "endstone/NEXORA_PvP/**"
+      - ".github/workflows/build-endstone-nexora-pvp.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_PvP/**"
+      - ".github/workflows/build-endstone-nexora-pvp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: endstone-port
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build PyYAML endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_PvP/src
+      - name: Verify Endstone PvP API and legacy kit parity
+        env:
+          PYTHONPATH: endstone/NEXORA_PvP/src
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          from endstone.boss import BarColor, BarStyle
+          from endstone.enchantments import Enchantment
+          from endstone.event import ActorDamageEvent, PlayerDeathEvent, PlayerInteractEvent
+          from endstone.form import ActionForm
+          from endstone.inventory import ItemStack
+          from nexora_pvp import NEXORAPvP
+
+          cfg = yaml.safe_load(Path("endstone/NEXORA_PvP/src/nexora_pvp/config.yml").read_text(encoding="utf-8"))
+          kits = cfg["kits"]
+          expected = ["start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"]
+          assert [name for name in expected if name in kits] == expected
+          assert all(kits[name]["cooldown-seconds"] == 86400 for name in expected)
+          for name in expected:
+              assert kits[name]["items"], name
+              for spec in kits[name]["items"]:
+                  parts = spec.split(":", 3)
+                  assert int(parts[0]) in NEXORAPvP.LEGACY_ITEMS, (name, spec)
+                  if len(parts) > 3 and parts[3]:
+                      for pair in parts[3].split(","):
+                          enchant_id, level = pair.split("=", 1)
+                          assert int(enchant_id) in NEXORAPvP.ENCHANTMENTS
+                          assert int(level) > 0
+          assert NEXORAPvP.RANK_KITS["aurvex"] == "nova"
+          assert NEXORAPvP.RANK_KITS["nexorion"] == "infinity"
+          assert BarColor.PURPLE is not None and BarStyle.SOLID is not None
+          assert Enchantment.get("minecraft:sharpness") is not None
+          assert ItemStack("minecraft:diamond_sword").item_meta is not None
+          assert ActorDamageEvent is not None and PlayerDeathEvent is not None
+          assert PlayerInteractEvent.RIGHT_CLICK_AIR is not None and ActionForm is not None
+          print("PvP: Endstone events, boss bar, enchantments and all 10 legacy kits verified")
+          PY
+      - name: Build wheel
+        run: python -m build --wheel endstone/NEXORA_PvP --outdir dist
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-pvp-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
