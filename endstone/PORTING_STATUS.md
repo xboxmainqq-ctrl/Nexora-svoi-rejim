@@ -3,6 +3,17 @@
 Working branch: endstone-port
 Target: Endstone 0.11.16, Python 3.12, Bedrock 1.26.65.
 
+## NEXORA_Quests RPG redesign — 2026-12-06
+
+- Replaced the flat quest-only front page with a guild journal and three persistent quest-giver chains: Miner, Lumberjack and Hunter, five sequential quests each.
+- Each chain has multi-objective stages, saved per-player progress, manual turn-in, increasing token/XP rewards and trader reputation titles. Later stages unlock only after the previous stage is handed in.
+- Added NPC binding through Endstone's PlayerInteractActorEvent: an operator runs `/quests admin bind <miner|lumberjack|hunter>` and clicks an NPC/actor; players can then interact with that actor to open the corresponding quest chain.
+- Kept the existing daily and weekly challenge pages and legacy players.yml progress/token import.
+- Added CI checks for the Endstone actor-interaction event handler annotation and synthetic trader-chain progress/unlock behavior.
+- Inspired by the quest-giver/linear unlock pattern documented for ReallyWorld and the trader progression/grind loop associated with SunRise; implementation is original NEXORA content, not copied server assets.
+- CI wheel build and API/event checks: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47629222918 (success at the time of this note for compilation, API imports, handler annotations and wheel packaging; the newest regression fixture and bundle run are still pending).
+- No in-game NPC interaction or gameplay test has been performed yet; test first on a copied world.
+
 ## Current bundle milestone — 2026-12-06
 
 The supported first-port scope is packaged as one GitHub Actions artifact:
