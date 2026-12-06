@@ -671,7 +671,7 @@ class NEXORARegions(Plugin):
         if 0 <= index < len(actions):
             actions[index]()
 
-    def _open_target_menu(self, player: Player, title: str, action: str, names: list[str]) -> None:
+    def _open_target_menu(self, player: Player, title: str, action: str | list[str], names: list[str]) -> None:
         targets = list(dict.fromkeys(name for name in names if name and name.casefold() != player.name.casefold()))
         if not targets:
             player.send_message(f"{self.PREFIX}§7Подходящих игроков для выбора нет.")
@@ -680,8 +680,9 @@ class NEXORARegions(Plugin):
         form = ActionForm(
             title=title,
             content="§7Выбери игрока. §8Проверка прав и существования игрока выполняется при подтверждении.",
-            on_submit=lambda selected, index: self._rg_command(selected, [action, targets[index]])
-            if 0 <= index < len(targets) else None,
+            on_submit=lambda selected, index: self._rg_command(
+                selected, ([*action, targets[index]] if isinstance(action, list) else [action, targets[index]])
+            ) if 0 <= index < len(targets) else None,
         )
         for name in targets:
             form.add_button(f"§f{name}")
@@ -721,8 +722,8 @@ class NEXORARegions(Plugin):
             title="§l§0СОВЛАДЕЛЬЦЫ",
             content="§7Совладельцы имеют расширенные права на конкретный приват.",
             on_submit=lambda selected, index: (
-                self._open_target_menu(selected, "§l§0ДОБАВИТЬ СОВЛАДЕЛЬЦА", "coowner",
-                                       ["add", *[target.name for target in self.server.online_players]])
+                self._open_target_menu(selected, "§l§0ДОБАВИТЬ СОВЛАДЕЛЬЦА", ["coowner", "add"],
+                                       [target.name for target in self.server.online_players])
                 if index == 0 else
                 self._open_coowner_remove_menu(selected) if index == 1 else
                 self._rg_command(selected, ["coowner", "list"]) if index == 2 else
@@ -741,7 +742,7 @@ class NEXORARegions(Plugin):
         _key, region = found
         known = self.regions.data.setdefault("names", {})
         names = [str(known.get(value, value[:8])) for value in region.get("coowners", [])]
-        self._open_target_menu(player, "§l§0УБРАТЬ СОВЛАДЕЛЬЦА", "coowner", ["remove", *names])
+        self._open_target_menu(player, "§l§0УБРАТЬ СОВЛАДЕЛЬЦА", ["coowner", "remove"], names)
 
     def _open_expand_menu(self, player: Player) -> None:
         choices = [(direction, amount) for amount in (5, 10, 20) for direction in ("north", "south", "east", "west")]
