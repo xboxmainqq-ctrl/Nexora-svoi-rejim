@@ -20,9 +20,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install build tools
-        run: python -m pip install --upgrade pip build
+        run: python -m pip install --upgrade pip build endstone==0.11.16
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Core/src
+      - name: Verify Endstone API imports
+        run: PYTHONPATH=endstone/NEXORA_Core/src python -c "from nexora_core import NEXORACore; print(NEXORACore.api_version)"
       - name: Build wheel
         working-directory: endstone/NEXORA_Core
         run: python -m build --wheel
