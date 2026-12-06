@@ -73,12 +73,11 @@ The first slice is a migration milestone, not a claim that Survival is complete 
 
 ## Next migration order
 
-1. Complete Core: permissions, staff rank integration, legacy data import.
-2. NEXORA_Survival: economy, homes/warps/spawn, TPA, kits, chat/clans, moderation, reports, shop and custom gear.
-3. Finish NEXORA_Seller and port NEXORA_Regions.
-4. NEXORA_Quests, NEXORA_Raids and NEXORA_Dungeons.
-5. NEXORA_Beasts.
-6. NEXORA_MapBuilder, NEXORA_PluginManager and NEXORA_RealisticWorldGen.
+1. Finish Core/Survival/Seller/Regions data compatibility and visual/runtime refinements.
+2. Port NEXORA_MapBuilder.
+3. Port NEXORA_Beasts, including a separate plan for its custom entity/resource-pack visuals.
+4. Port NEXORA_RealisticWorldGen.
+5. Validate all first-port plugins together on a copied Endstone world before production.
 
 ## Test status
 
