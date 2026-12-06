@@ -76,14 +76,6 @@ final class Catalog {
     static final Map<String, Double> SET_CUT = new LinkedHashMap<>();
 
     static {
-        TALISMAN_FX.put("t_phoenix", List.of(new Fx(Effect.HEALTH_BOOST, 0), new Fx(Effect.FIRE_RESISTANCE, 0)));
-        TALISMAN_FX.put("t_wind", List.of(new Fx(Effect.SPEED, 0), new Fx(Effect.JUMP, 1)));
-        TALISMAN_FX.put("t_titan", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.HASTE, 0)));
-        TALISMAN_FX.put("t_deep", List.of(new Fx(Effect.NIGHT_VISION, 0), new Fx(Effect.WATER_BREATHING, 0)));
-        TALISMAN_FX.put("t_guardian", List.of(new Fx(Effect.RESISTANCE, 0)));
-        TALISMAN_FX.put("t_hunter", List.of(new Fx(Effect.SPEED, 0), new Fx(Effect.NIGHT_VISION, 0)));
-        TALISMAN_FX.put("t_sage", List.of(new Fx(Effect.REGENERATION, 0), new Fx(Effect.HASTE, 0)));
-
         ORB_FX.put("o_power_1", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.REGENERATION, 0), new Fx(Effect.RESISTANCE, 0)));
         ORB_FX.put("o_power_2", List.of(new Fx(Effect.STRENGTH, 1), new Fx(Effect.REGENERATION, 1), new Fx(Effect.RESISTANCE, 1)));
         ORB_FX.put("o_power_3", List.of(new Fx(Effect.STRENGTH, 2), new Fx(Effect.REGENERATION, 2), new Fx(Effect.RESISTANCE, 2)));
