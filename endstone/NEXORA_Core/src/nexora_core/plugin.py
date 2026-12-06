@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
+
+import yaml
 
 from endstone import Player
 from endstone.command import Command, CommandSender
@@ -102,6 +105,20 @@ class NEXORACore(Plugin):
         "titan": "eclyra", "титан": "eclyra",
         "immortal": "nexorion", "бессмертный": "nexorion",
     }
+    LEGACY_DONATE_IDS = {
+        "nova": "aurvex", "pulse": "zyreth", "vortex": "veloria", "eclipse": "kryon",
+        "astral": "nymeris", "phantom": "solvex", "sovereign": "eclyra", "infinity": "nexorion",
+    }
+    STAFF_HOME_LIMITS = {
+        "junior_helper": 3, "helper": 3, "senior_helper": 3,
+        "junior_moder": 3, "moder": 10, "senior_moder": 10, "admin": 20, "staff": 20,
+    }
+    STAFF_KITS = {
+        "junior_helper": {"start", "daily"}, "helper": {"start", "daily"},
+        "senior_helper": {"start", "daily"}, "junior_moder": {"start", "daily"},
+        "moder": {"start", "daily", "vip"}, "senior_moder": {"start", "daily", "vip"},
+        "admin": {"start", "daily", "vip"}, "staff": {"start", "daily", "vip"},
+    }
 
     def on_enable(self) -> None:
         self.data_folder.mkdir(parents=True, exist_ok=True)
@@ -117,6 +134,8 @@ class NEXORACore(Plugin):
                 self.logger.error(f"Не удалось загрузить {self.data_file}: {exc}")
                 raise RuntimeError("NEXORA_Core остановлен, чтобы не перезаписать повреждённые данные игроков.") from exc
 
+        self._import_legacy_rank_data()
+        self._canonicalize_existing_ranks()
         self.register_events(self)
         self.logger.info("NEXORA_Core 0.1.0 включён: ранги, донат-каталог и формат чата.")
 
@@ -133,6 +152,64 @@ class NEXORACore(Plugin):
         )
         temporary.replace(self.data_file)
 
+    def _import_legacy_rank_data(self) -> None:
+        """Import old Nukkit rank maps without overwriting existing Endstone assignments."""
+        plugin_root = self.data_folder.parent
+        sources = (
+            (plugin_root / "NEXORA_AdminRanks" / "ranks.yml", "staff_rank"),
+            (plugin_root / "NEXORA_Donate" / "ranks.yml", "donate_rank"),
+        )
+        imported = 0
+        for source, field in sources:
+            if not source.is_file():
+                continue
+            try:
+                payload = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
+                records = payload.get("players", {}) if isinstance(payload, dict) else {}
+                if not isinstance(records, dict):
+                    raise ValueError("секция players должна быть YAML-объектом")
+                for raw_uuid, raw_rank in records.items():
+                    player_id = str(raw_uuid).strip()
+                    if not player_id or not isinstance(raw_rank, (str, int)):
+                        continue
+                    rank = self._normalize(str(raw_rank))
+                    if field == "donate_rank":
+                        rank = self.LEGACY_DONATE_IDS.get(rank, self.DONATE_ALIASES.get(rank, rank))
+                        valid = rank in self.DONATE_RANKS
+                    else:
+                        rank = self.STAFF_ALIASES.get(rank, rank)
+                        valid = rank in self.STAFF_RANKS
+                    if not valid:
+                        self.logger.warning(f"Пропущен неизвестный ранг {raw_rank!r} в {source.name}.")
+                        continue
+                    current = self.players.setdefault(player_id, {})
+                    if not current.get(field):
+                        current[field] = rank
+                        imported += 1
+            except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
+                self.logger.warning(f"Не удалось импортировать {source.name}: {exc}. Исходный файл оставлен без изменений.")
+        if imported:
+            self._save()
+            self.logger.info(f"Импортировано старых назначений рангов: {imported}. YAML-файлы не изменялись.")
+
+    def _canonicalize_existing_ranks(self) -> None:
+        changed = False
+        for record in self.players.values():
+            if not isinstance(record, dict):
+                continue
+            staff = self._normalize(str(record.get("staff_rank", "")))
+            staff = self.STAFF_ALIASES.get(staff, staff)
+            if staff in self.STAFF_RANKS and record.get("staff_rank") != staff:
+                record["staff_rank"] = staff
+                changed = True
+            donate = self._normalize(str(record.get("donate_rank", "")))
+            donate = self.LEGACY_DONATE_IDS.get(donate, self.DONATE_ALIASES.get(donate, donate))
+            if donate in self.DONATE_RANKS and record.get("donate_rank") != donate:
+                record["donate_rank"] = donate
+                changed = True
+        if changed:
+            self._save()
+
     @staticmethod
     def _key(player: Player) -> str:
         return str(player.unique_id)
@@ -148,7 +225,25 @@ class NEXORACore(Plugin):
         return self._player_data(player).get("staff_rank", "")
 
     def _donate_rank(self, player: Player) -> str:
-        return self._player_data(player).get("donate_rank", "")
+        rank = self._normalize(self._player_data(player).get("donate_rank", ""))
+        return self.LEGACY_DONATE_IDS.get(rank, self.DONATE_ALIASES.get(rank, rank))
+
+    def get_homes_limit(self, player: Player) -> int:
+        """Public rank bridge used by NEXORA_Survival."""
+        staff = self._staff_rank(player)
+        if staff in self.STAFF_HOME_LIMITS:
+            return self.STAFF_HOME_LIMITS[staff]
+        donate = self._donate_rank(player)
+        if donate in self.DONATE_RANKS:
+            return int(self.DONATE_RANKS[donate]["homes"])
+        return 1
+
+    def has_kit(self, player: Player, kit: str) -> bool:
+        """Public rank bridge used by NEXORA_Survival."""
+        staff = self._staff_rank(player)
+        if staff in self.STAFF_KITS:
+            return kit in self.STAFF_KITS[staff]
+        return bool(self._donate_rank(player)) and kit in {"start", "daily", "vip"}
 
     def _rank_prefix(self, player: Player) -> str:
         staff = self._staff_rank(player)
