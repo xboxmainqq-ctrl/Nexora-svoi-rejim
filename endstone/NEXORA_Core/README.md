@@ -6,13 +6,13 @@
 
 - Административные ранги: junior_helper, helper, senior_helper, junior_moder, moder, senior_moder, admin, staff.
 - Донат-привилегии (в порядке возрастания): Искра, Рубин, Сапфир, Аметист, Изумруд, Обсидиан, Титан, Бессмертный.
-- Старые внутренние ID сохранены для совместимости: aurvex, zyreth, veloria, kryon, nymeris, solvex, eclyra, nexorion; старые названия привилегий больше не принимаются в командах.
+- Старые внутренние ID сохранены только для чтения и хранения существующих назначений: aurvex, zyreth, veloria, kryon, nymeris, solvex, eclyra, nexorion. Их нельзя использовать в /donaterank; выдача принимает только новые названия привилегий.
 - Команды /adminrank, /donaterank, /donate, /nexora.
 - Каталог донат-привилегий в Bedrock ActionForm.
 - Отображение ранга в чате.
 - Данные игроков хранятся по UUID в players.json; запись атомарная.
 - Однократный безопасный импорт `NEXORA_AdminRanks/ranks.yml` и `NEXORA_Donate/ranks.yml`; старые YAML-файлы не изменяются, уже назначенные ранги в JSON имеют приоритет.
-- Старые ID привилегий Nova/Pulse/Vortex/Eclipse/Astral/Phantom/Sovereign/Infinity преобразуются в новые внутренние ID, а отображаемые названия остаются русскими.
+- Старые ID Nova/Pulse/Vortex/Eclipse/Astral/Phantom/Sovereign/Infinity преобразуются в новые внутренние ID только при безопасном импорте старых данных. Они не принимаются командой выдачи.
 - Передача лимитов домов и доступности наборов в NEXORA_Survival для административных и донат-рангов.
 - Повреждённый файл данных не перезаписывается автоматически.
 
