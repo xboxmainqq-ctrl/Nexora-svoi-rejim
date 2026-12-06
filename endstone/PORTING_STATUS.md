@@ -18,8 +18,8 @@ The repository currently contains these 12 Nukkit-MOT plugin projects/artifact f
 
 | Old plugin | Existing reference material | Endstone status |
 |---|---|---|
-| NEXORA_AdminRanks | JAR, plugin.yml, config.yml, decompiled Java | Partially consolidated into NEXORA_Core 0.1.0 |
-| NEXORA_Donate | JAR, plugin.yml, config.yml, decompiled Java | Partially consolidated into NEXORA_Core 0.1.0 |
+| NEXORA_AdminRanks | JAR, plugin.yml, config.yml, decompiled Java | Consolidated into NEXORA_Core; legacy ranks.yml import and staff rank limits/kit entitlements connected to Survival |
+| NEXORA_Donate | JAR, plugin.yml, config.yml, decompiled Java | Consolidated into NEXORA_Core; legacy rank IDs are migrated to the approved Russian privilege labels |
 | NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone 0.1.0 first port committed; CI build passed, not game-tested |
 | NEXORA_Seller | JAR, config.yml, decompiled Java | Endstone 0.1.0 first port committed; CI build pending |
 | NEXORA_Regions | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone 0.1.0 first port committed; CI build passed, not game-tested |
@@ -32,7 +32,7 @@ The repository currently contains these 12 Nukkit-MOT plugin projects/artifact f
 
 Some folders contain decompiled Java rather than original authoring source. Those files are behavioural references; they must be reviewed and rewritten in Python, not mechanically translated.
 
-## Implemented: NEXORA_Core 0.1.0
+## Implemented: NEXORA_Core 0.1.0 + rank compatibility update
 
 - Staff-rank assignment and removal commands.
 - Donor-rank assignment and removal commands.
@@ -40,6 +40,9 @@ Some folders contain decompiled Java rather than original authoring source. Thos
 - Chat format using staff/donor prefixes.
 - UUID-keyed JSON persistence with atomic writes.
 - GitHub Actions wheel build and Endstone API import check.
+- Imports old AdminRanks and Donate `ranks.yml` mappings by UUID without overwriting existing JSON assignments or modifying source YAML files.
+- Converts old donor IDs (`nova` through `infinity`) to the new internal IDs behind the approved Russian labels.
+- Exposes staff/donor home limits and kit access to NEXORA_Survival.
 
 Commands:
 - /adminrank <player> <rank>
