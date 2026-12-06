@@ -1,0 +1,1 @@
+Arena settings are saved through Endstone's Plugin.config dictionary followed by save_config(); the configuration object is not a custom setter API.
