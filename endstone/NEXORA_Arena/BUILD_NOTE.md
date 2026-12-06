@@ -1,0 +1,1 @@
+Arena's build warning distinguishes the 62-block vertical clear from the three-block support layers below the floor; the safety height margin remains six blocks.
