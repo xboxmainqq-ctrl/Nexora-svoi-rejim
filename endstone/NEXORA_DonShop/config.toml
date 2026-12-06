@@ -1,0 +1,24 @@
+# Prices can be changed without editing plugin source.
+[prices]
+t_phoenix = 700
+t_wind = 600
+t_titan = 900
+t_deep = 500
+t_immortal = 2500
+s_abyss = 2200
+s_storm = 1800
+s_frost = 1500
+s_dawn = 1600
+a_dragon = 4500
+a_shadow = 3000
+a_titan = 3800
+o_life = 600
+o_storm = 700
+o_fury = 900
+o_abyss = 500
+p_berserk = 500
+p_cheetah = 400
+p_phoenix = 700
+p_miner = 300
+p_dragon = 800
+p_ghost = 550
