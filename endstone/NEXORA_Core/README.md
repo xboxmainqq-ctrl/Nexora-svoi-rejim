@@ -44,3 +44,12 @@
 - Управление доступно операторам и обладателям `nexora.prefix.manage`.
 - Дополнительный префикс показывается вместе с административным/донат-рангом в чате и над игроком.
 - Старый `NEXORA_Prefix/players.yml` импортируется в Core по UUID; существующие значения JSON имеют приоритет, исходный YAML не меняется.
+
+
+## NEXCoins wallet (ported from Donate)
+
+- `/nexcoins` — посмотреть свой баланс.
+- `/nexcoins <игрок>` — посмотреть баланс игрока.
+- `/nexcoin give <игрок> <количество>`, `take`, `set` — управление валютой для операторов.
+- Core exposes `get_nexcoins`, `deposit_nexcoins`, `withdraw_nexcoins` and `set_nexcoins` for Cases and Scoreboard.
+- Legacy `NEXORA_Donate/nexcoins.yml` imports by UUID; existing Core JSON balances take precedence and old YAML remains untouched.

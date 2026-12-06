@@ -84,6 +84,27 @@ jobs:
           assert "NEXORA_Prefix" in source and 'if name == "prefix"' in source
           print("Prefix: colour codes, visible length, newline safety and legacy migration path verified")
           PY
+      - name: Verify legacy NexCoins wallet migration
+        run: |
+          PYTHONPATH=endstone/NEXORA_Core/src python - <<'PY'
+          from nexora_core import NEXORACore
+          players = {
+              "11111111-1111-4111-8111-111111111111": {"nexcoins": "80"},
+          }
+          balances = {
+              "11111111-1111-4111-8111-111111111111": 999,
+              "22222222-2222-4222-8222-222222222222": 250,
+              "33333333-3333-4333-8333-333333333333": -5,
+              "not-a-uuid": 100,
+          }
+          names = {"22222222-2222-4222-8222-222222222222": "OldName"}
+          assert NEXORACore._merge_legacy_nexcoin_records(players, balances, names) == 1
+          assert players["11111111-1111-4111-8111-111111111111"]["nexcoins"] == "80"
+          assert players["22222222-2222-4222-8222-222222222222"] == {"nexcoins": "250", "last_name": "OldName"}
+          assert NEXORACore._merge_legacy_nexcoin_records(players, balances, names) == 0
+          assert NEXORACore.get_nexcoins.__doc__
+          print("NexCoins: UUID validation, non-negative balances, existing-value precedence and idempotence verified")
+          PY
       - name: Build wheel
         working-directory: endstone/NEXORA_Core
         run: python -m build --wheel
