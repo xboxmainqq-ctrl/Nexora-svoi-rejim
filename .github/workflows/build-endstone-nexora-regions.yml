@@ -24,13 +24,13 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Regions/src
       - name: Verify Endstone API imports
-        run: PYTHONPATH=endstone/NEXORA_Regions/src python -c "from endstone import Player; from endstone.level import Location; from endstone.event import ActorDamageEvent, ActorExplodeEvent, BlockBreakEvent, BlockExplodeEvent, BlockFormEvent, BlockFromToEvent, BlockPlaceEvent, BlockPistonExtendEvent, BlockPistonRetractEvent, PlayerInteractActorEvent, PlayerInteractEvent, PlayerJoinEvent; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from nexora_regions import NEXORARegions; assert hasattr(Player, 'send_form') and hasattr(PlayerInteractEvent, 'LEFT_CLICK_BLOCK') and hasattr(BlockFromToEvent, 'to_block'); print(NEXORARegions.api_version)"
+        run: PYTHONPATH=endstone/NEXORA_Regions/src python -c "from endstone import Player; from endstone.level import Location; from endstone.event import ActorDamageEvent, ActorExplodeEvent, BlockBreakEvent, BlockExplodeEvent, BlockFormEvent, BlockFromToEvent, BlockPlaceEvent, BlockPistonExtendEvent, BlockPistonRetractEvent, PlayerInteractActorEvent, PlayerInteractEvent, PlayerJoinEvent; from endstone.damage import DamageSource; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from nexora_regions import NEXORARegions; assert hasattr(Player, 'send_form') and hasattr(PlayerInteractEvent, 'LEFT_CLICK_BLOCK') and hasattr(PlayerInteractEvent, 'has_block') and hasattr(BlockFromToEvent, 'to_block') and hasattr(DamageSource, 'actor') and hasattr(ActorExplodeEvent, 'block_list') and hasattr(BlockFormEvent, 'new_state'); print(NEXORARegions.api_version)"
       - name: Build wheel
         working-directory: endstone/NEXORA_Regions
         run: python -m build --wheel
-      - name: Verify packaged config
+      - name: Verify packaged config and entry point
         working-directory: endstone/NEXORA_Regions
-        run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_regions/config.toml') for name in archive.namelist())"
+        run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_regions/config.toml') for name in archive.namelist())" && python -m pip install --no-deps dist/*.whl && python -c "from importlib.metadata import entry_points; assert 'nexora_regions' in {ep.name for ep in entry_points(group='endstone')}; print('wheel ready')"
       - name: Upload wheel
         uses: actions/upload-artifact@v4
         with:
