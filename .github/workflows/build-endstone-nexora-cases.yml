@@ -1,0 +1,70 @@
+name: Build NEXORA Cases for Endstone
+
+on:
+  push:
+    branches:
+      - endstone-port
+    paths:
+      - "endstone/NEXORA_Cases/**"
+      - ".github/workflows/build-endstone-nexora-cases.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Cases/**"
+      - ".github/workflows/build-endstone-nexora-cases.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: endstone-port
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build PyYAML endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Cases/src
+      - name: Verify native forms, case data and rewards
+        env:
+          PYTHONPATH: endstone/NEXORA_Cases/src
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          from endstone.event import PlayerInteractEvent, PlayerQuitEvent
+          from endstone.form import ActionForm
+          from nexora_cases import NEXORACases
+
+          cfg = yaml.safe_load(Path("endstone/NEXORA_Cases/src/nexora_cases/config.yml").read_text(encoding="utf-8"))
+          cases = cfg["cases"]
+          expected = ["keys", "nexcoins", "donate", "items"]
+          assert list(cases) == expected
+          for case_id in expected:
+              rewards = cases[case_id]["rewards"]
+              assert rewards and all(int(reward.get("weight", 0)) > 0 for reward in rewards)
+          assert NEXORACases._normalize_case("ключи") == "keys"
+          assert NEXORACases._normalize_case("некскоины") == "nexcoins"
+          assert NEXORACases._normalize_case("донат-предметы") == "items"
+          assert NEXORACases._normalize_case("unknown") is None
+          assert NEXORACases.RANK_LABELS["nova"] == "Искра"
+          assert NEXORACases.RANK_LABELS["infinity"] == "Бессмертный"
+          assert callable(NEXORACases._choose_reward)
+          assert PlayerInteractEvent.RIGHT_CLICK_BLOCK is not None
+          assert PlayerQuitEvent is not None and ActionForm is not None
+          print("Cases: four weighted reward pools, Russian aliases, rank mapping and Endstone form/events verified")
+          PY
+      - name: Build wheel
+        run: python -m build --wheel endstone/NEXORA_Cases --outdir dist
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-cases-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
