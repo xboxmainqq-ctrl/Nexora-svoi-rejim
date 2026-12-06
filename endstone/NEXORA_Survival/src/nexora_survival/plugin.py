@@ -1008,7 +1008,11 @@ class NEXORASurvival(Plugin):
                         "leader": str(clan.get("leader", "")),
                         "members": [str(value) for value in clan.get("members", [])],
                         "officers": [str(value) for value in clan.get("officers", [])],
-                        "color": "§b",
+                        "color": {
+                            "type": str(clan.get("color", {}).get("type", "solid")) if isinstance(clan.get("color", {}), dict) else "solid",
+                            "solid": str(clan.get("color", {}).get("solid", "38C9FF")) if isinstance(clan.get("color", {}), dict) else "38C9FF",
+                            "gradient": str(clan.get("color", {}).get("gradient", "ocean")) if isinstance(clan.get("color", {}), dict) else "ocean",
+                        },
                     }
                 result["clans"] = converted
             invites = raw.get("invites", {})
@@ -1240,6 +1244,21 @@ class NEXORASurvival(Plugin):
         player.send_message(f"{self.PREFIX}§7Команды: create, invite, accept, deny, leave, disband, kick, promote, demote, transfer, info, color, gradient, list")
         return True
 
+    @staticmethod
+    def _legacy_color_for_hex(value: str) -> str:
+        palette = {
+            "§0": (0, 0, 0), "§1": (0, 0, 170), "§2": (0, 170, 0), "§3": (0, 170, 170),
+            "§4": (170, 0, 0), "§5": (170, 0, 170), "§6": (255, 170, 0), "§7": (170, 170, 170),
+            "§8": (85, 85, 85), "§9": (85, 85, 255), "§a": (85, 255, 85), "§b": (85, 255, 255),
+            "§c": (255, 85, 85), "§d": (255, 85, 255), "§e": (255, 255, 85), "§f": (255, 255, 255),
+        }
+        try:
+            code = value.strip().replace("#", "")
+            rgb = tuple(int(code[index:index + 2], 16) for index in (0, 2, 4))
+            return min(palette, key=lambda key: sum((palette[key][i] - rgb[i]) ** 2 for i in range(3)))
+        except (ValueError, IndexError):
+            return "§b"
+
     def _clan_chat(self, sender: CommandSender, args: list[str]) -> bool:
         if not isinstance(sender, Player):
             sender.send_message("Чат клана доступен только игроку.")
@@ -1251,6 +1270,13 @@ class NEXORASurvival(Plugin):
             return True
         clan = self._clan_data()["clans"][clan_id]
         color = clan.get("color", "§b")
+        if isinstance(color, dict):
+            if color.get("type") == "gradient":
+                color = {"sunset": "§6", "ocean": "§b", "neon": "§d", "royal": "§5"}.get(
+                    str(color.get("gradient", "ocean")).lower(), "§b"
+                )
+            else:
+                color = self._legacy_color_for_hex(str(color.get("solid", "38C9FF")))
         self._clan_broadcast(clan_id, f"§8[§r{color}{clan['name']}§8] §f{sender.name}§7: §f{message}")
         return True
 
