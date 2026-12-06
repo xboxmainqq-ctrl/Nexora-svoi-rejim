@@ -12,7 +12,7 @@ Target: Endstone 0.11.16, Python 3.12, Bedrock 1.26.65.
 - Added CI checks for the Endstone actor-interaction event handler annotation and synthetic trader-chain progress/unlock behavior.
 - Inspired by the quest-giver/linear unlock pattern documented for ReallyWorld and the trader progression/grind loop associated with SunRise; implementation is original NEXORA content, not copied server assets.
 - CI validation: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47629316790 (success; compilation, Endstone API imports, all four event-handler annotations, trader-chain objective/progression fixture, wheel build and artifact upload).
-- Full 10-plugin ZIP bundle including the redesigned Quests wheel: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47629332386 (success).
+- Full Endstone bundle build before the latest exclusion change: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47629332386 (success). The next bundle excludes Raids and Dungeons as requested; their source projects remain in the branch.
 - No in-game NPC interaction or gameplay test has been performed yet; test first on a copied world.
 
 ## Current bundle milestone — 2026-12-06
@@ -20,8 +20,8 @@ Target: Endstone 0.11.16, Python 3.12, Bedrock 1.26.65.
 The supported first-port scope is packaged as one GitHub Actions artifact:
 - Artifact: **NEXORA-Endstone-All-Plugins**
 - Workflow run: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47627266268
-- Result: success; all 10 Endstone wheel packages compiled and built, the Russian installation guide and SHA256 checksums were added, and the ZIP artifact was uploaded.
-- The archive includes Core, Survival, Seller, Regions, Quests, Raids, Dungeons, MapBuilder, PluginManager and DonShop, plus the PyYAML wheel needed for offline installation.
+- Result: success; the earlier 10-wheel bundle compiled and uploaded. The current install bundle is being rebuilt with Raids and Dungeons omitted at the owner's request.
+- The new archive will include 8 wheels: Core, Survival, Seller, Regions, Quests, MapBuilder, PluginManager and DonShop, plus the PyYAML wheel needed for offline installation. Raids and Dungeons remain in the source tree but are omitted from this bundle.
 - This is a build/package milestone, not proof of in-game compatibility. No production server or live world was opened.
 - NEXORA_Beasts remains excluded at the user's request. NEXORA_RealisticWorldGen remains blocked by the lack of a supported custom chunk-generation API in Endstone 0.11.x.
 - Continue to keep all work on endstone-port; do not modify main.
