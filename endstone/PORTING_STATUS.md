@@ -250,3 +250,14 @@ This is source-level and CI validation only. Client rendering and the clan menu 
 - Added CI checks that the new menu handlers and all four supported region flags are present.
 
 This change is source/CI validation only. Selection visuals, precise piston-boundary checks, and imported data still need copied-world validation; no live server was tested.
+
+
+## Core donor-rank grant validation — 2026-12-06
+
+- Kept the approved Russian privilege order: Искра, Рубин, Сапфир, Аметист, Изумруд, Обсидиан, Титан, Бессмертный.
+- Added a dedicated resolver for player-facing donor-rank grant names. Internal IDs (aurvex through nexorion) remain for existing data and plugin-to-plugin lookups but are rejected by /donaterank.
+- Old public names and old legacy IDs (VIP/Premium/Deluxe/Elite/Legend/Master/Emperor/God and Nova/Pulse/Vortex/Eclipse/Astral/Phantom/Sovereign/Infinity) are not valid grant arguments.
+- Added CI checks for exact rank order, accepted Russian names, and rejection of old labels and storage IDs.
+- Core CI passed in run 47624753514: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47624753514.
+
+This confirms the Python import, rank validation and wheel build only; no live server was tested.
