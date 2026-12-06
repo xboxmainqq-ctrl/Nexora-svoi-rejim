@@ -132,7 +132,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
 
     private void slamAttack() {
         boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c☠");
-        boss.getLevel().addSound(boss, cn.nukkit.level.Sound.RANDOM_EXPLODE);
+        boss.getLevel().addSound(boss, cn.nukkit.level.Sound.BLOCK_BELL_HIT);
         double radius = getConfig().getDouble("boss.slam.range", 7);
         float damage = (float) getConfig().getDouble("boss.slam.damage", 14);
         for (Player player : getServer().getOnlinePlayers().values()) {
