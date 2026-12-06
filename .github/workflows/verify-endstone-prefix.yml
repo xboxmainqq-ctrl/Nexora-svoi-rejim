@@ -44,7 +44,7 @@ jobs:
           assert NEXORACore._sanitize_prefix("  ") is None
           assert NEXORACore._sanitize_prefix("&b" + "X" * 21) is None
           assert NEXORACore._sanitize_prefix("[ТЕСТ]\\nновая строка") == "[ТЕСТ] новая строка"
-          assert "custom_prefix" in NEXORACore._rank_prefix.__code__.co_names
+          assert "get_prefix" in NEXORACore._rank_prefix.__code__.co_names
           print("Custom Prefix validation passed")
           PY
       - name: Build Core and Survival wheels
