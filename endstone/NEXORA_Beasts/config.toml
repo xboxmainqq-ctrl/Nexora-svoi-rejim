@@ -1,0 +1,12 @@
+# NEXORA: BEASTS settings
+# The first Endstone port uses vanilla Bedrock actors as a compatible fallback.
+# Custom rarity models, glyphs and resource-pack particles are a separate asset stage.
+[companions]
+max_team_size = 3
+follow_distance = 3.0
+teleport_distance = 18.0
+update_period_ticks = 10
+
+[collection]
+wild_capture_enabled = false
+egg_hatch_delay_ticks = 100
