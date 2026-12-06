@@ -593,7 +593,7 @@ class NEXORADonShop(Plugin):
                      victim.inventory.leggings, victim.inventory.boots]
             for good_id, reduction in (("a_dragon", 0.12), ("a_shadow", 0.08), ("a_titan", 0.10)):
                 marker = "NEXORA_DON:" + good_id
-                if all(piece is not None and marker in (piece.item_meta.lore or []) for piece in armor):
+                if all(piece is not None and any(marker in line for line in (piece.item_meta.lore or [])) for piece in armor):
                     event.damage = max(0.0, event.damage * (1.0 - reduction))
                     break
 
