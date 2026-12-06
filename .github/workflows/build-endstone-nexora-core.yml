@@ -1,0 +1,33 @@
+name: Build Endstone NEXORA Core
+
+on:
+  push:
+    paths:
+      - "endstone/NEXORA_Core/**"
+      - ".github/workflows/build-endstone-nexora-core.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Core/**"
+      - ".github/workflows/build-endstone-nexora-core.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: python -m pip install --upgrade pip build
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Core/src
+      - name: Build wheel
+        working-directory: endstone/NEXORA_Core
+        run: python -m build --wheel
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-core-wheel
+          path: endstone/NEXORA_Core/dist/*.whl
