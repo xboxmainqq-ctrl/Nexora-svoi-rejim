@@ -403,6 +403,17 @@ class NEXORACases(Plugin):
             label = self.RANK_LABELS.get(raw_rank)
             if label is None:
                 raise ValueError(f"неизвестный ранг {raw_rank}")
+            core = self.server.plugin_manager.get_plugin("nexora_core")
+            if core is None:
+                raise RuntimeError("NEXORA Core не запущен")
+            target_rank = core._resolve_donate_rank(label)
+            current_rank = core._donate_rank(player)
+            order = list(core.DONATE_RANKS)
+            if target_rank is None:
+                raise RuntimeError(f"неизвестная привилегия {label}")
+            if current_rank in order and order.index(current_rank) >= order.index(target_rank):
+                player.send_message("§eУ тебя уже есть такая или более высокая привилегия. Текущий ранг сохранён.")
+                return
             command = f"donaterank {player.name} {label}"
             if not self.server.dispatch_command(self.server.command_sender, command):
                 raise RuntimeError(f"команда выдачи ранга не выполнена: {command}")
