@@ -44,7 +44,7 @@ class NEXORACore(Plugin):
         },
         "nexora.adminranks.manage": {
             "description": "Управление административными рангами.",
-            "default": "op",
+            "default": True,
         },
         "nexora.donate.manage": {
             "description": "Управление донат-привилегиями.",
@@ -189,6 +189,19 @@ class NEXORACore(Plugin):
 
         return False
 
+    def _can_manage_staff_rank(self, sender: CommandSender, new_rank: str, current_rank: str | None) -> bool:
+        if sender.is_op:
+            return True
+        manager_rank = self._staff_rank(sender) if isinstance(sender, Player) else ""
+        if manager_rank == "staff":
+            return True
+        if manager_rank != "admin":
+            return False
+        manageable = {"junior_helper", "helper", "senior_helper", "junior_moder", "moder"}
+        current_ok = current_rank is None or current_rank in manageable
+        target_ok = new_rank in manageable or new_rank in {"remove", "none"}
+        return current_ok and target_ok
+
     def _handle_rank_command(
         self,
         sender: CommandSender,
@@ -212,6 +225,11 @@ class NEXORACore(Plugin):
 
         rank = aliases.get(self._normalize(args[1]), self._normalize(args[1]))
         data = self._player_data(target)
+        if field == "staff_rank":
+            current_rank = data.get("staff_rank")
+            if not self._can_manage_staff_rank(sender, rank, current_rank):
+                sender.send_message("§cАдминистратор может управлять рангами только до Модера включительно.")
+                return True
         if rank in {"remove", "none"}:
             data.pop(field, None)
             self._save()
