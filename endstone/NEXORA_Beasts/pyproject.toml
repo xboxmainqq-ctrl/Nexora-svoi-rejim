@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "endstone-nexora-beasts"
+version = "0.1.0"
+description = "NEXORA creature collection and companion system for Endstone"
+requires-python = ">=3.12"
+dependencies = ["PyYAML>=6.0"]
+
+[project.entry-points."endstone"]
+nexora_beasts = "nexora_beasts:NEXORABeasts"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nexora_beasts"]
