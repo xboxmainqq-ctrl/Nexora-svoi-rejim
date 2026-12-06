@@ -189,20 +189,23 @@ class NEXORADungeons(Plugin):
         location = player.location
         dimension = location.dimension
         cx, cy, cz = location.block_x, location.block_y, location.block_z
-        rng = random.Random(int(self.config.get("arena", {}).get("build_seed", 7319)))
+        arena_settings = self.config.get("arena", {})
+        rng = random.Random(int(arena_settings.get("build_seed", 7319)))
+        radius = max(8, min(48, int(arena_settings.get("radius", 24))))
+        clear_height = max(4, min(16, int(arena_settings.get("clear_height", 10))))
         player.send_message(f"{self.PREFIX}§eСтрою заброшенную шахту... Это займёт несколько секунд.")
 
-        for dx in range(-24, 25):
-            for dz in range(-24, 25):
+        for dx in range(-radius, radius + 1):
+            for dz in range(-radius, radius + 1):
                 distance = math.sqrt(dx * dx + dz * dz)
-                if distance > 24:
+                if distance > radius:
                     continue
                 wx, wz = cx + dx, cz + dz
-                for y in range(10):
+                for y in range(clear_height):
                     self._put(dimension, wx, cy + y, wz, 0)
                 floor = 48 if rng.randrange(100) < 13 else (13 if rng.randrange(100) < 10 else 4)
                 self._put(dimension, wx, cy - 1, wz, floor)
-                if distance >= 21.5:
+                if distance >= radius - 2.5:
                     height = 7 + rng.randrange(3)
                     for y in range(height):
                         rock = 48 if rng.randrange(100) < 18 else (1 if rng.getrandbits(1) else 4)
