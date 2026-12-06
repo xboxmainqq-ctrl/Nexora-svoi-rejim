@@ -154,7 +154,7 @@ final class Catalog {
                 "Удар, после которого гремит небо", List.of(
                 "§7Острота IX · Возгорание I · Отдача II · Прочность III",
                 "§e▸ Раскат: 20% шанс +4 урона и замедление врага"), 1800,
-                () -> List.of(sword("minecraft:diamond_sword", 276, "§e§lГромовой Раскол", "s_storm",
+                () -> List.of(sword("minecraft:netherite_sword", 743, "§e§lГромовой Раскол", "s_storm",
                         new String[]{"§7Острота IX · Возгорание I · Отдача II · Прочность III",
                                 "§e▸ Раскат: 20% шанс +4 урона и замедление врага"},
                         new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_FIRE_ASPECT, 1},
@@ -164,7 +164,7 @@ final class Catalog {
                 "§7Острота VIII · Добыча III · Прочность III",
                 "§b▸ Обморожение: каждый удар замедляет врага",
                 "§b▸ Ледяной плен: 25% шанс сильного замедления"), 1500,
-                () -> List.of(sword("minecraft:iron_sword", 267, "§b§lЛедяной Клык", "s_frost",
+                () -> List.of(sword("minecraft:netherite_sword", 743, "§b§lЛедяной Клык", "s_frost",
                         new String[]{"§7Острота VIII · Добыча III · Прочность III",
                                 "§b▸ Обморожение: каждый удар замедляет врага",
                                 "§b▸ Ледяной плен: 25% шанс сильного замедления"},
@@ -174,7 +174,7 @@ final class Catalog {
                 "§7Острота VI · Добыча III · Починка · Прочность III",
                 "§6▸ Свет зари: каждый удар лечит на ½ сердца",
                 "§6▸ Рассвет: 15% шанс Регенерации II и Скорости"), 1600,
-                () -> List.of(sword("minecraft:golden_sword", 283, "§6§lКлинок Рассвета", "s_dawn",
+                () -> List.of(sword("minecraft:netherite_sword", 743, "§6§lКлинок Рассвета", "s_dawn",
                         new String[]{"§7Острота VI · Добыча III · Починка · Прочность III",
                                 "§6▸ Свет зари: каждый удар лечит на ½ сердца",
                                 "§6▸ Рассвет: 15% шанс Регенерации II и Скорости"},
@@ -186,7 +186,7 @@ final class Catalog {
                 "§7Острота VII · Добыча III · Прочность III",
                 "§d▸ Сила II · Казнь II",
                 "§d▸ Огненный клинок II"), 1900,
-                () -> List.of(sword("minecraft:diamond_sword", 276, "§d§lКлинок Нова", "s_nova",
+                () -> List.of(sword("minecraft:netherite_sword", 743, "§d§lКлинок Нова", "s_nova",
                         new String[]{"§7Острота VII · Добыча III · Прочность III",
                                 "§d▸ Сила II · Казнь II",
                                 "§d▸ Огненный клинок II"},
@@ -207,14 +207,14 @@ final class Catalog {
                 "Тише тени, быстрее ветра", List.of(
                 "§7Защита III · Прочность III на каждой части",
                 "§6Бонус полного комплекта:", "§e▸ Скорость II", "§e▸ Прыгучесть I", "§e▸ Урон по тебе −8%"), 3000,
-                () -> armorSet("a_shadow", "minecraft:chainmail_", 302, "Тени", "§8§l",
+                () -> armorSet("a_shadow", "minecraft:netherite_", 748, "Тени", "§8§l",
                         new String[]{"§6Бонус полного комплекта:", "§e▸ Скорость II", "§e▸ Прыгучесть I", "§e▸ Урон по тебе −8%"},
                         new int[][]{{Enchantment.ID_PROTECTION_ALL, 3}, {Enchantment.ID_DURABILITY, 3}})));
         GOODS.add(new Good("a_titan", Category.ARMOR, "§b§lБроня Титана",
                 "Тяжёлая, прочная, колючая", List.of(
                 "§7Защита IV · Шипы III · Прочность III на каждой части",
                 "§6Бонус полного комплекта:", "§e▸ Прилив здоровья II §7(+4 сердца)", "§e▸ Урон по тебе −10%"), 3800,
-                () -> armorSet("a_titan", "minecraft:diamond_", 310, "Титана", "§b§l",
+                () -> armorSet("a_titan", "minecraft:netherite_", 748, "Титана", "§b§l",
                         new String[]{"§6Бонус полного комплекта:", "§e▸ Прилив здоровья II §7(+4 сердца)", "§e▸ Урон по тебе −10%"},
                         new int[][]{{Enchantment.ID_PROTECTION_ALL, 4}, {Enchantment.ID_THORNS, 3}, {Enchantment.ID_DURABILITY, 3}})));
 
