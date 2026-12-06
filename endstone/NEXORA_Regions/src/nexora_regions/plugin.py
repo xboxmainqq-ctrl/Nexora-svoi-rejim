@@ -385,6 +385,7 @@ class NEXORARegions(Plugin):
         price = int(settings.get("price", 0))
         if not self._charge(player, price):
             return
+        self.regions.data.setdefault("names", {})[player_id] = player.name
         self._claims()[key] = {
             "name": clean_name,
             "owner": player_id,
@@ -413,7 +414,7 @@ class NEXORARegions(Plugin):
             return
         paid = int(region.get("price_paid", 0))
         percent = max(0, min(100, int(self.config.get("regions", {}).get("refund_percent", 0))))
-        refund = paid * percent // 100
+        refund = paid * percent // 100 if str(region.get("owner", "")) == self._uuid(player) else 0
         self._claims().pop(key, None)
         self.regions.save()
         self._refund(player, refund)
@@ -478,6 +479,7 @@ class NEXORARegions(Plugin):
             return
         region["owner"] = target[0]
         region["owner_name"] = target[1]
+        self.regions.data.setdefault("names", {})[target[0]] = target[1]
         region["coowners"] = []
         self.regions.save()
         player.send_message(f"{self.PREFIX}§aПриват передан игроку §f{target[1]}§a.")
@@ -515,6 +517,7 @@ class NEXORARegions(Plugin):
         else:
             coowners = [value for value in coowners if value != target_id]
         region["coowners"] = coowners
+        self.regions.data.setdefault("names", {})[target_id] = target[1]
         self.regions.save()
         player.send_message(f"{self.PREFIX}§aСписок совладельцев обновлён.")
 
@@ -530,6 +533,7 @@ class NEXORARegions(Plugin):
             player.send_message(f"{self.PREFIX}§cДоступ может менять только владелец.")
             return
         trusted = self._trust_data().setdefault(owner_id, [])
+        self.regions.data.setdefault("names", {})[target[0]] = target[1]
         if remove:
             trusted[:] = [value for value in trusted if value != target[0]]
         elif target[0] not in trusted:
