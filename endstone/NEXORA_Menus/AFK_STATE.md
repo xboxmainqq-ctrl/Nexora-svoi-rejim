@@ -1,0 +1,1 @@
+Manual AFK status is cleared on PlayerQuitEvent so reconnecting players do not inherit stale AFK state.
