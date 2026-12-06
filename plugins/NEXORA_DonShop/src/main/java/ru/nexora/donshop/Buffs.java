@@ -296,6 +296,13 @@ final class Buffs implements Listener {
                     player.sendPopup("§6☀ Рассвет!");
                 }
             }
+            case "s_nova" -> {
+                if (random.nextDouble() < 0.18) {
+                    event.setDamage(event.getDamage() + 3f);
+                    target.addEffect(Effect.getEffect(Effect.WEAKNESS).setAmplifier(0).setDuration(40));
+                    player.sendPopup("§d✦ Импульс Новы!");
+                }
+            }
             default -> {
             }
         }
