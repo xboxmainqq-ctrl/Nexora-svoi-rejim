@@ -30,7 +30,7 @@ jobs:
         run: python -m build --wheel
       - name: Verify packaged config and entry point
         working-directory: endstone/NEXORA_Seller
-        run: python -c "import glob, zipfile; from importlib.metadata import entry_points; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_seller/config.toml') for name in archive.namelist()); print('wheel ready')"
+        run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_seller/config.toml') for name in archive.namelist())" && python -m pip install --no-deps dist/*.whl && python -c "from importlib.metadata import entry_points; assert 'nexora_seller' in {ep.name for ep in entry_points(group='endstone')}; print('wheel ready')"
       - name: Upload wheel
         uses: actions/upload-artifact@v4
         with:
