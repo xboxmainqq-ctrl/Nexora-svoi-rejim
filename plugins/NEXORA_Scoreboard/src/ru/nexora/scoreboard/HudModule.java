@@ -33,20 +33,12 @@ final class HudModule implements Listener {
             "online", "&a☻"
     );
 
-    private static final List<String> DEFAULT_GRADIENT = List.of("&b", "&3", "&9", "&d", "&5");
-
-    /** Colours of the moving title, in the order they flow through the letters (a rainbow loop). */
-    private static final List<String> DEFAULT_WAVE = List.of("&c", "&6", "&e", "&a", "&b", "&9", "&d");
-
     private final NEXORAScoreboard plugin;
     private final Map<UUID, IScoreboard> boards = new HashMap<>();
     /** Title each player's board was created with; the board is rebuilt when the title changes. */
     private final Map<UUID, String> titles = new HashMap<>();
     /** Last rows sent to each player, so the moving title can rebuild the board without asking other plugins again. */
     private final Map<UUID, List<String>> lastLines = new HashMap<>();
-    /** Animation frame of the moving title. */
-    private long frame;
-
     HudModule(NEXORAScoreboard plugin) {
         this.plugin = plugin;
     }
@@ -120,20 +112,6 @@ final class HudModule implements Listener {
         return board;
     }
 
-    /** One step of the moving title: shifts the colours and rebuilds the boards whose title changed. */
-    void animateTitles() {
-        frame++;
-        String title = buildTitle();
-        for (Player player : plugin.getServer().getOnlinePlayers().values()) {
-            UUID id = player.getUniqueId();
-            List<String> lines = lastLines.get(id);
-            if (lines == null || !boards.containsKey(id) || title.equals(titles.get(id))) {
-                continue;
-            }
-            ensureBoard(player, title).setLines(lines);
-        }
-    }
-
     private Config cfg() {
         return plugin.getConfig();
     }
@@ -147,35 +125,15 @@ final class HudModule implements Listener {
         return color(cfg().getString("icons." + key, DEFAULT_ICONS.getOrDefault(key, "&7•")));
     }
 
-    /**
-     * Scoreboard title, chosen by "title-style" in config.yml:
-     * "wave" (default) - bold NEXORA whose letters change colour all the time, so a rainbow seems to
-     * flow through the name; the colours rotate every "title-wave-ticks" ticks (see animateTitles);
-     * "text" - the same name with a fixed colour per letter ("title-gradient").
-     * Bedrock text has no hex colours, so both use the 16 standard colour codes.
-     */
+    /** Fixed-colour NEXORA title. No wave, gradient, or animation. */
     private String buildTitle() {
-        boolean animated = !"text".equalsIgnoreCase(cfg().getString("title-style", "wave"));
-        List<String> palette = cfg().getStringList(animated ? "title-wave" : "title-gradient");
-        if (palette == null || palette.isEmpty()) {
-            palette = animated ? DEFAULT_WAVE : DEFAULT_GRADIENT;
-        }
         String bold = cfg().getBoolean("title-bold", true) ? "§l" : "";
-        String name = cfg().getString("server-name", "NEXORA");
-        StringBuilder title = new StringBuilder("§r");
-        title.append(color(cfg().getString("title-decor-left", "&b◆ ")));
-        int length = name.length();
-        for (int i = 0; i < length; i++) {
-            int index;
-            if (animated) {
-                // The colour of a letter moves one step along the palette with every frame.
-                index = (int) Math.floorMod((long) i - frame, (long) palette.size());
-            } else {
-                index = length <= 1 ? 0 : Math.round(i * (palette.size() - 1) / (float) (length - 1));
-            }
-            title.append(color(palette.get(index))).append(bold).append(name.charAt(i));
-        }
-        title.append("§r").append(color(cfg().getString("title-decor-right", " &d◆")));
+        String name = cfg().getString("server-name", "ɴᴇxᴏʀᴀ");
+        String titleColor = color(cfg().getString("title-color", "&b"));
+        StringBuilder title = new StringBuilder("§r").append(titleColor);
+        title.append(color(cfg().getString("title-decor-left", "&b✦ ")));
+        title.append(titleColor).append(bold).append(name);
+        title.append(color(cfg().getString("title-decor-right", " &b✦")));
         return title.toString();
     }
 
