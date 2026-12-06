@@ -294,6 +294,7 @@ class NEXORAQuests(Plugin):
         form.add_button("§l§6♛ НЕДЕЛЬНЫЕ\n§8Большие испытания")
         form.add_button("§l§b✦ МОИ ЖЕТОНЫ\n§8Баланс и награды")
         form.add_button("§7✕ ЗАКРЫТЬ")
+        player.send_form(form)
 
     def _trader_state(self, player: Player, trader_id: str) -> dict[str, Any]:
         record = self._player_data(player)
