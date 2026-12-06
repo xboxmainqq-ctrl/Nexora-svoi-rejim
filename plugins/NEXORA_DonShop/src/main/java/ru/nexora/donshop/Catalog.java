@@ -44,7 +44,7 @@ final class Catalog {
 
         Item icon() {
             Item custom = this == TALISMAN ? CustomItems.create("t_immortal")
-                    : this == ORB ? CustomItems.create("o_life")
+                    : this == ORB ? CustomItems.create("o_power_1")
                     : this == POTION ? CustomItems.create("p_phoenix") : null;
             return custom != null ? custom : plainIcon(iconName, iconId);
         }
@@ -71,20 +71,30 @@ final class Catalog {
     static final int POTION_PACK = 3;
     static final Map<String, List<Fx>> TALISMAN_FX = new LinkedHashMap<>();
     static final Map<String, List<Fx>> ORB_FX = new LinkedHashMap<>();
+    static final Map<String, Double> ORB_DEFENSE_CUT = new LinkedHashMap<>();
+    static final Map<String, Integer> ORB_HEALTH_PENALTY = new LinkedHashMap<>();
     static final Map<String, List<Fx>> SET_FX = new LinkedHashMap<>();
     /** Part of the damage that remains after the armor which a full set takes away. */
     static final Map<String, Double> SET_CUT = new LinkedHashMap<>();
 
     static {
-        ORB_FX.put("o_power_1", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.REGENERATION, 0), new Fx(Effect.RESISTANCE, 0)));
-        ORB_FX.put("o_power_2", List.of(new Fx(Effect.STRENGTH, 1), new Fx(Effect.REGENERATION, 1), new Fx(Effect.RESISTANCE, 1)));
-        ORB_FX.put("o_power_3", List.of(new Fx(Effect.STRENGTH, 2), new Fx(Effect.REGENERATION, 2), new Fx(Effect.RESISTANCE, 2)));
-        ORB_FX.put("o_guard_1", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.REGENERATION, 0), new Fx(Effect.RESISTANCE, 0)));
-        ORB_FX.put("o_guard_2", List.of(new Fx(Effect.STRENGTH, 1), new Fx(Effect.REGENERATION, 1), new Fx(Effect.RESISTANCE, 1)));
-        ORB_FX.put("o_guard_3", List.of(new Fx(Effect.STRENGTH, 2), new Fx(Effect.REGENERATION, 2), new Fx(Effect.RESISTANCE, 2)));
-        ORB_FX.put("o_vital_1", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.REGENERATION, 0), new Fx(Effect.RESISTANCE, 0)));
-        ORB_FX.put("o_vital_2", List.of(new Fx(Effect.STRENGTH, 1), new Fx(Effect.REGENERATION, 1), new Fx(Effect.RESISTANCE, 1)));
-        ORB_FX.put("o_vital_3", List.of(new Fx(Effect.STRENGTH, 2), new Fx(Effect.REGENERATION, 2), new Fx(Effect.RESISTANCE, 2)));
+        ORB_FX.put("o_power_1", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.SLOWNESS, 0)));
+        ORB_FX.put("o_power_2", List.of(new Fx(Effect.STRENGTH, 1), new Fx(Effect.SLOWNESS, 1)));
+        ORB_FX.put("o_power_3", List.of(new Fx(Effect.STRENGTH, 2), new Fx(Effect.SLOWNESS, 2)));
+
+        ORB_FX.put("o_guard_1", List.of(new Fx(Effect.RESISTANCE, 0)));
+        ORB_FX.put("o_guard_2", List.of(new Fx(Effect.RESISTANCE, 1)));
+        ORB_FX.put("o_guard_3", List.of(new Fx(Effect.RESISTANCE, 2)));
+        ORB_DEFENSE_CUT.put("o_guard_1", 0.06);
+        ORB_DEFENSE_CUT.put("o_guard_2", 0.10);
+        ORB_DEFENSE_CUT.put("o_guard_3", 0.14);
+        ORB_HEALTH_PENALTY.put("o_guard_1", 2);
+        ORB_HEALTH_PENALTY.put("o_guard_2", 4);
+        ORB_HEALTH_PENALTY.put("o_guard_3", 6);
+
+        ORB_FX.put("o_vital_1", List.of(new Fx(Effect.REGENERATION, 0), new Fx(Effect.WEAKNESS, 0)));
+        ORB_FX.put("o_vital_2", List.of(new Fx(Effect.REGENERATION, 1), new Fx(Effect.WEAKNESS, 1)));
+        ORB_FX.put("o_vital_3", List.of(new Fx(Effect.REGENERATION, 2), new Fx(Effect.WEAKNESS, 2)));
 
         SET_FX.put("a_dragon", List.of(new Fx(Effect.FIRE_RESISTANCE, 0), new Fx(Effect.HEALTH_BOOST, 0)));
         SET_FX.put("a_shadow", List.of(new Fx(Effect.SPEED, 1), new Fx(Effect.JUMP, 0)));
@@ -196,36 +206,27 @@ final class Catalog {
                         new String[]{"§6Бонус полного комплекта:", "§e▸ Урон по тебе −12%", "§e▸ Огнестойкость",
                                 "§e▸ Прилив здоровья I §7(+2 сердца)"},
                         new int[][]{{Enchantment.ID_PROTECTION_ALL, 4}, {Enchantment.ID_MENDING, 1}, {Enchantment.ID_DURABILITY, 3}})));
-        // ---- spheres: three rows x three columns, each row is one level
-        GOODS.add(new Good("o_power_1", Category.ORB, "§a§lСфера Силы I", "Начальный бафф",
-                List.of("§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"), 600,
-                () -> List.of(orb("minecraft:blaze_powder", 377, "§a§lСфера Силы I", "o_power_1", "§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"))));
-        GOODS.add(new Good("o_guard_1", Category.ORB, "§a§lСфера Защиты I", "Начальный бафф",
-                List.of("§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"), 650,
-                () -> List.of(orb("minecraft:shield", 513, "§a§lСфера Защиты I", "o_guard_1", "§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"))));
-        GOODS.add(new Good("o_vital_1", Category.ORB, "§a§lСфера Жизни I", "Начальный бафф",
-                List.of("§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"), 700,
-                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§a§lСфера Жизни I", "o_vital_1", "§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"))));
+        // ---- spheres: rows = levels, columns = archetypes
+        GOODS.add(new Good("o_power_1", Category.ORB, "§a§lСфера Берсерка I", "Урон выше, скорость ниже", List.of("§e▸ Сила I", "§c▸ Замедление I"), 600,
+                () -> List.of(orb("minecraft:blaze_powder", 377, "§a§lСфера Берсерка I", "o_power_1", "§e▸ Сила I", "§c▸ Замедление I"))));
+        GOODS.add(new Good("o_guard_1", Category.ORB, "§a§lСфера Стража I", "Защита выше, здоровья меньше", List.of("§e▸ Сопротивление I", "§a▸ Получаемый урон −6%", "§c▸ Максимум здоровья −1 сердце"), 650,
+                () -> List.of(orb("minecraft:shield", 513, "§a§lСфера Стража I", "o_guard_1", "§e▸ Сопротивление I", "§a▸ Получаемый урон −6%", "§c▸ Максимум здоровья −1 сердце"))));
+        GOODS.add(new Good("o_vital_1", Category.ORB, "§a§lСфера Живучести I", "Регенерация выше, атака слабее", List.of("§e▸ Регенерация I", "§c▸ Слабость I"), 700,
+                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§a§lСфера Живучести I", "o_vital_1", "§e▸ Регенерация I", "§c▸ Слабость I"))));
 
-        GOODS.add(new Good("o_power_2", Category.ORB, "§e§lСфера Силы II", "Усиленный бафф",
-                List.of("§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"), 1200,
-                () -> List.of(orb("minecraft:blaze_powder", 377, "§e§lСфера Силы II", "o_power_2", "§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"))));
-        GOODS.add(new Good("o_guard_2", Category.ORB, "§e§lСфера Защиты II", "Усиленный бафф",
-                List.of("§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"), 1300,
-                () -> List.of(orb("minecraft:shield", 513, "§e§lСфера Защиты II", "o_guard_2", "§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"))));
-        GOODS.add(new Good("o_vital_2", Category.ORB, "§e§lСфера Жизни II", "Усиленный бафф",
-                List.of("§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"), 1400,
-                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§e§lСфера Жизни II", "o_vital_2", "§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"))));
+        GOODS.add(new Good("o_power_2", Category.ORB, "§e§lСфера Берсерка II", "Сильный урон, сильное замедление", List.of("§e▸ Сила II", "§c▸ Замедление II"), 1200,
+                () -> List.of(orb("minecraft:blaze_powder", 377, "§e§lСфера Берсерка II", "o_power_2", "§e▸ Сила II", "§c▸ Замедление II"))));
+        GOODS.add(new Good("o_guard_2", Category.ORB, "§e§lСфера Стража II", "Сильная защита, меньше здоровья", List.of("§e▸ Сопротивление II", "§a▸ Получаемый урон −10%", "§c▸ Максимум здоровья −2 сердца"), 1300,
+                () -> List.of(orb("minecraft:shield", 513, "§e§lСфера Стража II", "o_guard_2", "§e▸ Сопротивление II", "§a▸ Получаемый урон −10%", "§c▸ Максимум здоровья −2 сердца"))));
+        GOODS.add(new Good("o_vital_2", Category.ORB, "§e§lСфера Живучести II", "Сильная регенерация, слабее атака", List.of("§e▸ Регенерация II", "§c▸ Слабость II"), 1400,
+                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§e§lСфера Живучести II", "o_vital_2", "§e▸ Регенерация II", "§c▸ Слабость II"))));
 
-        GOODS.add(new Good("o_power_3", Category.ORB, "§c§lСфера Силы III", "Максимальный бафф",
-                List.of("§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"), 2200,
-                () -> List.of(orb("minecraft:blaze_powder", 377, "§c§lСфера Силы III", "o_power_3", "§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"))));
-        GOODS.add(new Good("o_guard_3", Category.ORB, "§c§lСфера Защиты III", "Максимальный бафф",
-                List.of("§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"), 2400,
-                () -> List.of(orb("minecraft:shield", 513, "§c§lСфера Защиты III", "o_guard_3", "§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"))));
-        GOODS.add(new Good("o_vital_3", Category.ORB, "§c§lСфера Жизни III", "Максимальный бафф",
-                List.of("§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"), 2600,
-                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§c§lСфера Жизни III", "o_vital_3", "§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"))));
+        GOODS.add(new Good("o_power_3", Category.ORB, "§c§lСфера Берсерка III", "Максимальный урон, максимальное замедление", List.of("§e▸ Сила III", "§c▸ Замедление III"), 2200,
+                () -> List.of(orb("minecraft:blaze_powder", 377, "§c§lСфера Берсерка III", "o_power_3", "§e▸ Сила III", "§c▸ Замедление III"))));
+        GOODS.add(new Good("o_guard_3", Category.ORB, "§c§lСфера Стража III", "Максимальная защита, меньше здоровья", List.of("§e▸ Сопротивление III", "§a▸ Получаемый урон −14%", "§c▸ Максимум здоровья −3 сердца"), 2400,
+                () -> List.of(orb("minecraft:shield", 513, "§c§lСфера Стража III", "o_guard_3", "§e▸ Сопротивление III", "§a▸ Получаемый урон −14%", "§c▸ Максимум здоровья −3 сердца"))));
+        GOODS.add(new Good("o_vital_3", Category.ORB, "§c§lСфера Живучести III", "Максимальная регенерация, слабая атака", List.of("§e▸ Регенерация III", "§c▸ Слабость III"), 2600,
+                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§c§lСфера Живучести III", "o_vital_3", "§e▸ Регенерация III", "§c▸ Слабость III"))));
 
         // ---- elixirs (one purchase = a pack of bottles)
         GOODS.add(potionGood("p_berserk", "§c§lНектар Берсерка", "Кровь кипит, руки сами тянутся к топору", 500,
