@@ -129,3 +129,18 @@ Ported:
 - Legacy `players.yml` progress, claimed quest lists and token balances import into JSON without changing the source file.
 
 The token wallet remains separate from the Survival economy, matching the old plugin's design. Its future token shop is not part of the old implementation.
+
+
+## Endstone NEXORA_Raids 1.0.0 — first migration slice
+
+Added as a separate Python wheel in `endstone/NEXORA_Raids`.
+
+Ported:
+- Three difficulties: Story, Hero and Nightmare, with original boss HP, XP, diamond, gold and add counts.
+- Three-stage solo raid: zombie/skeleton wave, Ruins Keeper with spiders, Ancient Guardian.
+- Repeating boss summon mechanics and delayed stage transitions.
+- Per-player run tracking, mob ownership, cleanup on leave/disconnect/plugin disable, and reward delivery on completion.
+- Arena construction at the administrator's position, plus separate saved start and exit coordinates.
+- Legacy `config.yml` start/exit coordinates import into JSON without modifying the source.
+
+The arena block layout is a first Endstone translation; block-state variants such as torch facing and leaf species still need visual comparison in-game.
