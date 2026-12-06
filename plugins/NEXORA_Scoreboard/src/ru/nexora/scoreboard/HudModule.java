@@ -11,8 +11,12 @@ import cn.nukkit.plugin.Plugin;
 import cn.nukkit.scoreboard.scoreboard.IScoreboard;
 import cn.nukkit.scoreboard.scoreboard.Scoreboard;
 import cn.nukkit.utils.Config;
+import cn.nukkit.utils.ConfigSection;
 
+import java.io.File;
 import java.lang.reflect.Method;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,16 +26,27 @@ import java.util.UUID;
 final class HudModule implements Listener {
     // Plain Unicode symbols: Bedrock draws them itself, no client resource pack is needed.
     // Every icon can be replaced in config.yml (section "icons").
-    private static final Map<String, String> DEFAULT_ICONS = Map.of(
-            "player", "&f☺",
-            "rank", "&e♛",
-            "coins", "&6$",
-            "nexcoins", "&b◆",
-            "kills", "&c⚔",
-            "deaths", "&7☠",
-            "combat", "&4⚡",
-            "online", "&a☻"
+    private static final Map<String, String> DEFAULT_ICONS = Map.ofEntries(
+            Map.entry("player", "&f☺"),
+            Map.entry("mode", "&6★"),
+            Map.entry("date", "&7■"),
+            Map.entry("ping", "&a▲"),
+            Map.entry("online", "&a☻"),
+            Map.entry("world", "&9♦"),
+            Map.entry("rank", "&e♛"),
+            Map.entry("clan", "&c♠"),
+            Map.entry("level", "&a♣"),
+            Map.entry("kills", "&c⚔"),
+            Map.entry("deaths", "&7☠"),
+            Map.entry("combat", "&4⚡"),
+            Map.entry("opponent", "&c♥"),
+            Map.entry("coins", "&6$"),
+            Map.entry("nexcoins", "&b◆")
     );
+
+    private static final String[] MONTHS = {
+            "Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"
+    };
 
     private static final List<String> DEFAULT_GRADIENT = List.of("&b", "&3", "&9", "&d", "&5");
 
@@ -46,6 +61,9 @@ final class HudModule implements Listener {
     private final Map<UUID, List<String>> lastLines = new HashMap<>();
     /** Animation frame of the moving title. */
     private long frame;
+    /** NEXORA_Survival's clans.yml, reloaded when the file changes. */
+    private Config clans;
+    private long clansStamp = -1L;
 
     HudModule(NEXORAScoreboard plugin) {
         this.plugin = plugin;
@@ -72,29 +90,143 @@ final class HudModule implements Listener {
         IScoreboard board = ensureBoard(player, buildTitle());
 
         int combatSeconds = number(callPlugin("NEXORA_PvP", "getCombatSeconds", id), 0);
+        boolean inCombat = combatSeconds > 0;
         int kills = number(callPlugin("NEXORA_PvP", "getKills", id), 0);
         int deaths = number(callPlugin("NEXORA_PvP", "getDeaths", id), 0);
         long coins = longNumber(callPlugin("NEXORA_Survival", "getBalance", id), -1L);
-        String nexCoins = readNexCoins(id);
         String rank = readRank(id);
+        String clan = readClan(id);
+        int ping = Math.max(0, player.getPing());
         int online = plugin.getServer().getOnlinePlayers().size();
+        int maxPlayers = plugin.getServer().getMaxPlayers();
 
-        // Every row starts with a small icon that matches its meaning.
+        // Blocks separated by empty rows, every row starts with a small icon that matches its meaning.
+        // Bedrock shows at most 15 rows, so during a fight the world and online rows give way
+        // to the fight rows.
         List<String> lines = new ArrayList<>();
-        lines.add(color(cfg().getString("divider", "&8━━━━━━━━━━━━━━")));
-        lines.add("§r" + icon("player") + " §7Ник §f" + player.getName());
-        lines.add("§r" + icon("rank") + " §7Ранг " + rank);
-        lines.add("§r" + icon("coins") + " §7Монеты §6" + formatCompact(coins));
-        lines.add("§r" + icon("nexcoins") + " §7NexCoins §b" + nexCoins);
-        lines.add("§r" + icon("kills") + " §7Убийства §c" + kills);
-        lines.add("§r" + icon("deaths") + " §7Смерти §7" + deaths);
-        if (combatSeconds > 0) {
-            lines.add("§r" + icon("combat") + " §7Бой §c" + combatSeconds + "с");
+        lines.add(row("mode", "Режим", inCombat
+                ? color(cfg().getString("mode-pvp", "&4&lPvP"))
+                : color(cfg().getString("mode-name", "&c&lГриф"))));
+        lines.add(row("date", null, "§7" + today()));
+        lines.add(spacer(0));
+        lines.add(row("ping", "Пинг", color(pingColor(ping)) + ping + " мс"));
+        if (!inCombat) {
+            lines.add(row("online", "Онлайн", "§a" + online + "§7/§a" + maxPlayers));
+            lines.add(row("world", "Мир", worldName(player)));
         }
-        lines.add("§r" + icon("online") + " §7Онлайн §a" + online);
+        lines.add(spacer(1));
+        lines.add(row("rank", "Привилегия", rank));
+        lines.add(row("clan", "Клан", clan == null
+                ? "§7нет"
+                : color(cfg().getString("clan-color", "&c")) + clan));
+        lines.add(row("level", "Уровень", "§7(§a" + player.getExperienceLevel() + "§7)"));
+        lines.add(row("kills", "Убийств", "§c" + kills + " §8| §7" + icon("deaths") + " §7" + deaths));
+        if (inCombat) {
+            lines.add(spacer(2));
+            lines.add(row("combat", "Бой", "§c" + combatSeconds + " сек"));
+            String opponent = callPlugin("NEXORA_PvP", "getOpponentName", id) instanceof String name ? name : "";
+            if (!opponent.isEmpty()) {
+                int opponentHealth = number(callPlugin("NEXORA_PvP", "getOpponentHealth", id), 0);
+                lines.add(row("opponent", "Противник", "§e" + opponent + " §c" + opponentHealth + "♥"));
+            }
+        }
+        lines.add(spacer(3));
+        lines.add(row("coins", "Баланс", "§6" + money(coins) + " монет"));
+        lines.add(row("nexcoins", "Дон. баланс",
+                "§b" + readNexCoins(id) + " " + cfg().getString("donate-unit", "NexCoins")));
         java.util.Collections.reverse(lines);
         lastLines.put(id, lines);
         board.setLines(lines);
+    }
+
+    /** One row: [icon] Label: value. A null label gives a row with just the value. */
+    private String row(String iconKey, String label, String value) {
+        StringBuilder text = new StringBuilder("§r");
+        if (cfg().getBoolean("show-icons", true)) {
+            text.append(icon(iconKey)).append(' ');
+        }
+        if (label != null) {
+            text.append("§f").append(label).append(": ");
+        }
+        return text.append(value).toString();
+    }
+
+    /** An empty row. Every empty row needs different text, because Bedrock merges identical rows. */
+    private static String spacer(int index) {
+        return "§r§" + "0123456789abcdef".charAt(Math.floorMod(index, 16));
+    }
+
+    private String pingColor(int ping) {
+        if (ping <= 80) {
+            return "&a";
+        }
+        return ping <= 150 ? "&e" : "&c";
+    }
+
+    /** Today's date like "05 Янв 2026", in the time zone from config.yml. */
+    private String today() {
+        ZoneId zone;
+        try {
+            zone = ZoneId.of(cfg().getString("timezone", "Europe/Moscow"));
+        } catch (RuntimeException e) {
+            zone = ZoneId.of("Europe/Moscow");
+        }
+        LocalDate date = LocalDate.now(zone);
+        return String.format("%02d %s %d", date.getDayOfMonth(), MONTHS[date.getMonthValue() - 1], date.getYear());
+    }
+
+    /** World name shown to the player; section "world-names" in config.yml renames worlds ("world" -> Спавн). */
+    private String worldName(Player player) {
+        String raw = player.getLevel() == null ? "—" : player.getLevel().getName();
+        return color(cfg().getString("world-names." + raw, "&b" + raw));
+    }
+
+    private String money(long value) {
+        if (value < 0) {
+            return "—";
+        }
+        if (cfg().getBoolean("compact-money", false)) {
+            return formatCompact(value);
+        }
+        // 45644 -> "45 644"
+        String digits = Long.toString(value);
+        StringBuilder grouped = new StringBuilder();
+        for (int i = 0; i < digits.length(); i++) {
+            if (i > 0 && (digits.length() - i) % 3 == 0) {
+                grouped.append(' ');
+            }
+            grouped.append(digits.charAt(i));
+        }
+        return grouped.toString();
+    }
+
+    /**
+     * Clan name of the player. NEXORA_Survival keeps its clans in clans.yml and has no public method
+     * for it, so the file is read directly (and reloaded only when it changes).
+     */
+    private String readClan(UUID id) {
+        try {
+            File file = new File(plugin.getDataFolder().getParentFile(), "NEXORA_Survival/clans.yml");
+            if (!file.isFile()) {
+                return null;
+            }
+            long stamp = file.lastModified();
+            if (clans == null || stamp != clansStamp) {
+                clans = new Config(file, Config.YAML);
+                clansStamp = stamp;
+            }
+            ConfigSection all = clans.getSection("clans");
+            String uuid = id.toString();
+            for (String clanId : all.getKeys(false)) {
+                if (clans.getString("clans." + clanId + ".leader", "").equals(uuid)
+                        || clans.getStringList("clans." + clanId + ".members").contains(uuid)) {
+                    return clans.getString("clans." + clanId + ".name", clanId);
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // A half-written file is simply tried again on the next refresh.
+        }
+        return null;
     }
 
     /**

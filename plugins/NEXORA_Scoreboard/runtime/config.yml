@@ -1,6 +1,34 @@
 # NEXORA_Scoreboard settings
 # Colour codes can be written with '&' (for example &b = aqua, &6 = gold).
 
+# ---- Rows of the sidebar -------------------------------------------------------------
+
+# What is written after "Режим:". The PvP text replaces it while the player is in a fight.
+mode-name: "&c&lГриф"
+mode-pvp: "&4&lPvP"
+
+# Time zone of the date row ("05 Янв 2026"). Examples: Europe/Moscow, Asia/Yekaterinburg.
+timezone: "Europe/Moscow"
+
+# Names of worlds in the "Мир:" row. Key = folder name of the world, value = shown text.
+# A world that is not listed is shown under its own name in aqua.
+world-names:
+  world: "&bСпавн"
+
+# Colour of the clan name (the clan itself is read from NEXORA_Survival).
+clan-color: "&c"
+
+# Word after the second balance ("Дон. баланс"). Its value comes from the NexCoins plugin.
+donate-unit: "NexCoins"
+
+# false = money as "45 644", true = money as "45,6к".
+compact-money: false
+
+# Small icon at the start of each row. Set to false for clean rows without icons.
+show-icons: true
+
+# ---- Title ---------------------------------------------------------------------------
+
 # Title style:
 #   wave - bold server name whose letters keep changing colour, so a rainbow seems to flow through
 #          the name. Works without any resource pack.
@@ -28,19 +56,24 @@ title-gradient: ["&b", "&3", "&9", "&d", "&5"]
 title-decor-left: "&b◆ "
 title-decor-right: " &d◆"
 
-# Thin line under the title.
-divider: "&8━━━━━━━━━━━━━━"
+# ---- Icons ---------------------------------------------------------------------------
 
 # Icons at the start of each row. Plain symbols that Bedrock draws itself, no resource pack needed.
 # Colour codes work here too (for example "&6$").
 icons:
-  player: "&f☺"
+  mode: "&6★"
+  date: "&7■"
+  ping: "&a▲"
+  online: "&a☻"
+  world: "&9♦"
   rank: "&e♛"
-  coins: "&6$"
-  nexcoins: "&b◆"
+  clan: "&c♠"
+  level: "&a♣"
   kills: "&c⚔"
   deaths: "&7☠"
   combat: "&4⚡"
-  online: "&a☻"
+  opponent: "&c♥"
+  coins: "&6$"
+  nexcoins: "&b◆"
 
 refresh-ticks: 20

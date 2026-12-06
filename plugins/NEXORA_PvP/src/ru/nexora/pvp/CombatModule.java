@@ -15,7 +15,8 @@ import java.util.UUID;
 
 final class CombatModule implements Listener {
     private final long combatMillis;
-    private static final String BAR_TITLE = "§l§d⚔ NEXORA §8» §cБОЕВОЙ РЕЖИМ";
+    // Reads like "Режим боя закончится через 17 секунд"; the number is added in updateCombatBar.
+    private static final String BAR_TITLE = "§fРежим §6боя §fзакончится через §e";
     private final NEXORAPvP plugin;
     private final Store store;
     private final Map<UUID, Long> taggedUntil = new HashMap<>();
@@ -138,7 +139,7 @@ final class CombatModule implements Listener {
         long remaining = Math.max(0L, until - System.currentTimeMillis());
         int seconds = (int) ((remaining + 999L) / 1000L);
         float progress = Math.max(0.0f, Math.min(100.0f, remaining * 100.0f / this.combatMillis));
-        String title = BAR_TITLE + " §8┃ §f" + seconds + " сек.";
+        String title = BAR_TITLE + seconds + " §f" + secondsWord(seconds);
         DummyBossBar bar = this.bossBars.get(id);
         if (bar == null) {
             bar = new DummyBossBar.Builder(player)
@@ -184,6 +185,37 @@ final class CombatModule implements Listener {
     int combatSeconds(UUID id) {
         long remaining = this.taggedUntil.getOrDefault(id, 0L) - System.currentTimeMillis();
         return remaining <= 0L ? 0 : (int) ((remaining + 999L) / 1000L);
+    }
+
+    private Player opponentOf(UUID id) {
+        UUID opponentId = this.combatOpponent.get(id);
+        if (opponentId == null || !this.isTagged(id)) {
+            return null;
+        }
+        return this.plugin.getServer().getPlayer(opponentId).orElse(null);
+    }
+
+    String opponentName(UUID id) {
+        Player opponent = this.opponentOf(id);
+        return opponent == null ? "" : opponent.getName();
+    }
+
+    int opponentHealth(UUID id) {
+        Player opponent = this.opponentOf(id);
+        return opponent == null ? 0 : (int) Math.ceil(opponent.getHealth());
+    }
+
+    /** "секунду", "секунды" or "секунд" for the number, so the bar reads like normal Russian. */
+    private static String secondsWord(int n) {
+        int lastTwo = n % 100;
+        int last = n % 10;
+        if (lastTwo >= 11 && lastTwo <= 14) {
+            return "секунд";
+        }
+        if (last == 1) {
+            return "секунду";
+        }
+        return last >= 2 && last <= 4 ? "секунды" : "секунд";
     }
 
     void close() {

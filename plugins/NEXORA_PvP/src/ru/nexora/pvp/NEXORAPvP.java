@@ -42,6 +42,16 @@ public final class NEXORAPvP extends PluginBase {
         return combat == null ? 0 : combat.combatSeconds(playerId);
     }
 
+    /** Name of the player this one is fighting right now, or "" when not in a fight. */
+    public String getOpponentName(java.util.UUID playerId) {
+        return combat == null ? "" : combat.opponentName(playerId);
+    }
+
+    /** Health of the opponent, rounded up (20 = full), or 0 when not in a fight. */
+    public int getOpponentHealth(java.util.UUID playerId) {
+        return combat == null ? 0 : combat.opponentHealth(playerId);
+    }
+
     @Override
     public void onDisable() {
         if (combat != null) {
