@@ -1,0 +1,58 @@
+package ru.nexora.customenchantments;
+
+import cn.nukkit.Player;
+import cn.nukkit.command.Command;
+import cn.nukkit.command.CommandSender;
+import cn.nukkit.event.Listener;
+import cn.nukkit.plugin.Plugin;
+import cn.nukkit.plugin.PluginBase;
+
+import java.util.Locale;
+
+public final class NEXORACustomEnchantments extends PluginBase {
+    private EnchantmentModule module;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        module = new EnchantmentModule(this);
+        getServer().getPluginManager().registerEvents((Listener) module, (Plugin) this);
+        getLogger().info("NEXORA_CustomEnchantments включён: Сила, Вампиризм, Казнь, Огненный клинок.");
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!command.getName().equalsIgnoreCase("ce")) return false;
+        if (args.length == 0 || args[0].equalsIgnoreCase("list") || args[0].equalsIgnoreCase("список")) {
+            module.sendList(sender);
+            return true;
+        }
+        if (!sender.hasPermission("nexora.customenchantments.admin")) {
+            sender.sendMessage(module.prefix() + "§cНедостаточно прав.");
+            return true;
+        }
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("Команда доступна только игроку.");
+            return true;
+        }
+        String action = args[0].toLowerCase(Locale.ROOT);
+        if ((action.equals("enchant") || action.equals("add") || action.equals("дать")) && args.length >= 3) {
+            module.apply(player, args[1], parseLevel(args[2]));
+            return true;
+        }
+        if ((action.equals("remove") || action.equals("clear") || action.equals("снять")) && args.length >= 2) {
+            module.remove(player, args[1]);
+            return true;
+        }
+        player.sendMessage(module.prefix() + "§f/ce list §7— список чар");
+        player.sendMessage(module.prefix() + "§f/ce enchant <id> <уровень> §7— зачаровать предмет в руке");
+        player.sendMessage(module.prefix() + "§f/ce remove <id|all> §7— снять зачарование");
+        return true;
+    }
+
+    private int parseLevel(String value) {
+        try { return Integer.parseInt(value); } catch (NumberFormatException ignored) { return 1; }
+    }
+
+    public EnchantmentModule getModule() { return module; }
+}
