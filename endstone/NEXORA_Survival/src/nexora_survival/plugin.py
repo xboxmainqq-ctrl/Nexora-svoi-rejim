@@ -536,7 +536,8 @@ class NEXORASurvival(Plugin):
             return True
         player_id = self._uuid(sender)
         now = time.time()
-        last = self.report_cooldowns.get(player_id, 0)
+        cooldowns = self.stores["reports"].data.setdefault("cooldowns", {})
+        last = float(cooldowns.get(player_id, self.report_cooldowns.get(player_id, 0)))
         if now - last < 60:
             sender.send_message(f"{self.PREFIX}§cСледующую жалобу можно отправить через {int(60 - (now - last))} сек.")
             return True
@@ -548,6 +549,7 @@ class NEXORASurvival(Plugin):
         reports[report_id] = {"target": self._clean(args[0]), "reporter": sender.name, "reporter_uuid": player_id,
                               "reason": reason, "created": now, "status": "open"}
         self.report_cooldowns[player_id] = now
+        cooldowns[player_id] = now
         self._save("reports")
         self.server.broadcast_message(f"{self.PREFIX}§cНовая жалоба #{report_id} §8| §f{args[0]} §8| §7от §f{sender.name} §8— §7/reports",
                                       "nexora.survival.staff")
@@ -964,14 +966,30 @@ class NEXORASurvival(Plugin):
             for bucket in ("bans", "mutes"):
                 records = raw.get(bucket, {})
                 if isinstance(records, dict):
-                    result[bucket] = {str(player).casefold(): record for player, record in records.items()
-                                      if isinstance(record, dict)}
+                    converted_records = {}
+                    for player, record in records.items():
+                        if not isinstance(record, dict):
+                            continue
+                        entry = dict(record)
+                        expires = entry.get("expires", 0)
+                        if self._is_number(expires) and float(expires) > 10_000_000_000:
+                            entry["expires"] = float(expires) / 1000.0
+                        converted_records[str(player).casefold()] = entry
+                    result[bucket] = converted_records
             return result
         if name == "reports":
             result = {}
             reports = raw.get("reports", {})
             if isinstance(reports, dict):
-                result["items"] = {str(key): value for key, value in reports.items() if isinstance(value, dict)}
+                result["items"] = {}
+                for key, value in reports.items():
+                    if not isinstance(value, dict):
+                        continue
+                    entry = dict(value)
+                    created = entry.get("created", 0)
+                    if self._is_number(created) and float(created) > 10_000_000_000:
+                        entry["created"] = float(created) / 1000.0
+                    result["items"][str(key)] = entry
             cooldowns = raw.get("cooldowns", {})
             if isinstance(cooldowns, dict):
                 result["cooldowns"] = {str(key): float(value) / 1000.0 for key, value in cooldowns.items()
