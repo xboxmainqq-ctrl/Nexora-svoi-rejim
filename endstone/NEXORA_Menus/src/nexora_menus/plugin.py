@@ -3,6 +3,7 @@ import time
 from endstone import Player
 from endstone.command import Command, CommandSender
 from endstone.form import ActionForm
+from endstone.event import PlayerQuitEvent, event_handler
 from endstone.plugin import Plugin
 
 
@@ -66,7 +67,12 @@ class NEXORAMenus(Plugin):
             "Не спамь и не рекламируй посторонние проекты.",
             "Не гриферить и не обходи защиту регионов.",
         ])
+        self.register_events(self)
         self.logger.info("NEXORA Menus включён: единое меню разделов сервера.")
+
+    @event_handler
+    def on_player_quit(self, event: PlayerQuitEvent) -> None:
+        self.afk_players.discard(str(event.player.unique_id))
 
     def on_command(self, sender: CommandSender, command: Command, args: list[str]) -> bool:
         name = command.name.lower()
