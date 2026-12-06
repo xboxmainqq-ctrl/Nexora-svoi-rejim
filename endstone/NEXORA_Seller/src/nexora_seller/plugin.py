@@ -114,7 +114,7 @@ class NEXORASeller(Plugin):
             self.balances.save()
 
     def _import_legacy_balances(self) -> None:
-        if self.balances is None or self.balances.data:
+        if self.balances is None:
             return
         candidates = (self.data_folder / "legacy", self.data_folder, self.data_folder.parent / "NEXORA_Seller")
         source = next((folder / "seller-balances.yml" for folder in candidates if (folder / "seller-balances.yml").exists()), None)
@@ -124,19 +124,38 @@ class NEXORASeller(Plugin):
             raw = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
             if not isinstance(raw, dict):
                 raise ValueError("YAML root must be a mapping")
+            changed = 0
             balances = raw.get("balances", {})
             names = raw.get("names", {})
             if isinstance(balances, dict):
                 for player_id, value in balances.items():
+                    key = str(player_id)
+                    if key in self.balances.data:
+                        continue
                     try:
-                        self.balances.data[str(player_id)] = max(0, int(value))
-                    except (TypeError, ValueError):
+                        self.balances.data[key] = max(0, int(value))
+                        changed += 1
+                    except (TypeError, ValueError, OverflowError):
                         continue
             if isinstance(names, dict):
-                self.balances.data["_names"] = {str(key): str(value) for key, value in names.items()}
-            if self.balances.data:
+                existing_names = self.balances.data.get("_names")
+                if not isinstance(existing_names, dict):
+                    if existing_names is None:
+                        existing_names = {}
+                        self.balances.data["_names"] = existing_names
+                    else:
+                        existing_names = {}
+                for key, value in names.items():
+                    player_id = str(key)
+                    if player_id not in existing_names:
+                        existing_names[player_id] = str(value)
+                        changed += 1
+            if changed:
                 self.balances.save()
-                self.logger.info("Импортированы старые seller-balances.yml; исходный файл оставлен без изменений.")
+                self.logger.info(
+                    f"Импортированы старые seller-balances.yml: добавлено записей {changed}; "
+                    "существующие JSON-балансы сохранены, исходный YAML не изменён."
+                )
         except (OSError, UnicodeError, yaml.YAMLError, ValueError, TypeError) as exc:
             self.logger.error(f"Не удалось импортировать seller-balances.yml: {exc}")
 
