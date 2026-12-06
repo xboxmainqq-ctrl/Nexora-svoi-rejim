@@ -10,15 +10,18 @@ Python port of the legacy NEXORA_Survival plugin for Endstone 0.11 / Minecraft B
 - Kits: /kit with the legacy start/daily/vip item lists and cooldowns
 - Reports: /report and /reports
 - Moderation: /kick, /ban, /mute, /unban, /unmute
-- UUID-based JSON persistence and atomic writes
+- Clans: create/invite/accept/deny/leave/disband/kick/promote/demote/transfer/info/list, clan chat, solid colors and preset styles
+- Category shop UI: food, blocks, farming, resources, weapons, armor and tools
+- Legacy custom gear catalogue and item delivery, with original item IDs, labels, prices and descriptions
+- UUID-based JSON persistence, atomic writes and guarded legacy YAML import
 
 ## Still being ported
 
-The remaining legacy Survival features are clan management/chat, the complete category-based shop UI, custom weapons/armor perks, and complete migration of old YAML records. These are tracked in PORTING_STATUS.md and will be added before server testing.
+The remaining work is the original custom weapon hit effects and armor-set damage reduction, exact RGB clan-tag rendering/menu behaviour, and additional migration validation against real Nukkit data files. These are tracked in PORTING_STATUS.md and will be completed before server testing.
 
 ## Data
 
-Data is stored in this plugin's own folder as JSON. Existing Nukkit YAML files are not modified. The old Nukkit world and plugin data must be retained until migration and verification are complete.
+Data is stored in this plugin's own folder as JSON. If the old Nukkit folder is copied beside the Endstone plugin folder as `NEXORA_Survival/` (or placed in this plugin's `legacy/` subfolder), the plugin attempts a one-time import of the old YAML stores. It imports only into empty JSON stores, keeps every source YAML file unchanged, and logs any files it cannot parse. Keep the old Nukkit world and plugin data until migration and verification are complete.
 
 ## Build
 
