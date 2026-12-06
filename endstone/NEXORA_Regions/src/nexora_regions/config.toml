@@ -1,0 +1,20 @@
+[regions]
+claim_limit = 3
+admin_claim_limit = 100
+price = 0
+expand_price_per_block = 0
+refund_percent = 0
+max_area = 65536
+max_width = 256
+spawn_protect_radius = 16
+
+[spawn]
+x = 0
+z = 0
+world = ""
+
+[flags]
+pvp = "allow"
+explosions = "deny"
+fire = "deny"
+mob_grief = "deny"
