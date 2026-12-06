@@ -1,0 +1,1 @@
+CI asserts that scheduled spawn redirects re-resolve the online player by UUID before teleporting.
