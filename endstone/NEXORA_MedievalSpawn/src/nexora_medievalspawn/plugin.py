@@ -68,7 +68,13 @@ class NEXORAMedievalSpawn(Plugin):
             return set()
         try:
             payload = json.loads(self.seen_path.read_text(encoding="utf-8"))
-            return {str(UUID(str(value))) for value in payload if value}
+            seen = set()
+            for value in payload if isinstance(payload, list) else []:
+                try:
+                    seen.add(str(UUID(str(value))))
+                except (ValueError, TypeError, AttributeError):
+                    continue
+            return seen
         except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError):
             return set()
 
