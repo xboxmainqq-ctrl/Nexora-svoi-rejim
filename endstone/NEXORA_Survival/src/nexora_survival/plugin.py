@@ -1449,7 +1449,9 @@ class NEXORASurvival(Plugin):
                         reduction += self.ARMOR_STATS[gear_id][1]
                 event.damage = max(0.0, event.damage * (1.0 - min(0.60, reduction)))
 
-        attacker = event.damage_source.damaging_actor
+        attacker = event.damage_source.actor
+        if not isinstance(attacker, Player):
+            attacker = event.damage_source.damaging_actor
         if not isinstance(attacker, Player):
             return
         gear_id = self._gear_id_from_stack(attacker.inventory.item_in_main_hand)
