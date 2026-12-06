@@ -1,0 +1,63 @@
+name: Build NEXORA FloatingText for Endstone
+
+on:
+  push:
+    branches:
+      - endstone-port
+    paths:
+      - "endstone/NEXORA_FloatingText/**"
+      - ".github/workflows/build-endstone-nexora-floatingtext.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_FloatingText/**"
+      - ".github/workflows/build-endstone-nexora-floatingtext.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: endstone-port
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build PyYAML endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_FloatingText/src
+      - name: Verify actor name-tag and leaderboard APIs
+        env:
+          PYTHONPATH: endstone/NEXORA_FloatingText/src
+        run: |
+          python - <<'PY'
+          from endstone import Player
+          from endstone.actor import Actor
+          from endstone.event import PlayerJoinEvent, PlayerQuitEvent
+          from endstone.level import Location, Dimension
+          from nexora_floatingtext import NEXORAFloatingText
+          assert NEXORAFloatingText._normalize_top("монеты") == "coins"
+          assert NEXORAFloatingText._normalize_top("онлайн") == "online"
+          assert NEXORAFloatingText._normalize_top("убийства") == "kills"
+          assert NEXORAFloatingText._normalize_top("кланы") == "clans"
+          assert set(NEXORAFloatingText.BOARD_TYPES) == {"coins", "online", "kills", "clans"}
+          assert callable(Dimension.spawn_actor)
+          assert callable(Actor.add_scoreboard_tag) and callable(Actor.remove)
+          assert hasattr(Actor, "name_tag") and hasattr(Actor, "is_name_tag_always_visible")
+          assert callable(Player.send_title) and Location is not None
+          assert PlayerJoinEvent is not None and PlayerQuitEvent is not None
+          print("FloatingText: supported actor labels, locations, player sessions and four boards verified")
+          PY
+      - name: Build wheel
+        run: python -m build --wheel endstone/NEXORA_FloatingText --outdir dist
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-floatingtext-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
