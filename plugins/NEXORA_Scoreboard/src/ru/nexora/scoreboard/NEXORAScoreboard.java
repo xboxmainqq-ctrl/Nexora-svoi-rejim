@@ -15,10 +15,6 @@ public final class NEXORAScoreboard extends PluginBase {
         getServer().getPluginManager().registerEvents((Listener) hud, (Plugin) this);
         int refreshTicks = Math.max(20, getConfig().getInt("refresh-ticks", 20));
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, hud::refreshAll, refreshTicks);
-        if (!"text".equalsIgnoreCase(getConfig().getString("title-style", "wave"))) {
-            int waveTicks = Math.max(40, getConfig().getInt("title-wave-ticks", 40));
-            getServer().getScheduler().scheduleRepeatingTask((Plugin) this, hud::animateTitles, waveTicks);
-        }
         for (Player player : getServer().getOnlinePlayers().values()) {
             hud.show(player);
         }
