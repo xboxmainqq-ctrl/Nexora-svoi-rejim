@@ -5,7 +5,8 @@
 ## Перенесено в 0.1.0
 
 - Административные ранги: junior_helper, helper, senior_helper, junior_moder, moder, senior_moder, admin, staff.
-- Старые ID донат-привилегий сохранены: aurvex, zyreth, veloria, kryon, nymeris, solvex, eclyra, nexorion.
+- Донат-привилегии (в порядке возрастания): Искра, Рубин, Сапфир, Аметист, Изумруд, Обсидиан, Титан, Бессмертный.
+- Старые внутренние ID сохранены для совместимости: aurvex, zyreth, veloria, kryon, nymeris, solvex, eclyra, nexorion; старые названия команд также принимаются как псевдонимы.
 - Команды /adminrank, /donaterank, /donate, /nexora.
 - Каталог донат-привилегий в Bedrock ActionForm.
 - Отображение ранга в чате.
