@@ -26,10 +26,10 @@ class NEXORAPvP(Plugin):
     soft_depend = ["nexora_core"]
     prefix = "NEXORA PvP"
     commands = {
-        "kit": {
-            "description": "Открыть меню боевых наборов.",
-            "usages": ["/kit [name: str]"],
-            "aliases": ["kits", "набор", "наборы"],
+        "pvpkit": {
+            "description": "Открыть меню боевых PvP-наборов.",
+            "usages": ["/pvpkit [name: str]"],
+            "aliases": ["pvpkits", "пвпнаборы"],
             "permissions": ["nexora.pvp.use"],
         },
         "pvpstats": {
@@ -300,7 +300,7 @@ class NEXORAPvP(Plugin):
             sender.send_message(f"§cУбийства: §f{self.get_kills(target.unique_id)}")
             sender.send_message(f"§7Смерти: §f{self.get_deaths(target.unique_id)}")
             return True
-        if name == "kit":
+        if name == "pvpkit":
             if not isinstance(sender, Player):
                 sender.send_message("§cЭта команда доступна только игроку.")
                 return True
@@ -337,7 +337,7 @@ class NEXORAPvP(Plugin):
     def _claim(self, player: Player, kit_id: str) -> bool:
         cfg = self.kits.get(kit_id)
         if not isinstance(cfg, dict) or not cfg.get("items"):
-            player.send_message("§d✦ NEXORA PvP §8» §cТакого набора нет. Используй §f/kit§c.")
+            player.send_message("§d✦ NEXORA PvP §8» §cТакого набора нет. Используй §f/pvpkit§c.")
             return True
         if not self._has_access(player, kit_id):
             player.send_message("§d✦ NEXORA PvP §8» §cЭтот набор доступен только владельцам соответствующей привилегии.")

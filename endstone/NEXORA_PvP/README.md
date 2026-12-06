@@ -13,7 +13,7 @@ Port of the old NEXORA PvP plugin for Endstone 0.11.16.
 
 ## Commands
 - `/kit`, `/kits` — open the kit menu.
-- `/kit <name>` — claim a specific kit.
+- `/pvpkit <name>` — claim a specific PvP kit.
 - `/pvpstats [player]` — view PvP statistics.
 
 ## Compatibility notes
