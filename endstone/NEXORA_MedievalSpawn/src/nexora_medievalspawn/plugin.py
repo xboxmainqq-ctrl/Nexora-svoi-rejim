@@ -273,6 +273,7 @@ class NEXORAMedievalSpawn(Plugin):
                 z += bz
                 for y in range(1, 13):
                     if -2 <= u <= 2 and 0 <= y <= 5:
+                        self._set(x, y, z, "minecraft:air")
                         continue
                     if abs(u) >= 6 or y >= 7:
                         self._set(x, y, z, "minecraft:stone_bricks")
@@ -353,7 +354,10 @@ class NEXORAMedievalSpawn(Plugin):
                         self._set(x, y, z, material)
         for floor in range(1, floors):
             y = floor * 4
-            self._fill(bx - half + 1, y, bz, bx + half - 1, y, bz + depth - 1, "minecraft:spruce_planks")
+            for u in range(-half + 1, half):
+                for w in range(1, depth - 1):
+                    x, z = self._rotate(u, w, rot)
+                    self._set(bx + x, y, bz + z, "minecraft:spruce_planks")
         # steep gable roof, with dark timber ridge and contrasting trim
         for layer in range(4):
             y = height + 1 + layer
