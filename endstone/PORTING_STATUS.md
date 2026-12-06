@@ -272,3 +272,11 @@ This confirms the Python import, rank validation and wheel build only; no live s
 - Added CI parity checks that parse the original YAML and new TOML, compare every name and price, and validate all other migrated Survival settings. Both Seller and Survival workflows now run these checks and trigger when either original source config changes.
 
 No live server or in-game testing was performed; this is configuration-source parity validation plus the normal wheel build.
+
+
+## Economy balance migration hardening
+- Confirmed the original Nukkit schema in `EconomyModule`: `economy.yml` contains `balances.<UUID>` and `names.<UUID>`.
+- Endstone Survival now merges legacy balances and player names per UUID into `economy.json`; existing JSON balances and names take precedence, so partially migrated stores do not block missing player balances.
+- Repeated imports are idempotent and source YAML remains untouched.
+- Standalone Seller applies the same merge rule to legacy `seller-balances.yml` when Survival is not installed.
+- CI includes synthetic migration cases for existing/new/invalid/negative balances, names, and repeated imports.
