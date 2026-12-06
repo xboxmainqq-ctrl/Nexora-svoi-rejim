@@ -194,3 +194,17 @@ Decision:
 - Removed postponed Python annotations from the Seller and Regions plugin modules. Endstone 0.11.16 inspects listener parameter annotations at runtime; postponed annotations leave event classes as strings and cause listener registration to be rejected.
 - Seller and Regions wheels both compile, import against Endstone 0.11.16, package, and publish successfully in GitHub Actions after this fix.
 - This confirms packaging/API import checks only. Actual listener execution, forms, item IDs, region protection and data migration still require the planned copied-world server test.
+
+
+## Endstone NEXORA_DonShop 0.1.0 — newer donor catalogue port
+
+Source: feature/nexora-menus-v2 (the updated 22-item NEXORA_DonShop, not the older basic shop).
+
+- Added /donshop with the five catalogue sections: talismans, swords, armor sets, orbs and elixirs; all 22 IDs and source prices are preserved.
+- Added item delivery, UUID-keyed NEXCoins balances, purchase checks/refunds, configurable prices, /donshop list, /donshop give, /nexcoins and /nexcoin give|take|set.
+- Imports the separate legacy NEXCoins wallet from NEXORA_Donate/nexcoins.yml only when the new wallet is empty; the legacy file is never edited.
+- Ported passive talisman/orb/full-set effects, stacking of passive effect levels, armor-set damage reduction, Wind Talisman fall protection, Immortality Seal cooldown, sword hit effects and elixir effects.
+- Endstone 0.11.16 Python API does not expose a supported arbitrary 54-slot container-opening API or Nukkit custom-item registration. The port therefore uses ActionForms and named vanilla item stacks; it does not claim to be the original chest UI or to activate the old custom-item texture pack.
+- Added a dedicated GitHub Actions wheel build, API import check and 22-item catalogue assertion.
+
+Test status: pending CI. No live server or production world was opened. A successful wheel/API check will only confirm packaging and imports; item effects, economy integration and forms still need a copied-world in-game check.
