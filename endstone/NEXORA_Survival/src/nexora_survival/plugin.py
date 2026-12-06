@@ -95,16 +95,20 @@ class NEXORASurvival(Plugin):
         121: "minecraft:end_stone", 257: "minecraft:iron_pickaxe",
         258: "minecraft:iron_axe", 261: "minecraft:bow", 262: "minecraft:arrow",
         263: "minecraft:coal", 264: "minecraft:diamond", 265: "minecraft:iron_ingot",
-        266: "minecraft:gold_ingot", 272: "minecraft:stone_sword",
+        266: "minecraft:gold_ingot", 267: "minecraft:iron_sword", 268: "minecraft:wooden_sword",
+        272: "minecraft:stone_sword",
         273: "minecraft:stone_shovel", 274: "minecraft:stone_pickaxe",
         275: "minecraft:stone_axe", 287: "minecraft:string", 288: "minecraft:feather",
         289: "minecraft:gunpowder", 295: "minecraft:wheat_seeds", 296: "minecraft:wheat",
         297: "minecraft:bread", 298: "minecraft:leather_helmet",
         299: "minecraft:leather_chestplate", 300: "minecraft:leather_leggings",
         301: "minecraft:leather_boots", 320: "minecraft:cooked_porkchop",
+        310: "minecraft:diamond_helmet", 311: "minecraft:diamond_chestplate",
+        312: "minecraft:diamond_leggings", 313: "minecraft:diamond_boots",
         322: "minecraft:golden_apple", 325: "minecraft:bucket", 331: "minecraft:redstone",
         334: "minecraft:leather", 338: "minecraft:sugar_cane", 341: "minecraft:slime_ball",
         346: "minecraft:fishing_rod", 349: "minecraft:raw_fish", 350: "minecraft:cooked_fish",
+        369: "minecraft:blaze_rod",
         351: "minecraft:bone_meal", 352: "minecraft:bone", 359: "minecraft:shears",
         360: "minecraft:melon_slice", 361: "minecraft:pumpkin_seeds",
         362: "minecraft:melon_seeds", 363: "minecraft:beef", 364: "minecraft:cooked_beef",
@@ -767,6 +771,9 @@ class NEXORASurvival(Plugin):
             return True
         pieces = 4 if args[2].lower() in {"scout", "guard", "knight", "raider", "dragon"} else 1
         for index in range(pieces):
+            if pieces == 4:
+                armor_id = 310 + index
+                item_name = self.LEGACY_ITEMS[armor_id]
             stack = ItemStack(item_name, 1)
             meta = stack.item_meta
             slot_names = ("Шлем", "Нагрудник", "Поножи", "Ботинки")
