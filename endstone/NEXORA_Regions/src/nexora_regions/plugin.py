@@ -637,22 +637,154 @@ class NEXORARegions(Plugin):
             player.send_message(line)
 
     def _open_menu(self, player: Player) -> None:
+        labels = (
+            "§6Получить топор выделения", "§eПоставить точку 1", "§eПоставить точку 2",
+            "§aСоздать приват", "§bИнформация об участке", "§7Мои приваты", "§cУдалить приват",
+            "§dДоверенные игроки", "§bСовладельцы", "§6Расширить участок",
+            "§eФлаги защиты", "§5Передать приват", "§fПомощь",
+        )
         form = ActionForm(
             title="§l§0NEXORA · РЕГИОНЫ",
-            content="§7Управляй приватом и защитой участка.",
+            content="§7Управляй своим участком. §8Настройки доступа и защиты открываются отдельными меню.",
             on_submit=lambda selected, index: self._menu_action(selected, index),
         )
-        for label in ("§6Получить топор", "§eПоставить точку 1", "§eПоставить точку 2",
-                      "§aСоздать приват", "§bИнформация", "§7Мои приваты", "§cУдалить приват", "§fПомощь"):
+        for label in labels:
             form.add_button(label)
         player.send_form(form)
 
     def _menu_action(self, player: Player, index: int) -> None:
         actions = [
-            ["wand"], ["pos1"], ["pos2"], ["create"], ["info"], ["list"], ["unclaim"], ["help"],
+            lambda: self._rg_command(player, ["wand"]),
+            lambda: self._rg_command(player, ["pos1"]),
+            lambda: self._rg_command(player, ["pos2"]),
+            lambda: self._rg_command(player, ["create"]),
+            lambda: self._rg_command(player, ["info"]),
+            lambda: self._rg_command(player, ["list"]),
+            lambda: self._rg_command(player, ["unclaim"]),
+            lambda: self._open_access_menu(player),
+            lambda: self._open_coowner_menu(player),
+            lambda: self._open_expand_menu(player),
+            lambda: self._open_flags_menu(player),
+            lambda: self._open_transfer_menu(player),
+            lambda: self._rg_command(player, ["help"]),
         ]
         if 0 <= index < len(actions):
-            self._rg_command(player, actions[index])
+            actions[index]()
+
+    def _open_target_menu(self, player: Player, title: str, action: str, names: list[str]) -> None:
+        targets = list(dict.fromkeys(name for name in names if name and name.casefold() != player.name.casefold()))
+        if not targets:
+            player.send_message(f"{self.PREFIX}§7Подходящих игроков для выбора нет.")
+            self._open_menu(player)
+            return
+        form = ActionForm(
+            title=title,
+            content="§7Выбери игрока. §8Проверка прав и существования игрока выполняется при подтверждении.",
+            on_submit=lambda selected, index: self._rg_command(selected, [action, targets[index]])
+            if 0 <= index < len(targets) else None,
+        )
+        for name in targets:
+            form.add_button(f"§f{name}")
+        form.add_button("§cЗакрыть")
+        player.send_form(form)
+
+    def _open_access_menu(self, player: Player) -> None:
+        form = ActionForm(
+            title="§l§0ДОСТУП К ПРИВАТУ",
+            content="§7Доверенные игроки могут строить в твоих приватах.",
+            on_submit=lambda selected, index: (
+                self._open_target_menu(selected, "§l§0ДОБАВИТЬ ДОВЕРЕННОГО", "trust",
+                                       [target.name for target in self.server.online_players])
+                if index == 0 else
+                self._open_trusted_remove_menu(selected) if index == 1 else
+                self._open_menu(selected) if index == 2 else None
+            ),
+        )
+        for label in ("§aДобавить доверенного игрока", "§cУбрать доверенного игрока", "§7Назад"):
+            form.add_button(label)
+        player.send_form(form)
+
+    def _open_trusted_remove_menu(self, player: Player) -> None:
+        found = self._owner_region_at_player(player)
+        if found is None:
+            player.send_message(f"{self.PREFIX}§cВстань в свой приват.")
+            return
+        _key, region = found
+        owner_id = str(region.get("owner", ""))
+        ids = self._trust_data().get(owner_id, [])
+        known = self.regions.data.setdefault("names", {})
+        names = [str(known.get(value, value[:8])) for value in ids]
+        self._open_target_menu(player, "§l§0УБРАТЬ ДОВЕРЕННОГО", "untrust", names)
+
+    def _open_coowner_menu(self, player: Player) -> None:
+        form = ActionForm(
+            title="§l§0СОВЛАДЕЛЬЦЫ",
+            content="§7Совладельцы имеют расширенные права на конкретный приват.",
+            on_submit=lambda selected, index: (
+                self._open_target_menu(selected, "§l§0ДОБАВИТЬ СОВЛАДЕЛЬЦА", "coowner",
+                                       ["add", *[target.name for target in self.server.online_players]])
+                if index == 0 else
+                self._open_coowner_remove_menu(selected) if index == 1 else
+                self._rg_command(selected, ["coowner", "list"]) if index == 2 else
+                self._open_menu(selected) if index == 3 else None
+            ),
+        )
+        for label in ("§aДобавить совладельца", "§cУбрать совладельца", "§eПоказать список", "§7Назад"):
+            form.add_button(label)
+        player.send_form(form)
+
+    def _open_coowner_remove_menu(self, player: Player) -> None:
+        found = self._owner_region_at_player(player)
+        if found is None:
+            player.send_message(f"{self.PREFIX}§cВстань в свой приват.")
+            return
+        _key, region = found
+        known = self.regions.data.setdefault("names", {})
+        names = [str(known.get(value, value[:8])) for value in region.get("coowners", [])]
+        self._open_target_menu(player, "§l§0УБРАТЬ СОВЛАДЕЛЬЦА", "coowner", ["remove", *names])
+
+    def _open_expand_menu(self, player: Player) -> None:
+        choices = [(direction, amount) for amount in (5, 10, 20) for direction in ("north", "south", "east", "west")]
+        labels = {"north": "Север", "south": "Юг", "east": "Восток", "west": "Запад"}
+        form = ActionForm(
+            title="§l§0РАСШИРЕНИЕ ПРИВАТА",
+            content="§7Выбери сторону и размер расширения. §8Стоимость рассчитывается по настройкам сервера.",
+            on_submit=lambda selected, index: self._rg_command(
+                selected, ["expand", choices[index][0], str(choices[index][1])]
+            ) if 0 <= index < len(choices) else None,
+        )
+        for direction, amount in choices:
+            form.add_button(f"§e{labels[direction]} §8+ §f{amount} блоков")
+        player.send_form(form)
+
+    def _open_flags_menu(self, player: Player) -> None:
+        found = self._owner_region_at_player(player)
+        if found is None:
+            player.send_message(f"{self.PREFIX}§cВстань в свой приват.")
+            return
+        key, _region = found
+        flags = list(self.FLAGS)
+        form = ActionForm(
+            title="§l§0ФЛАГИ ЗАЩИТЫ",
+            content="§7Нажатие переключает выбранный флаг между разрешено и запрещено.",
+            on_submit=lambda selected, index: self._rg_command(
+                selected, ["flag", flags[index],
+                           "allow" if self._flag_value(key, flags[index]) == "deny" else "deny"]
+            ) if 0 <= index < len(flags) else None,
+        )
+        for flag in flags:
+            label, _description = self.FLAGS[flag]
+            value = self._flag_value(key, flag)
+            status = "§aРАЗРЕШЕНО" if value == "allow" else "§cЗАПРЕЩЕНО"
+            form.add_button(f"§f{label}\n{status}")
+        form.add_button("§7Назад")
+        player.send_form(form)
+
+    def _open_transfer_menu(self, player: Player) -> None:
+        self._open_target_menu(
+            player, "§l§0ПЕРЕДАТЬ ПРИВАТ", "transfer",
+            [target.name for target in self.server.online_players],
+        )
 
     def _rg_command(self, sender: CommandSender, args: list[str]) -> bool:
         if not isinstance(sender, Player):
