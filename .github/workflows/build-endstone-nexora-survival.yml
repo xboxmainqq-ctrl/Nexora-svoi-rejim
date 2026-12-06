@@ -95,8 +95,11 @@ jobs:
 
           # Exercise the actual old Nukkit YAML layouts from TeleportModule,
           # SocialModule, ModerationModule, ReportModule and ClanModule.
-          importer = object.__new__(NEXORASurvival)
-          homes = importer._convert_legacy_store("homes", {
+          importer = SimpleNamespace(
+              _legacy_location=NEXORASurvival._legacy_location,
+              _is_number=NEXORASurvival._is_number,
+          )
+          homes = NEXORASurvival._convert_legacy_store(importer, "homes", {
               "homes": {
                   "uuid-a": {"base": {"world": "world", "x": 1, "y": 64, "z": 2, "yaw": 90, "pitch": 5}},
                   "uuid-b": {"mine": {"world": "world", "x": 3, "y": 70, "z": 4}},
@@ -104,16 +107,16 @@ jobs:
           })
           assert homes["uuid-a"]["homes"]["base"]["world"] == "world"
           assert homes["uuid-a"]["homes"]["base"]["yaw"] == 90.0
-          warps = importer._convert_legacy_store("warps", {
+          warps = NEXORASurvival._convert_legacy_store(importer, "warps", {
               "spawn": {"world": "world", "x": 0, "y": 80, "z": 0},
               "warps": {"shop": {"world": "world", "x": 10, "y": 65, "z": 10}},
           })
           assert warps["spawn"]["y"] == 80.0 and warps["warps"]["shop"]["x"] == 10.0
-          kits = importer._convert_legacy_store("kits", {
+          kits = NEXORASurvival._convert_legacy_store(importer, "kits", {
               "players": {"uuid-a": {"start": 1700000000000, "daily": 1700003600000}}
           })
           assert kits["uuid-a"] == {"start": 1700000000.0, "daily": 1700003600.0}
-          moderation = importer._convert_legacy_store("moderation", {
+          moderation = NEXORASurvival._convert_legacy_store(importer, "moderation", {
               "bans": {"SomePlayer": {"name": "SomePlayer", "reason": "test", "by": "Admin",
                   "created": 1700000000000, "expires": 1700003600000}},
               "mutes": {"OtherPlayer": {"name": "OtherPlayer", "reason": "spam", "expires": 0}},
@@ -121,7 +124,7 @@ jobs:
           assert moderation["bans"]["someplayer"]["expires"] == 1700003600.0
           assert moderation["bans"]["someplayer"]["created"] == 1700000000000
           assert moderation["mutes"]["otherplayer"]["expires"] == 0
-          reports = importer._convert_legacy_store("reports", {
+          reports = NEXORASurvival._convert_legacy_store(importer, "reports", {
               "next-id": 9,
               "reports": {"7": {"reporter": "Reporter", "reporterUuid": "uuid-a",
                   "target": "Target", "reason": "grief", "created": 1700000000000, "status": "open"}},
@@ -130,7 +133,7 @@ jobs:
           assert reports["items"]["7"]["created"] == 1700000000.0
           assert reports["items"]["7"]["reporterUuid"] == "uuid-a"
           assert reports["cooldowns"]["uuid-a"] == 1700000000.0
-          clans = importer._convert_legacy_store("clans", {
+          clans = NEXORASurvival._convert_legacy_store(importer, "clans", {
               "clans": {"test_clan": {"name": "Test Clan", "leader": "uuid-a",
                   "members": ["uuid-b"], "officers": ["uuid-b"],
                   "color": {"type": "gradient", "gradient": "ocean"}}},
