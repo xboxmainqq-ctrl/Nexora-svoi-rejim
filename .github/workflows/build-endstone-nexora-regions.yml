@@ -25,6 +25,19 @@ jobs:
         run: python -m compileall -q endstone/NEXORA_Regions/src
       - name: Verify Endstone API imports
         run: PYTHONPATH=endstone/NEXORA_Regions/src python -c "from endstone import Player; from endstone.level import Location; from endstone.event import ActorDamageEvent, ActorExplodeEvent, BlockBreakEvent, BlockExplodeEvent, BlockFormEvent, BlockFromToEvent, BlockPlaceEvent, BlockPistonExtendEvent, BlockPistonRetractEvent, PlayerInteractActorEvent, PlayerInteractEvent, PlayerJoinEvent; from endstone.damage import DamageSource; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from nexora_regions import NEXORARegions; assert hasattr(Player, 'send_form') and hasattr(PlayerInteractEvent, 'LEFT_CLICK_BLOCK') and hasattr(PlayerInteractEvent, 'has_block') and hasattr(BlockFromToEvent, 'to_block') and hasattr(DamageSource, 'actor') and hasattr(ActorExplodeEvent, 'block_list') and hasattr(BlockFormEvent, 'new_state'); print(NEXORARegions.api_version)"
+      - name: Verify region management menus
+        run: |
+          PYTHONPATH=endstone/NEXORA_Regions/src python - <<'PY'
+          from nexora_regions import NEXORARegions
+          required = (
+              "_open_menu", "_open_access_menu", "_open_trusted_remove_menu",
+              "_open_coowner_menu", "_open_coowner_remove_menu", "_open_expand_menu",
+              "_open_flags_menu", "_open_transfer_menu", "_open_target_menu",
+          )
+          assert all(hasattr(NEXORARegions, name) for name in required)
+          assert set(NEXORARegions.FLAGS) == {"pvp", "explosions", "fire", "mob-grief"}
+          print("Region GUI: claim actions, trust/co-owner, expansion, flags and transfer menus present")
+          PY
       - name: Build wheel
         working-directory: endstone/NEXORA_Regions
         run: python -m build --wheel
