@@ -1,0 +1,42 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "nexora:o_power_2",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/models/orbs/fury",
+        "enchanted": "textures/misc/enchanted_item_glint"
+      },
+      "geometry": {
+        "default": "geometry.nexora_orb_2"
+      },
+      "animations": {
+        "spin": "animation.nexora_orb.spin",
+        "hold_third_person": "animation.nexora_orb.hold_third_person",
+        "hold_first_person_main": "animation.nexora_orb.hold_first_person_main",
+        "hold_first_person_off": "animation.nexora_orb.hold_first_person_off"
+      },
+      "scripts": {
+        "animate": [
+          "spin",
+          {
+            "hold_third_person": "context.is_first_person == 0.0"
+          },
+          {
+            "hold_first_person_main": "context.is_first_person == 1.0 && context.item_slot == 'main_hand'"
+          },
+          {
+            "hold_first_person_off": "context.is_first_person == 1.0 && context.item_slot == 'off_hand'"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.item_default"
+      ]
+    }
+  }
+}

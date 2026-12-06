@@ -1,0 +1,18 @@
+{
+  "resource_pack_name": "nexora_orbs_3d",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "nexora_o_life": {
+      "textures": "textures/items/nexora_o_life"
+    },
+    "nexora_o_storm": {
+      "textures": "textures/items/nexora_o_storm"
+    },
+    "nexora_o_fury": {
+      "textures": "textures/items/nexora_o_fury"
+    },
+    "nexora_o_abyss": {
+      "textures": "textures/items/nexora_o_abyss"
+    }
+  }
+}

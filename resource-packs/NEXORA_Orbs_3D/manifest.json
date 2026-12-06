@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "NEXORA Orbs 3D",
+    "description": "3D-сферы для NEXORA_DonShop: видны в правой и в левой руке",
+    "uuid": "5a1d7c42-9be3-4f60-8c1a-3e7d2b90f6a5",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      20,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "c2f8e6b1-47d9-4a35-b0e2-7a19d4c3e8f6",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}
