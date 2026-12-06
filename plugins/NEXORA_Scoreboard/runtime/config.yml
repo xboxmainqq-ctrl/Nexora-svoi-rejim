@@ -7,6 +7,12 @@
 mode-name: "&c&lГриф"
 mode-pvp: "&4&lPvP"
 
+# Compact sidebar (default): short rows, no empty rows between blocks.
+# Switch these on to get the longer layout back.
+show-date: false      # row with the date ("06 Дек 2026")
+show-world: false     # row "Мир: ..."
+spacers: false        # empty rows between blocks
+
 # Time zone of the date row ("05 Янв 2026"). Examples: Europe/Moscow, Asia/Yekaterinburg.
 timezone: "Europe/Moscow"
 
@@ -17,9 +23,6 @@ world-names:
 
 # Colour of the clan name (the clan itself is read from NEXORA_Survival).
 clan-color: "&c"
-
-# Word after the second balance ("Дон. баланс"). Its value comes from the NexCoins plugin.
-donate-unit: "NexCoins"
 
 # false = money as "45 644", true = money as "45,6к".
 compact-money: false

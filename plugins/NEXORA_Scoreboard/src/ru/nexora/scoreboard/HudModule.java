@@ -100,29 +100,40 @@ final class HudModule implements Listener {
         int online = plugin.getServer().getOnlinePlayers().size();
         int maxPlayers = plugin.getServer().getMaxPlayers();
 
-        // Blocks separated by empty rows, every row starts with a small icon that matches its meaning.
-        // Bedrock shows at most 15 rows, so during a fight the world and online rows give way
-        // to the fight rows.
+        // Compact by default: short rows, no empty rows. The date, the world and the empty rows between
+        // blocks can be switched on in config.yml (show-date, show-world, spacers). Bedrock shows at
+        // most 15 rows, so during a fight the online and world rows give way to the fight rows.
+        boolean gaps = cfg().getBoolean("spacers", false);
         List<String> lines = new ArrayList<>();
         lines.add(row("mode", "Режим", inCombat
                 ? color(cfg().getString("mode-pvp", "&4&lPvP"))
                 : color(cfg().getString("mode-name", "&c&lГриф"))));
-        lines.add(row("date", null, "§7" + today()));
-        lines.add(spacer(0));
+        if (cfg().getBoolean("show-date", false)) {
+            lines.add(row("date", null, "§7" + today()));
+        }
+        if (gaps) {
+            lines.add(spacer(0));
+        }
         lines.add(row("ping", "Пинг", color(pingColor(ping)) + ping + " мс"));
         if (!inCombat) {
             lines.add(row("online", "Онлайн", "§a" + online + "§7/§a" + maxPlayers));
-            lines.add(row("world", "Мир", worldName(player)));
+            if (cfg().getBoolean("show-world", false)) {
+                lines.add(row("world", "Мир", worldName(player)));
+            }
         }
-        lines.add(spacer(1));
-        lines.add(row("rank", "Привилегия", rank));
+        if (gaps) {
+            lines.add(spacer(1));
+        }
+        lines.add(row("rank", "Ранг", rank));
         lines.add(row("clan", "Клан", clan == null
                 ? "§7нет"
                 : color(cfg().getString("clan-color", "&c")) + clan));
         lines.add(row("level", "Уровень", "§7(§a" + player.getExperienceLevel() + "§7)"));
         lines.add(row("kills", "Убийств", "§c" + kills + " §8| §7" + icon("deaths") + " §7" + deaths));
         if (inCombat) {
-            lines.add(spacer(2));
+            if (gaps) {
+                lines.add(spacer(2));
+            }
             lines.add(row("combat", "Бой", "§c" + combatSeconds + " сек"));
             String opponent = callPlugin("NEXORA_PvP", "getOpponentName", id) instanceof String name ? name : "";
             if (!opponent.isEmpty()) {
@@ -130,10 +141,11 @@ final class HudModule implements Listener {
                 lines.add(row("opponent", "Противник", "§e" + opponent + " §c" + opponentHealth + "♥"));
             }
         }
-        lines.add(spacer(3));
-        lines.add(row("coins", "Баланс", "§6" + money(coins) + " монет"));
-        lines.add(row("nexcoins", "Дон. баланс",
-                "§b" + readNexCoins(id) + " " + cfg().getString("donate-unit", "NexCoins")));
+        if (gaps) {
+            lines.add(spacer(3));
+        }
+        lines.add(row("coins", "Баланс", "§6" + money(coins)));
+        lines.add(row("nexcoins", "NexCoin", "§b" + readNexCoins(id)));
         java.util.Collections.reverse(lines);
         lastLines.put(id, lines);
         board.setLines(lines);
@@ -328,7 +340,7 @@ final class HudModule implements Listener {
             for (String method : methods) {
                 Object value = callPlugin(pluginName, method, id);
                 if (value instanceof Number number) {
-                    return formatCompact(number.longValue());
+                    return money(number.longValue());
                 }
             }
         }
