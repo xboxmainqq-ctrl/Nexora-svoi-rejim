@@ -6,8 +6,11 @@ import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.item.Item;
+import cn.nukkit.nbt.tag.CompoundTag;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -109,9 +112,18 @@ final class EnchantmentModule implements Listener {
         }
     }
 
+    /** Reads NBT first, so shop swords work without depending on their visible lore. */
     private Map<String, Integer> read(Item item) {
         Map<String, Integer> result = new LinkedHashMap<>();
-        if (item == null) return result;
+        if (item == null || item.isNull()) return result;
+        if (item.hasCompoundTag()) {
+            CompoundTag tag = item.getNamedTag();
+            for (String id : IDS) {
+                int level = tag.getInt("nexora_ce_" + id);
+                if (level > 0) result.put(id, level);
+            }
+        }
+        // Compatibility with items enchanted by the first release.
         String marker = lorePrefix();
         for (String line : item.getLore()) {
             if (!line.startsWith(marker)) continue;
@@ -120,19 +132,24 @@ final class EnchantmentModule implements Listener {
             if (split <= 0) continue;
             String id = normalize(value.substring(0, split));
             try {
-                int level = Integer.parseInt(value.substring(split + 1));
-                if (id != null && level > 0) result.put(id, level);
+                int level = Integer.parseInt(value.substring(split + 1).trim());
+                if (id != null && level > 0) result.putIfAbsent(id, level);
             } catch (NumberFormatException ignored) { }
         }
         return result;
     }
 
     private void write(Item item, Map<String, Integer> enchants) {
-        java.util.List<String> lore = new java.util.ArrayList<>();
+        CompoundTag tag = item.hasCompoundTag() ? item.getNamedTag() : new CompoundTag();
+        for (String id : IDS) tag.putInt("nexora_ce_" + id, Math.max(0, enchants.getOrDefault(id, 0)));
+        item.setNamedTag(tag);
+
+        List<String> lore = new ArrayList<>();
         String marker = lorePrefix();
         for (String line : item.getLore()) if (!line.startsWith(marker)) lore.add(line);
-        for (Map.Entry<String, Integer> entry : enchants.entrySet()) {
-            lore.add(marker + displayName(entry.getKey()) + " §7" + entry.getValue());
+        for (String id : IDS) {
+            int level = enchants.getOrDefault(id, 0);
+            if (level > 0) lore.add(marker + displayName(id) + " §7" + level);
         }
         item.setLore(lore.toArray(new String[0]));
     }
