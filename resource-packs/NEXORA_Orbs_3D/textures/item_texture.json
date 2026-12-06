@@ -2,6 +2,33 @@
   "resource_pack_name": "nexora_orbs_3d",
   "texture_name": "atlas.items",
   "texture_data": {
+    "nexora_o_power_1": {
+      "textures": "textures/items/nexora_o_power_1"
+    },
+    "nexora_o_power_2": {
+      "textures": "textures/items/nexora_o_power_2"
+    },
+    "nexora_o_power_3": {
+      "textures": "textures/items/nexora_o_power_3"
+    },
+    "nexora_o_guard_1": {
+      "textures": "textures/items/nexora_o_guard_1"
+    },
+    "nexora_o_guard_2": {
+      "textures": "textures/items/nexora_o_guard_2"
+    },
+    "nexora_o_guard_3": {
+      "textures": "textures/items/nexora_o_guard_3"
+    },
+    "nexora_o_vital_1": {
+      "textures": "textures/items/nexora_o_vital_1"
+    },
+    "nexora_o_vital_2": {
+      "textures": "textures/items/nexora_o_vital_2"
+    },
+    "nexora_o_vital_3": {
+      "textures": "textures/items/nexora_o_vital_3"
+    },
     "nexora_o_life": {
       "textures": "textures/items/nexora_o_life"
     },
