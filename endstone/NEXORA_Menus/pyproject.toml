@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "endstone-nexora-menus"
+version = "0.1.0"
+description = "NEXORA unified Bedrock menu hub for Endstone"
+requires-python = ">=3.12"
+dependencies = ["endstone>=0.11.16,<0.12"]
+
+[project.entry-points."endstone"]
+nexora_menus = "nexora_menus:NEXORAMenus"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nexora_menus = ["config.toml"]
