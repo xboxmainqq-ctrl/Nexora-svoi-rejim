@@ -150,6 +150,37 @@ final class CustomItems {
         }
     }
 
+
+    // New shop spheres are registered as genuine custom items. Bedrock only permits
+    // items whose definition has allow_off_hand=true in the shield/totem slot.
+    static final class OPower1 extends Don {
+        OPower1() { super("o_power_1", "Сфера Берсерка I", "nexora_o_fury"); }
+    }
+    static final class OPower2 extends Don {
+        OPower2() { super("o_power_2", "Сфера Берсерка II", "nexora_o_fury"); }
+    }
+    static final class OPower3 extends Don {
+        OPower3() { super("o_power_3", "Сфера Берсерка III", "nexora_o_fury"); }
+    }
+    static final class OGuard1 extends Don {
+        OGuard1() { super("o_guard_1", "Сфера Стража I", "nexora_o_abyss"); }
+    }
+    static final class OGuard2 extends Don {
+        OGuard2() { super("o_guard_2", "Сфера Стража II", "nexora_o_abyss"); }
+    }
+    static final class OGuard3 extends Don {
+        OGuard3() { super("o_guard_3", "Сфера Стража III", "nexora_o_abyss"); }
+    }
+    static final class OVital1 extends Don {
+        OVital1() { super("o_vital_1", "Сфера Живучести I", "nexora_o_life"); }
+    }
+    static final class OVital2 extends Don {
+        OVital2() { super("o_vital_2", "Сфера Живучести II", "nexora_o_life"); }
+    }
+    static final class OVital3 extends Don {
+        OVital3() { super("o_vital_3", "Сфера Живучести III", "nexora_o_life"); }
+    }
+
     private CustomItems() {
     }
 
@@ -157,6 +188,9 @@ final class CustomItems {
     static void register(PluginBase plugin) {
         List<Class<? extends CustomItem>> classes = List.of(TPhoenix.class, TWind.class, TTitan.class, TDeep.class,
                 TImmortal.class, OLife.class, OStorm.class, OFury.class, OAbyss.class,
+                OPower1.class, OPower2.class, OPower3.class,
+                OGuard1.class, OGuard2.class, OGuard3.class,
+                OVital1.class, OVital2.class, OVital3.class,
                 PBerserk.class, PCheetah.class, PPhoenix.class, PMiner.class, PDragon.class, PGhost.class);
         for (Class<? extends CustomItem> type : classes) {
             try {
