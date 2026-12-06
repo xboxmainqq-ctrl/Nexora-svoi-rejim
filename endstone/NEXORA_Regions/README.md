@@ -3,7 +3,7 @@
 Endstone-native port of the legacy NEXORA_Regions plugin.
 
 ## Commands
-- `/rg` — open the region menu.
+- `/rg` — open the full region management menu with claim actions, access management, co-owners, expansion, protection flags and transfer.
 - `/rg wand` — get the wooden selection axe (left-click point 1, right-click point 2).
 - `/rg pos1` and `/rg pos2` — set points at your current position.
 - `/rg create [name]` or `/rg claim [name]` — create a rectangular claim.
@@ -13,6 +13,9 @@ Endstone-native port of the legacy NEXORA_Regions plugin.
 - `/rg expand <north|south|east|west> <blocks>`.
 - `/rg transfer <player>`.
 - `/rg flag [pvp|explosions|fire|mob-grief] [allow|deny]`.
+
+## Menus
+The `/rg` menu now includes dedicated ActionForms for trusted players, co-owners, region expansion, protection flags and transfer. Player selection uses known/online player names; the existing command permission checks remain authoritative when an action is selected. Expansion presets are 5, 10 or 20 blocks per direction; the command still accepts a custom amount.
 
 ## Protection
 - Block breaking, placing and block/entity interaction.
