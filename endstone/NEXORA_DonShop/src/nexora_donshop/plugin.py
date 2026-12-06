@@ -108,9 +108,11 @@ class NEXORADonShop(Plugin):
         self.cooldowns: dict[str, float] = {}
         self.seal_cooldowns: dict[str, float] = {}
         self.open_menus: dict[str, Any] = {}
-        self.inventoryui_available = Menu is not None and MenuType is not None
+        menu_settings = self.config.get("menu", {})
+        use_chest = bool(menu_settings.get("use_inventoryui", False)) if isinstance(menu_settings, dict) else False
+        self.inventoryui_available = use_chest and Menu is not None and MenuType is not None
         if not self.inventoryui_available:
-            self.logger.warning("InventoryUI не найден; /donshop временно использует формы вместо сундука.")
+            self.logger.info("NEXORA_DonShop использует безопасные формы; 54-слотовый режим выключен до проверки совместимой InventoryUI.")
         self.register_events(self)
         self.server.scheduler.run_task(self, self._tick_buffs, delay=20, period=20)
         self.logger.info(f"NEXORA_DonShop 0.1.0 включён: /donshop, {len(self.GOODS)} товаров, валюта NEXCoins, меню 54 слота: {self.inventoryui_available}.")
@@ -597,7 +599,7 @@ class NEXORADonShop(Plugin):
                     event.damage = max(0.0, event.damage * (1.0 - reduction))
                     break
 
-            if (not source_type.endswith(("void", "suicide")) and self._has_item(victim, "t_immortal")
+            if (not source_type.endswith(("void", "suicide", "out_of_world")) and self._has_item(victim, "t_immortal")
                     and event.damage >= victim.health):
                 key = self._uuid(victim)
                 now = time.monotonic()
@@ -610,7 +612,7 @@ class NEXORADonShop(Plugin):
                     victim.send_message(self.PREFIX + "§dПечать Бессмертия спасла тебя! §7Перезарядка: 10 минут.")
                     return
 
-        if not isinstance(attacker, Player) or source_type not in {"entity_attack", "entityattack"}:
+        if not isinstance(attacker, Player) or not source_type.endswith(("entity_attack", "entityattack")):
             return
         held = attacker.inventory.item_in_main_hand
         if held is None:
