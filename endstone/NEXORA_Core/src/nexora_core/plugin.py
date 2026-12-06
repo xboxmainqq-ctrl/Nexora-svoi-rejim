@@ -219,13 +219,14 @@ class NEXORACore(Plugin):
     def _normalize(value: str) -> str:
         return value.strip().lower().replace("-", "_").replace(" ", "_")
 
-    def _resolve_donate_rank(self, value: str) -> str | None:
-        normalized = self._normalize(value)
+    @classmethod
+    def _resolve_donate_rank(cls, value: str) -> str | None:
+        normalized = cls._normalize(value)
         # Internal storage IDs must never be accepted as player-facing grant names.
-        if normalized in self.DONATE_RANKS:
+        if normalized in cls.DONATE_RANKS:
             return None
-        resolved = self.DONATE_ALIASES.get(normalized, normalized)
-        return resolved if resolved in self.DONATE_RANKS else None
+        resolved = cls.DONATE_ALIASES.get(normalized, normalized)
+        return resolved if resolved in cls.DONATE_RANKS else None
 
     def _staff_rank(self, player: Player) -> str:
         return self._player_data(player).get("staff_rank", "")
