@@ -91,6 +91,12 @@ class NEXORASeller(Plugin):
             self.survival = self.server.plugin_manager.get_plugin("nexora_survival")
         except Exception:
             self.survival = None
+        if self.survival is not None and not (
+            callable(getattr(self.survival, "get_balance", None))
+            and callable(getattr(self.survival, "deposit", None))
+        ):
+            self.logger.warning("NEXORA_Survival не предоставляет economy bridge; включён отдельный баланс Seller.")
+            self.survival = None
         self.economy = self.survival.config if self.survival else self.config
         self.balances = None
         if self.survival is None:
@@ -107,7 +113,7 @@ class NEXORASeller(Plugin):
     def _import_legacy_balances(self) -> None:
         if self.balances is None or self.balances.data:
             return
-        candidates = (self.data_folder / "legacy", self.data_folder.parent / "NEXORA_Seller")
+        candidates = (self.data_folder / "legacy", self.data_folder, self.data_folder.parent / "NEXORA_Seller")
         source = next((folder / "seller-balances.yml" for folder in candidates if (folder / "seller-balances.yml").exists()), None)
         if source is None:
             return
@@ -180,21 +186,22 @@ class NEXORASeller(Plugin):
         data = self.balances.data
         return int(data.get(player_id, self.economy.get("start_balance", 100)))
 
-    def _deposit(self, player: Player, amount: int) -> None:
+    def _deposit(self, player: Player, amount: int) -> bool:
         if amount <= 0:
-            return
+            return False
         if self.survival is not None:
             try:
                 self.survival.deposit(player.unique_id, amount)
-                return
+                return True
             except Exception as exc:
                 self.logger.error(f"Не удалось зачислить баланс в NEXORA_Survival: {exc}")
-                player.send_message(f"{self.PREFIX}§cНе удалось зачислить монеты. Предметы не будут удалены.")
-                return
+                player.send_message(f"{self.PREFIX}§cНе удалось зачислить монеты. Предметы оставлены в инвентаре.")
+                return False
         player_id = self._uuid(player)
         self.balances.data[player_id] = self._balance(player) + amount
         self.balances.data.setdefault("_names", {})[player_id] = player.name
         self.balances.save()
+        return True
 
     def _category_of(self, legacy_id: int) -> str:
         if legacy_id in {260, 297, 320, 363, 364, 349, 350, 393, 400}:
@@ -296,6 +303,7 @@ class NEXORASeller(Plugin):
     def _sell_slots(self, player: Player, category: str | None = None, legacy_id: int | None = None) -> tuple[int, int]:
         count = 0
         total = 0
+        slots: list[int] = []
         for slot, item in enumerate(player.inventory.contents):
             price = self._price(item)
             if price <= 0:
@@ -307,14 +315,17 @@ class NEXORASeller(Plugin):
                 continue
             count += item.amount
             total += price * item.amount
-            player.inventory.set_item(slot, None)
-        return count, total
+            slots.append(slot)
+        if total > 0 and self._deposit(player, total):
+            for slot in slots:
+                player.inventory.set_item(slot, None)
+            return count, total
+        return 0, 0
 
     def _finish_sale(self, player: Player, count: int, total: int, label: str = "Продано") -> None:
         if total <= 0:
             player.send_message(f"{self.PREFIX}§cВ инвентаре нет подходящих товаров для продажи.")
             return
-        self._deposit(player, total)
         player.send_message(f"{self.PREFIX}§a{label} §f{count} шт. §aза {self._money(total)}")
 
     def _sell_all(self, player: Player) -> None:
@@ -351,12 +362,15 @@ class NEXORASeller(Plugin):
         if amount <= 0:
             player.send_message(f"{self.PREFIX}§cКоличество должно быть больше нуля.")
             return
+        total = unit * amount
+        if not self._deposit(player, total):
+            return
         if amount >= item.amount:
             player.inventory.set_item(player.inventory.held_item_slot, None)
         else:
             item.amount -= amount
             player.inventory.set_item(player.inventory.held_item_slot, item)
-        self._finish_sale(player, amount, unit * amount)
+        player.send_message(f"{self.PREFIX}§aПродано §f{amount} шт. §aза {self._money(total)}")
 
     def _price_text(self) -> str:
         lines = ["§7Цена за 1 штуку:"]
