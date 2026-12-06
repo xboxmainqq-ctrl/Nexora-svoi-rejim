@@ -207,11 +207,11 @@ Source: feature/nexora-menus-v2 (the updated 22-item NEXORA_DonShop, not the old
 - Endstone 0.11.16 Python API does not expose a supported arbitrary 54-slot container-opening API or Nukkit custom-item registration. The port therefore uses ActionForms and named vanilla item stacks; it does not claim to be the original chest UI or to activate the old custom-item texture pack.
 - Added a dedicated GitHub Actions wheel build, API import check and 22-item catalogue assertion.
 
-Test status: pending CI. No live server or production world was opened. A successful wheel/API check will only confirm packaging and imports; item effects, economy integration and forms still need a copied-world in-game check.
+Test status: wheel/API CI succeeded (run 47622871222). No live server or production world was opened. The CI confirms packaging and API imports only; item effects, economy integration and the chest interaction still need a copied-world in-game check.
 
 
 ## DonShop UI correction — InventoryUI 54-slot chest
 
 The earlier note that Endstone had no chest-menu option was incomplete. A supported third-party Endstone plugin, InventoryUI, provides virtual DOUBLE_CHEST menus. NEXORA_DonShop now declares the non-yanked endstone-inventoryui 2.0.5 dependency and uses its 54-slot double-chest API as the main UI, with ActionForms only as a fallback if the dependency cannot be imported. The UI has root categories, category item pages, item detail pages, purchase buttons, balance display, back and close actions. The dependency is pinned because upstream 2.0.6 was yanked for a duplication issue.
 
-The original Nukkit custom item registration and client texture pack remain unavailable through the supported Endstone Python API; item identities are represented by vanilla stacks with custom names/lore and the source enchantments. The latest wheel/API CI run succeeded before the final marker-detection correction; a fresh run is pending. No in-game test was performed.
+The original Nukkit custom item registration and client texture pack remain unavailable through the supported Endstone Python API; item identities are represented by vanilla stacks with custom names/lore and the source enchantments. The latest wheel/API CI run 47622871222 succeeded after the marker-detection correction: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47622871222. No in-game test was performed.
