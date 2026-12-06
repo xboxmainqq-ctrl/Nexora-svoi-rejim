@@ -34,7 +34,7 @@ The clan color system now keeps the original 16 RGB presets and four gradient pa
 
 ## Data
 
-Data is stored in this plugin's own folder as JSON. If the old Nukkit folder is copied beside the Endstone plugin folder as `NEXORA_Survival/` (or placed in this plugin's `legacy/` subfolder), the plugin attempts a one-time import of the old YAML stores. It imports only into empty JSON stores, keeps every source YAML file unchanged, and logs any files it cannot parse. Keep the old Nukkit world and plugin data until migration and verification are complete.
+Data is stored in this plugin's own folder as JSON. The old Nukkit `NEXORA_Survival/economy.yml` stores `balances` and `names` by player UUID; copy the old `NEXORA_Survival` data folder beside the Endstone plugin folders, or place its YAML files in this plugin's `legacy/` subfolder. Economy migration merges missing UUID balances and names into `economy.json`, preserves every balance already present in JSON, and is safe to run again. Other legacy stores are imported only when their corresponding JSON store is empty. Source YAML files are never modified; malformed records are skipped and parse errors are logged. Keep the old Nukkit world and plugin data until migration and verification are complete.
 
 ## Build
 
