@@ -50,6 +50,7 @@ jobs:
           assert hasattr(Actor, "name_tag") and hasattr(Actor, "is_name_tag_always_visible")
           assert callable(Player.send_title) and Location is not None
           assert PlayerJoinEvent is not None and PlayerQuitEvent is not None
+          assert callable(NEXORAFloatingText.get_playtime)
           print("FloatingText: supported actor labels, locations, player sessions and four boards verified")
           PY
       - name: Build wheel

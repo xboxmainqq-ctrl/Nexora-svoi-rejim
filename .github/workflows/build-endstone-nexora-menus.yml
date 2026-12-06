@@ -43,6 +43,8 @@ jobs:
           assert NEXORAMenus.ALIASES["кейсы"] == "cases"
           assert NEXORAMenus.ALIASES["пвп"] == "pvp"
           assert "menu" in NEXORAMenus.commands
+          for command in ("ping", "rules", "near", "playtime", "afk"):
+              assert command in NEXORAMenus.commands
           assert callable(Player.perform_command) and ActionForm is not None
           assert "kit" not in NEXORAMenus.commands
           print("Menus: 14 sections, aliases, native ActionForm and player command bridge verified")
