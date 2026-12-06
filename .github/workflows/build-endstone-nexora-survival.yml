@@ -1,0 +1,35 @@
+name: Build Endstone NEXORA Survival
+
+on:
+  push:
+    paths:
+      - "endstone/NEXORA_Survival/**"
+      - ".github/workflows/build-endstone-nexora-survival.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Survival/**"
+      - ".github/workflows/build-endstone-nexora-survival.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Survival/src
+      - name: Verify Endstone API imports
+        run: PYTHONPATH=endstone/NEXORA_Survival/src python -c "from nexora_survival import NEXORASurvival; print(NEXORASurvival.api_version)"
+      - name: Build wheel
+        working-directory: endstone/NEXORA_Survival
+        run: python -m build --wheel
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-survival-wheel
+          path: endstone/NEXORA_Survival/dist/*.whl
