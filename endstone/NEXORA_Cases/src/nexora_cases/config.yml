@@ -15,14 +15,14 @@ broadcast-rare:
 cases:
   keys:
     rewards:
-      - {name: "Привилегия ВИП", weight: 24, type: donate_rank, rank: nova}
-      - {name: "Привилегия ПРЕМИУМ", weight: 20, type: donate_rank, rank: pulse}
-      - {name: "Привилегия КРЕАТИВ", weight: 16, type: donate_rank, rank: vortex}
-      - {name: "Привилегия КОРОЛЬ", weight: 12, type: donate_rank, rank: eclipse}
-      - {name: "Привилегия ФЕНИКС", weight: 9, type: donate_rank, rank: astral}
-      - {name: "Привилегия ГРИФЕР", weight: 7, type: donate_rank, rank: phantom}
-      - {name: "Привилегия МАГИСТР", weight: 5, type: donate_rank, rank: sovereign}
-      - {name: "Привилегия СОЗДАТЕЛЬ", weight: 2, type: donate_rank, rank: infinity}
+      - {name: "Привилегия Искра", weight: 24, type: donate_rank, rank: nova}
+      - {name: "Привилегия Рубин", weight: 20, type: donate_rank, rank: pulse}
+      - {name: "Привилегия Сапфир", weight: 16, type: donate_rank, rank: vortex}
+      - {name: "Привилегия Аметист", weight: 12, type: donate_rank, rank: eclipse}
+      - {name: "Привилегия Изумруд", weight: 9, type: donate_rank, rank: astral}
+      - {name: "Привилегия Обсидиан", weight: 7, type: donate_rank, rank: phantom}
+      - {name: "Привилегия Титан", weight: 5, type: donate_rank, rank: sovereign}
+      - {name: "Привилегия Бессмертный", weight: 2, type: donate_rank, rank: infinity}
       - {name: "Ключ от кейса ДОНАТ-ПРЕДМЕТОВ", weight: 14, type: case_key, case: items, amount: 1, icon: "minecraft:tripwire_hook"}
   nexcoins:
     rewards:
@@ -40,14 +40,14 @@ cases:
       - {name: "5 000 NEXCoins — JACKPOT", weight: 1, type: command, commands: ["nexcoin give %player% 5000"]}
   donate:
     rewards:
-      - {name: "Привилегия ВИП", weight: 24, type: donate_rank, rank: nova}
-      - {name: "Привилегия ПРЕМИУМ", weight: 20, type: donate_rank, rank: pulse}
-      - {name: "Привилегия КРЕАТИВ", weight: 16, type: donate_rank, rank: vortex}
-      - {name: "Привилегия КОРОЛЬ", weight: 12, type: donate_rank, rank: eclipse}
-      - {name: "Привилегия ФЕНИКС", weight: 9, type: donate_rank, rank: astral}
-      - {name: "Привилегия ГРИФЕР", weight: 7, type: donate_rank, rank: phantom}
-      - {name: "Привилегия МАГИСТР", weight: 5, type: donate_rank, rank: sovereign}
-      - {name: "Привилегия СОЗДАТЕЛЬ", weight: 2, type: donate_rank, rank: infinity}
+      - {name: "Привилегия Искра", weight: 24, type: donate_rank, rank: nova}
+      - {name: "Привилегия Рубин", weight: 20, type: donate_rank, rank: pulse}
+      - {name: "Привилегия Сапфир", weight: 16, type: donate_rank, rank: vortex}
+      - {name: "Привилегия Аметист", weight: 12, type: donate_rank, rank: eclipse}
+      - {name: "Привилегия Изумруд", weight: 9, type: donate_rank, rank: astral}
+      - {name: "Привилегия Обсидиан", weight: 7, type: donate_rank, rank: phantom}
+      - {name: "Привилегия Титан", weight: 5, type: donate_rank, rank: sovereign}
+      - {name: "Привилегия Бессмертный", weight: 2, type: donate_rank, rank: infinity}
   items:
     rewards:
       - {name: "§3§lТалисман Глубин", weight: 30, type: command, commands: ["donshop give %player% t_deep"], icon: "nexora:t_deep"}
