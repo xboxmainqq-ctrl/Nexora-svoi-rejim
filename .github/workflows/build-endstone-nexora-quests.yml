@@ -1,0 +1,38 @@
+name: Build Endstone NEXORA Quests
+
+on:
+  push:
+    paths:
+      - "endstone/NEXORA_Quests/**"
+      - ".github/workflows/build-endstone-nexora-quests.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Quests/**"
+      - ".github/workflows/build-endstone-nexora-quests.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Quests/src
+      - name: Verify Endstone API imports
+        run: PYTHONPATH=endstone/NEXORA_Quests/src python -c "from endstone import Player; from endstone.event import ActorDeathEvent, BlockBreakEvent, PlayerJoinEvent; from endstone.form import ActionForm; from nexora_quests import NEXORAQuests; assert hasattr(Player, 'give_exp') and hasattr(Player, 'send_form') and hasattr(ActorDeathEvent, 'damage_source'); print(NEXORAQuests.api_version)"
+      - name: Build wheel
+        working-directory: endstone/NEXORA_Quests
+        run: python -m build --wheel
+      - name: Verify entry point
+        working-directory: endstone/NEXORA_Quests
+        run: python -m pip install --no-deps dist/*.whl && python -c "from importlib.metadata import entry_points; assert 'nexora_quests' in {ep.name for ep in entry_points(group='endstone')}; print('wheel ready')"
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-quests-wheel
+          path: endstone/NEXORA_Quests/dist/*.whl
