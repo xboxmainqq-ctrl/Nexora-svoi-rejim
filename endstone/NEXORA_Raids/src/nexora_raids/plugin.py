@@ -62,6 +62,7 @@ class NEXORARaids(Plugin):
         "raid": {
             "description": "Открыть зал древнего стража.",
             "usages": ["/raid", "/raid leave", "/raid build", "/raid setspawn", "/raid setexit"],
+            "permissions": ["nexora.raids.use"],
         },
     }
     permissions = {
