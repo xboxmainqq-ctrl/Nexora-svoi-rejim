@@ -58,6 +58,7 @@ class RaidRun:
 
 class NEXORARaids(Plugin):
     api_version = "0.11"
+    soft_depend = ["nexora_core"]
     commands = {
         "raid": {
             "description": "Открыть зал древнего стража.",
@@ -96,6 +97,10 @@ class NEXORARaids(Plugin):
     def on_enable(self) -> None:
         self.save_default_config()
         self.positions = JsonStore(self.data_folder / "positions.json")
+        try:
+            self.core = self.server.plugin_manager.get_plugin("nexora_core")
+        except Exception:
+            self.core = None
         self.runs: dict[str, RaidRun] = {}
         self.owners: dict[int, RaidRun] = {}
         self._import_legacy_positions()
@@ -469,7 +474,14 @@ class NEXORARaids(Plugin):
             self._cleanup(run)
 
     def _is_admin(self, player: Player) -> bool:
-        return player.is_op or player.has_permission("nexora.raids.admin")
+        if player.is_op or player.has_permission("nexora.raids.admin"):
+            return True
+        if self.core is not None:
+            try:
+                return self.core._staff_rank(player) in {"admin", "staff"}
+            except Exception:
+                return False
+        return False
 
     def on_command(self, sender: CommandSender, command: Command, args: list[str]) -> bool:
         if not isinstance(sender, Player):
