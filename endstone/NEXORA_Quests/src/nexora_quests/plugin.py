@@ -36,6 +36,7 @@ class NEXORAQuests(Plugin):
         "quests": {
             "description": "Журнал ежедневных и еженедельных заданий NEXORA.",
             "usages": ["/quests", "/quests admin tokens <player: target> <amount: int>"],
+            "permissions": ["nexora.quests.use"],
         },
     }
     permissions = {
