@@ -11,6 +11,7 @@ from endstone import Player
 from endstone.level import Location
 from endstone.command import Command, CommandSender
 from endstone.event import PlayerChatEvent, PlayerJoinEvent, event_handler
+from endstone.form import ActionForm
 from endstone.inventory import ItemStack
 from endstone.plugin import Plugin
 
@@ -69,6 +70,10 @@ class NEXORASurvival(Plugin):
         "mute": {"description": "Выдать мут.", "usages": ["/mute <player: string> [duration: string] <reason: message>"], "permissions": ["nexora.survival.staff"]},
         "unban": {"description": "Снять бан.", "usages": ["/unban <player: string>"], "permissions": ["nexora.survival.staff"]},
         "unmute": {"description": "Снять мут.", "usages": ["/unmute <player: string>"], "permissions": ["nexora.survival.staff"]},
+        "shop": {"description": "Открыть магазин NEXORA.", "usages": ["/shop"]},
+        "clan": {"description": "Управление кланом.", "usages": ["/clan [action: string] [target: string]"]},
+        "cc": {"description": "Чат клана.", "usages": ["/cc <message: message>"]},
+        "gear": {"description": "Выдать особую экипировку.", "usages": ["/gear give <player: target> <id: string>"], "permissions": ["nexora.survival.admin"]},
     }
     permissions = {
         "nexora.survival.admin": {"description": "Полное управление NEXORA Survival.", "default": "op"},
@@ -117,6 +122,7 @@ class NEXORASurvival(Plugin):
             "kits": JsonStore(self.data_folder / "kits.json"),
             "moderation": JsonStore(self.data_folder / "moderation.json"),
             "reports": JsonStore(self.data_folder / "reports.json"),
+            "clans": JsonStore(self.data_folder / "clans.json"),
         }
         self.tpa_requests: dict[str, tuple[str, float]] = {}
         self.last_teleport: dict[str, float] = {}
@@ -252,6 +258,14 @@ class NEXORASurvival(Plugin):
             return self._report_command(sender, name, args)
         if name in {"kick", "ban", "mute", "unban", "unmute"}:
             return self._moderation_command(sender, name, args)
+        if name == "shop":
+            return self._shop_command(sender)
+        if name == "clan":
+            return self._clan_command(sender, args)
+        if name == "cc":
+            return self._clan_chat(sender, args)
+        if name == "gear":
+            return self._gear_command(sender, args)
         return False
 
     def _economy_command(self, sender: CommandSender, name: str, args: list[str]) -> bool:
@@ -588,6 +602,410 @@ class NEXORASurvival(Plugin):
             return None
         units = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
         return sum(int(match.group(1)) * units[match.group(2)] for match in matches)
+
+
+    SHOP_SECTIONS = [
+        ("§6ЕДА", [
+            ("Хлеб", "Еда на каждый день", 297, 16, 72),
+            ("Яблоки", "Быстрый перекус", 260, 16, 48),
+            ("Стейк", "Сытная еда", 364, 16, 144),
+            ("Жареная свинина", "Сытная еда", 320, 16, 120),
+            ("Жареная рыба", "Еда для путешествий", 350, 16, 96),
+            ("Печёный картофель", "Простой запас еды", 393, 16, 72),
+            ("Золотое яблоко", "Редкая еда для PvP", 322, 2, 180),
+            ("Тыквенный пирог", "Сладкий запас еды", 400, 8, 84),
+        ]),
+        ("§6БЛОКИ", [
+            ("Булыжник", "Строительный блок", 4, 64, 96),
+            ("Камень", "Строительный блок", 1, 64, 96),
+            ("Дубовые доски", "Для строительства и крафта", 5, 64, 96),
+            ("Дубовые брёвна", "Материал для строительства", 17, 32, 96),
+            ("Стекло", "Для окон и декора", 20, 32, 70),
+            ("Песок", "Строительство и плавка", 12, 64, 96),
+            ("Гравий", "Строительный материал", 13, 64, 96),
+            ("Обсидиан", "Прочный блок для баз", 49, 16, 220),
+            ("Незерак", "Блок Нижнего мира", 87, 32, 70),
+            ("Блок железа", "Хранение ресурсов", 42, 4, 240),
+        ]),
+        ("§aФЕРМА", [
+            ("Семена пшеницы", "Посадка пшеницы", 295, 16, 24),
+            ("Семена тыквы", "Посадка тыквы", 361, 8, 25),
+            ("Семена арбуза", "Посадка арбуза", 362, 8, 25),
+            ("Морковь", "Для посадки и еды", 391, 16, 30),
+            ("Картофель", "Для посадки и еды", 392, 16, 30),
+            ("Сахарный тростник", "Для фермы и крафта", 338, 16, 35),
+            ("Тыква", "Для фермы", 86, 8, 36),
+            ("Арбуз", "Для фермы", 103, 8, 48),
+            ("Костная мука", "Ускоряет рост растений", 351, 15, 45),
+            ("Ведро воды", "Для полива и ферм", 325, 1, 90),
+        ]),
+        ("§dРЕСУРСЫ", [
+            ("Железный слиток", "Материал для крафта", 265, 16, 144),
+            ("Золотой слиток", "Материал для крафта", 266, 8, 100),
+            ("Алмаз", "Ценный ресурс", 264, 4, 300),
+            ("Изумруд", "Ценный ресурс", 388, 4, 180),
+            ("Уголь", "Топливо для печи", 263, 32, 96),
+            ("Редстоун", "Для механизмов", 331, 32, 75),
+            ("Нить", "Для крафта", 287, 16, 48),
+            ("Порох", "Для крафта", 289, 16, 72),
+            ("Кожа", "Для крафта", 334, 16, 72),
+            ("Слизь", "Для механизмов", 341, 8, 90),
+        ]),
+    ]
+
+    GEAR_CATALOG = {
+        "rust_blade": ("Ржавая сабля", 268, 250, "+1 урона · яд на 2 сек."),
+        "stone_cleaver": ("Каменный тесак", 272, 650, "+1.8 урона · замедление на 2 сек."),
+        "iron_fang": ("Железный клык", 267, 1400, "+2.5 урона · вампиризм 8%"),
+        "gold_dagger": ("Золотой кинжал", 283, 1900, "+2.2 урона · скорость на 2 сек."),
+        "diamond_edge": ("Алмазный разрез", 276, 4500, "+3.5 урона · слабость на 3 сек."),
+        "war_axe": ("Топор берсерка", 258, 5200, "+4 урона · поджог на 2 сек."),
+        "hunter_bow": ("Лук охотника", 261, 3200, "+2 урона · замедление на 2 сек."),
+        "arcane_staff": ("Посох искр", 369, 6000, "+3 урона · отравление на 3 сек."),
+        "scout": ("Комплект разведчика", 310, 900, "Алмазная броня · 3% защиты за часть · полный комплект +4%"),
+        "guard": ("Комплект стража", 310, 2600, "Алмазная броня · 4% защиты за часть · полный комплект +5%"),
+        "knight": ("Комплект рыцаря", 310, 5200, "Алмазная броня · 5% защиты за часть · полный комплект +6%"),
+        "raider": ("Комплект налётчика", 310, 6800, "Алмазная броня · 6% защиты за часть · полный комплект +7%"),
+        "dragon": ("Комплект дракона", 310, 12500, "Алмазная броня · 7% защиты за часть · полный комплект +8%"),
+        "stone_pickaxe": ("Каменная кирка", 274, 180, "Для добычи камня и руды"),
+        "iron_pickaxe": ("Железная кирка", 257, 650, "Прочная кирка для шахты"),
+        "diamond_pickaxe": ("Алмазная кирка", 278, 2400, "Быстрая кирка для шахты"),
+        "stone_axe": ("Каменный топор", 275, 180, "Для рубки деревьев"),
+        "iron_axe": ("Железный топор", 258, 650, "Прочный топор лесоруба"),
+        "diamond_axe": ("Алмазный топор", 279, 2400, "Быстрый топор лесоруба"),
+        "stone_shovel": ("Каменная лопата", 273, 120, "Для земли, песка и гравия"),
+        "iron_shovel": ("Железная лопата", 256, 450, "Прочная лопата"),
+        "diamond_shovel": ("Алмазная лопата", 277, 1600, "Быстрая лопата"),
+        "iron_hoe": ("Железная мотыга", 292, 400, "Для обработки грядок"),
+        "diamond_hoe": ("Алмазная мотыга", 293, 1200, "Прочная мотыга для фермы"),
+        "shears": ("Ножницы", 359, 300, "Для шерсти и листвы"),
+        "fishing_rod": ("Удочка", 346, 350, "Для рыбалки"),
+        "flint_steel": ("Огниво", 259, 250, "Для розжига огня"),
+    }
+
+    def _shop_command(self, sender: CommandSender) -> bool:
+        if not isinstance(sender, Player):
+            sender.send_message("Магазин доступен только в игре.")
+            return True
+        form = ActionForm(
+            title="§l§0NEXORA §8| §6МАГАЗИН",
+            content=f"§7Выбери раздел магазина.\n§7Твой баланс: {self._money(self._balance(self._uuid(sender)))}",
+            on_submit=lambda player, index: self._shop_section(player, index) if 0 <= index < len(self.SHOP_SECTIONS) else None,
+        )
+        for title, _ in self.SHOP_SECTIONS:
+            form.add_button(title)
+        form.add_button("§cЗакрыть")
+        sender.send_form(form)
+        return True
+
+    def _shop_section(self, player: Player, section_index: int) -> None:
+        title, goods = self.SHOP_SECTIONS[section_index]
+        form = ActionForm(
+            title=f"§l§0NEXORA §8| {title}",
+            content=f"§7Баланс: {self._money(self._balance(self._uuid(player)))}",
+            on_submit=lambda selected, index: self._shop_good(selected, section_index, index)
+            if 0 <= index < len(goods) else self._shop_command(selected),
+        )
+        for name, description, _item_id, count, price in goods:
+            form.add_button(f"§f{name}\n§8{description} · {count} шт. · §e{price} монет")
+        form.add_button("§cНазад")
+        player.send_form(form)
+
+    def _shop_good(self, player: Player, section_index: int, good_index: int) -> None:
+        name, description, legacy_id, count, price = self.SHOP_SECTIONS[section_index][1][good_index]
+        total = self._balance(self._uuid(player))
+        form = ActionForm(
+            title=f"§l§0NEXORA §8| §e{name}",
+            content=f"§7{description}\n§7В наборе: §f{count}\n§7Цена: §e{price} монет\n§7Твой баланс: §e{total}",
+            on_submit=lambda selected, index: self._buy_shop_good(selected, section_index, good_index, (1, 2, 4)[index])
+            if 0 <= index < 3 else self._shop_section(selected, section_index),
+        )
+        for packs in (1, 2, 4):
+            form.add_button(f"§aКупить ×{packs} §8— §e{price * packs} монет")
+        form.add_button("§cНазад")
+        player.send_form(form)
+
+    def _buy_shop_good(self, player: Player, section_index: int, good_index: int, packs: int) -> None:
+        name, _description, legacy_id, count, price = self.SHOP_SECTIONS[section_index][1][good_index]
+        total_price = price * packs
+        player_id = self._uuid(player)
+        if self._balance(player_id) < total_price:
+            player.send_message(f"{self.PREFIX}§cНедостаточно монет.")
+            return
+        item_name = self.LEGACY_ITEMS.get(legacy_id)
+        if not item_name:
+            player.send_message(f"{self.PREFIX}§cПредмет пока не перенесён в каталог.")
+            return
+        stack = ItemStack(item_name, count * packs)
+        leftovers = player.inventory.add_item(stack)
+        leftover_count = sum(item.amount for item in leftovers.values())
+        delivered = count * packs - leftover_count
+        if delivered <= 0:
+            player.send_message(f"{self.PREFIX}§cВ инвентаре нет места.")
+            return
+        charged = (total_price * delivered + count * packs - 1) // (count * packs)
+        self._set_balance(player_id, self._balance(player_id) - charged)
+        player.send_message(f"{self.PREFIX}§aКуплено: §f{name} ×{delivered} §8| §e-{charged} монет")
+
+    def _gear_command(self, sender: CommandSender, args: list[str]) -> bool:
+        if not self._is_admin(sender):
+            sender.send_message(f"{self.PREFIX}§cНедостаточно прав.")
+            return True
+        if len(args) < 3 or args[0].lower() != "give":
+            sender.send_message(f"{self.PREFIX}§e/gear give <игрок> <id>")
+            sender.send_message("§7ID: " + ", ".join(self.GEAR_CATALOG))
+            return True
+        target = self._online(args[1])
+        gear = self.GEAR_CATALOG.get(args[2].lower())
+        if target is None or gear is None:
+            sender.send_message(f"{self.PREFIX}§cИгрок или ID экипировки не найден.")
+            return True
+        name, legacy_id, _price, description = gear
+        item_name = self.LEGACY_ITEMS.get(legacy_id)
+        if not item_name:
+            sender.send_message(f"{self.PREFIX}§cПредмет не поддерживается.")
+            return True
+        pieces = 4 if args[2].lower() in {"scout", "guard", "knight", "raider", "dragon"} else 1
+        for index in range(pieces):
+            stack = ItemStack(item_name, 1)
+            meta = stack.item_meta
+            slot_names = ("Шлем", "Нагрудник", "Поножи", "Ботинки")
+            meta.display_name = f"§b{name}" + (f" §8· {slot_names[index]}" if pieces == 4 else "")
+            meta.lore = [f"§7{description}", f"§8NEXORA_GEAR:{args[2].lower()}"]
+            stack.set_item_meta(meta)
+            target.inventory.add_item(stack)
+        sender.send_message(f"{self.PREFIX}§aВыдано: §f{name} §aигроку §f{target.name}")
+        target.send_message(f"{self.PREFIX}§aТебе выдано: §f{name}")
+        return True
+
+    def _clan_data(self) -> dict[str, Any]:
+        return self.stores["clans"].data
+
+    def _clan_id(self, player_id: str) -> str:
+        for clan_id, clan in self._clan_data().setdefault("clans", {}).items():
+            if clan.get("leader") == player_id or player_id in clan.get("members", []):
+                return clan_id
+        return ""
+
+    def _clan_role(self, clan_id: str, player_id: str) -> str:
+        clan = self._clan_data()["clans"][clan_id]
+        if clan.get("leader") == player_id:
+            return "лидер"
+        if player_id in clan.get("officers", []):
+            return "заместитель"
+        return "участник"
+
+    def _clan_name(self, clan_id: str) -> str:
+        return str(self._clan_data().get("clans", {}).get(clan_id, {}).get("name", clan_id))
+
+    def _clan_broadcast(self, clan_id: str, message: str) -> None:
+        clan = self._clan_data().get("clans", {}).get(clan_id, {})
+        member_ids = set(clan.get("members", [])) | ({clan.get("leader")} if clan.get("leader") else set())
+        for player in self.server.online_players:
+            if self._uuid(player) in member_ids:
+                player.send_message(message)
+
+    def _clan_command(self, sender: CommandSender, args: list[str]) -> bool:
+        if not isinstance(sender, Player):
+            sender.send_message("Команды клана доступны только игроку.")
+            return True
+        player = sender
+        player_id = self._uuid(player)
+        clans = self._clan_data().setdefault("clans", {})
+        invites = self._clan_data().setdefault("invites", {})
+        if not args:
+            clan_id = self._clan_id(player_id)
+            if clan_id:
+                clan = clans[clan_id]
+                player.send_message(f"{self.PREFIX}§bКлан {clan['name']} §8| §7Роль: §f{self._clan_role(clan_id, player_id)} §8| §7Участников: §f{len(clan.get('members', [])) + 1}/20")
+                player.send_message("§7Команды: /clan info, /clan invite, /clan leave, /cc")
+            else:
+                player.send_message(f"{self.PREFIX}§7Создай клан: §e/clan create <название> §7или прими приглашение: §e/clan accept")
+            return True
+        action = args[0].lower()
+        clan_id = self._clan_id(player_id)
+        if action == "create":
+            name = self._clean(" ".join(args[1:]))
+            if clan_id or len(name) < 3 or len(name) > 16 or not re.fullmatch(r"[A-Za-zА-Яа-яЁё0-9_ -]+", name):
+                player.send_message(f"{self.PREFIX}§cНельзя создать клан: проверь название (3–16 символов) и своё участие в клане.")
+                return True
+            new_id = name.casefold().replace(" ", "_")
+            if new_id in clans:
+                player.send_message(f"{self.PREFIX}§cЭто название уже занято.")
+                return True
+            clans[new_id] = {"name": name, "leader": player_id, "members": [], "officers": [], "color": "§b"}
+            self._save("clans")
+            player.send_message(f"{self.PREFIX}§aКлан §b{name} §aсоздан. Ты лидер.")
+            return True
+        if action == "invite":
+            if not clan_id or self._clan_role(clan_id, player_id) == "участник" or len(args) < 2:
+                player.send_message(f"{self.PREFIX}§cПриглашать могут только лидер и заместители: /clan invite <игрок>")
+                return True
+            target = self._online(args[1])
+            clan = clans[clan_id]
+            if target is None or self._clan_id(self._uuid(target)) or len(clan.get("members", [])) >= 19:
+                player.send_message(f"{self.PREFIX}§cИгрок не найден, уже в клане или клан заполнен (20/20).")
+                return True
+            target_id = self._uuid(target)
+            invites.setdefault(target_id, {})[clan_id] = time.time()
+            self._save("clans")
+            target.send_message(f"{self.PREFIX}§b{player.name} §7приглашает тебя в клан §f{clan['name']}§7. /clan accept")
+            player.send_message(f"{self.PREFIX}§aПриглашение отправлено.")
+            return True
+        if action == "accept":
+            if clan_id:
+                player.send_message(f"{self.PREFIX}§cТы уже состоишь в клане.")
+                return True
+            clan_id = args[1].casefold() if len(args) > 1 else ""
+            pending = invites.get(player_id, {})
+            if not clan_id:
+                valid = [key for key, stamp in pending.items() if key in clans and time.time() - float(stamp) <= 300]
+                clan_id = valid[-1] if valid else ""
+            stamp = pending.get(clan_id)
+            if not stamp or clan_id not in clans or time.time() - float(stamp) > 300:
+                player.send_message(f"{self.PREFIX}§cДействующего приглашения нет.")
+                return True
+            clan = clans[clan_id]
+            if len(clan.get("members", [])) >= 19:
+                player.send_message(f"{self.PREFIX}§cКлан заполнен.")
+                return True
+            clan.setdefault("members", []).append(player_id)
+            invites.pop(player_id, None)
+            self._save("clans")
+            player.send_message(f"{self.PREFIX}§aТы вступил в клан §b{clan['name']}§a.")
+            self._clan_broadcast(clan_id, f"§b{player.name} §7вступил в клан.")
+            return True
+        if action == "deny":
+            invites.pop(player_id, None)
+            self._save("clans")
+            player.send_message(f"{self.PREFIX}§7Приглашения отклонены.")
+            return True
+        if action == "info":
+            if not clan_id:
+                player.send_message(f"{self.PREFIX}§cТы не состоишь в клане.")
+                return True
+            clan = clans[clan_id]
+            leader = next((p.name for p in self.server.online_players if self._uuid(p) == clan.get("leader")), clan.get("leader", "?")[:8])
+            player.send_message("§8§m------------------------")
+            player.send_message(f"§b§lКЛАН §f{clan['name']}")
+            player.send_message(f"§7Лидер: §f{leader}")
+            player.send_message(f"§7Участников: §f{len(clan.get('members', [])) + 1}/20")
+            player.send_message(f"§7Твоя роль: §b{self._clan_role(clan_id, player_id)}")
+            for member_id in clan.get("members", []):
+                member_name = next((p.name for p in self.server.online_players if self._uuid(p) == member_id), member_id[:8])
+                role = "заместитель" if member_id in clan.get("officers", []) else "участник"
+                player.send_message(f"§8• §f{member_name} §7— {role}")
+            return True
+        if action == "list":
+            player.send_message(f"{self.PREFIX}§bКланы:")
+            for key, clan in list(clans.items())[:20]:
+                player.send_message(f"§8• §f{clan.get('name', key)} §7— {len(clan.get('members', [])) + 1}/20")
+            return True
+        if action == "leave":
+            if not clan_id or self._clan_role(clan_id, player_id) == "лидер":
+                player.send_message(f"{self.PREFIX}§cЛидер не может выйти. Передай лидерство или распусти клан.")
+                return True
+            clan = clans[clan_id]
+            clan["members"] = [value for value in clan.get("members", []) if value != player_id]
+            clan["officers"] = [value for value in clan.get("officers", []) if value != player_id]
+            self._save("clans")
+            player.send_message(f"{self.PREFIX}§7Ты покинул клан.")
+            self._clan_broadcast(clan_id, f"§f{player.name} §7покинул клан.")
+            return True
+        if action == "disband":
+            if not clan_id or self._clan_role(clan_id, player_id) != "лидер":
+                player.send_message(f"{self.PREFIX}§cРаспустить клан может только лидер.")
+                return True
+            clan_name = clans[clan_id].get("name", clan_id)
+            self._clan_broadcast(clan_id, f"§cКлан {clan_name} распущен лидером.")
+            clans.pop(clan_id, None)
+            self._save("clans")
+            player.send_message(f"{self.PREFIX}§cКлан распущен.")
+            return True
+        if action in {"kick", "promote", "demote", "transfer"}:
+            if not clan_id or len(args) < 2:
+                player.send_message(f"{self.PREFIX}§e/clan {action} <игрок>")
+                return True
+            clan = clans[clan_id]
+            target = self._online(args[1])
+            if target is None or self._clan_id(self._uuid(target)) != clan_id:
+                player.send_message(f"{self.PREFIX}§cИгрок должен быть онлайн и состоять в твоём клане.")
+                return True
+            target_id = self._uuid(target)
+            role = self._clan_role(clan_id, player_id)
+            target_role = self._clan_role(clan_id, target_id)
+            if action == "kick":
+                if role == "участник" or target_role == "лидер" or (role == "заместитель" and target_role == "заместитель"):
+                    player.send_message(f"{self.PREFIX}§cНедостаточно прав для исключения.")
+                    return True
+                clan["members"] = [value for value in clan.get("members", []) if value != target_id]
+                clan["officers"] = [value for value in clan.get("officers", []) if value != target_id]
+                target.send_message(f"{self.PREFIX}§cТебя исключили из клана §f{clan['name']}§c.")
+                self._clan_broadcast(clan_id, f"§f{target.name} §7больше не состоит в клане.")
+            elif action == "promote":
+                if role != "лидер" or target_role == "лидер":
+                    player.send_message(f"{self.PREFIX}§cНазначить заместителя может только лидер.")
+                    return True
+                if target_id not in clan.setdefault("officers", []):
+                    clan["officers"].append(target_id)
+                self._clan_broadcast(clan_id, f"§b{target.name} §7назначен заместителем.")
+            elif action == "demote":
+                if role != "лидер" or target_id not in clan.setdefault("officers", []):
+                    player.send_message(f"{self.PREFIX}§cИгрок не заместитель или ты не лидер.")
+                    return True
+                clan["officers"].remove(target_id)
+                self._clan_broadcast(clan_id, f"§f{target.name} §7больше не заместитель.")
+            elif action == "transfer":
+                if role != "лидер":
+                    player.send_message(f"{self.PREFIX}§cПередать лидерство может только лидер.")
+                    return True
+                clan["members"] = [value for value in clan.get("members", []) if value != target_id]
+                if player_id not in clan["members"]:
+                    clan["members"].append(player_id)
+                clan["leader"] = target_id
+                clan["officers"] = [value for value in clan.get("officers", []) if value not in {target_id, player_id}]
+                self._clan_broadcast(clan_id, f"§b{target.name} §7теперь лидер клана.")
+            self._save("clans")
+            return True
+        if action == "color":
+            if not clan_id or self._clan_role(clan_id, player_id) != "лидер":
+                player.send_message(f"{self.PREFIX}§cМенять цвет клана может только лидер.")
+            elif len(args) > 1 and args[1].lower() == "reset":
+                clans[clan_id]["color"] = "§b"
+                self._save("clans")
+                player.send_message(f"{self.PREFIX}§aЦвет сброшен.")
+            else:
+                player.send_message(f"{self.PREFIX}§7Цвета и оформление: /clan gradient <sunset|ocean|neon|royal>")
+            return True
+        if action == "gradient":
+            if not clan_id or self._clan_role(clan_id, player_id) != "лидер" or len(args) < 2:
+                player.send_message(f"{self.PREFIX}§e/clan gradient <sunset|ocean|neon|royal> (лидер)")
+                return True
+            gradients = {"sunset": "§6", "ocean": "§b", "neon": "§d", "royal": "§5"}
+            selected = gradients.get(args[1].lower())
+            if not selected:
+                player.send_message(f"{self.PREFIX}§cНеизвестный градиент.")
+            else:
+                clans[clan_id]["color"] = selected
+                self._save("clans")
+                player.send_message(f"{self.PREFIX}§aОформление клана обновлено.")
+            return True
+        player.send_message(f"{self.PREFIX}§7Команды: create, invite, accept, deny, leave, disband, kick, promote, demote, transfer, info, color, gradient, list")
+        return True
+
+    def _clan_chat(self, sender: CommandSender, args: list[str]) -> bool:
+        if not isinstance(sender, Player):
+            sender.send_message("Чат клана доступен только игроку.")
+            return True
+        clan_id = self._clan_id(self._uuid(sender))
+        message = self._clean(" ".join(args))
+        if not clan_id or not message:
+            sender.send_message(f"{self.PREFIX}§e/cc <сообщение> (нужно состоять в клане)")
+            return True
+        clan = self._clan_data()["clans"][clan_id]
+        color = clan.get("color", "§b")
+        self._clan_broadcast(clan_id, f"§8[§r{color}{clan['name']}§8] §f{sender.name}§7: §f{message}")
+        return True
 
     @event_handler
     def on_player_join(self, event: PlayerJoinEvent) -> None:
