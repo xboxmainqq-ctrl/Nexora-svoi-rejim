@@ -1,11 +1,14 @@
 import json
+import random
 import time
+
+import yaml
 from pathlib import Path
 from typing import Any
 
 from endstone import Player
 from endstone.command import Command, CommandSender
-from endstone.event import PlayerInteractEvent, PlayerJoinEvent, PlayerQuitEvent, event_handler
+from endstone.event import ActorDamageEvent, PlayerInteractEvent, PlayerJoinEvent, PlayerQuitEvent, event_handler
 from endstone.form import ActionForm
 from endstone.inventory import ItemStack
 from endstone.plugin import Plugin
@@ -22,9 +25,14 @@ class NEXORADonShop(Plugin):
             "permissions": ["nexora.donshop.use"],
         },
         "nexcoins": {
-            "description": "Баланс валюты NEXCoins.",
-            "usages": ["/nexcoins", "/nexcoins give <player: str> <amount: int>", "/nexcoins take <player: str> <amount: int>", "/nexcoins set <player: str> <amount: int>"],
-            "permissions": ["nexora.donshop.coins"],
+            "description": "Показать баланс NEXCoins.",
+            "usages": ["/nexcoins", "/nexcoins <player: str>"],
+            "permissions": ["nexora.donshop.use"],
+        },
+        "nexcoin": {
+            "description": "Управление валютой NEXCoins.",
+            "usages": ["/nexcoin <give|take|set> <player: str> <amount: int>"],
+            "permissions": ["nexora.donshop.use"],
         },
     }
     permissions = {
@@ -77,6 +85,7 @@ class NEXORADonShop(Plugin):
             if not isinstance(loaded, dict):
                 raise RuntimeError("nexcoins.json должен содержать объект; магазин остановлен, чтобы не потерять данные.")
             self.wallet = {str(k): max(0, int(v)) for k, v in loaded.items() if str(k) != "_names"}
+        self._import_legacy_wallet()
         self.cooldowns: dict[str, float] = {}
         self.seal_cooldowns: dict[str, float] = {}
         self.register_events(self)
@@ -85,6 +94,32 @@ class NEXORADonShop(Plugin):
 
     def on_disable(self) -> None:
         self._save_wallet()
+
+    def _import_legacy_wallet(self) -> None:
+        if self.wallet:
+            return
+        candidates = (
+            self.data_folder.parent / "NEXORA_Donate" / "nexcoins.yml",
+            self.data_folder.parent / "legacy" / "NEXORA_Donate" / "nexcoins.yml",
+        )
+        source = next((path for path in candidates if path.is_file()), None)
+        if source is None:
+            return
+        try:
+            raw = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
+            balances = raw.get("balances", {}) if isinstance(raw, dict) else {}
+            if not isinstance(balances, dict):
+                raise ValueError("секция balances должна быть YAML-объектом")
+            for player_id, value in balances.items():
+                try:
+                    self.wallet[str(player_id)] = max(0, int(value))
+                except (TypeError, ValueError):
+                    continue
+            if self.wallet:
+                self._save_wallet()
+                self.logger.info(f"Импортированы старые NEXCoins из {source}; исходный nexcoins.yml не изменён.")
+        except (OSError, UnicodeError, yaml.YAMLError, ValueError, TypeError) as exc:
+            self.logger.error(f"Не удалось импортировать старый nexcoins.yml: {exc}")
 
     def _save_wallet(self) -> None:
         self.wallet_path.parent.mkdir(parents=True, exist_ok=True)
@@ -130,7 +165,7 @@ class NEXORADonShop(Plugin):
         form = ActionForm(title="§l§0✦ NEXORA · ДОНАТ-МАГАЗИН", content=content)
         for cat_id, (title, hint, icon) in self.CATEGORIES.items():
             count = sum(1 for g in self.GOODS.values() if g["cat"] == cat_id)
-            form.add_button(f"{title}\n§8{hint}\n§7Товаров: §f{count}", icon=icon,
+            form.add_button(f"{title}\n§8{hint}\n§7Товаров: §f{count}", icon=icon.replace("minecraft:", "textures/items/"),
                             on_click=lambda selected, category=cat_id: self._open_category(selected, category))
         form.add_button("§bМой баланс NEXCoins", icon="textures/items/diamond",
                         on_click=lambda selected: self._open_root(selected))
@@ -143,7 +178,7 @@ class NEXORADonShop(Plugin):
         for good_id, good in goods:
             form.add_button(
                 f"{good['name']}\n§8{good['desc']}\n§eЦена: §b{self._price(good_id)} NEXCoins",
-                icon=good["item"],
+                icon=good["item"].replace("minecraft:", "textures/items/"),
                 on_click=lambda selected, item_id=good_id: self._open_good(selected, item_id),
             )
         form.add_button("§e← Назад к категориям", on_click=self._open_root)
@@ -206,15 +241,26 @@ class NEXORADonShop(Plugin):
         for good_id, good in self.GOODS.items():
             sender.send_message(f"§7{good_id} §8— §f{good['name']} §8(§b{self._price(good_id)} NEXCoins§8)")
 
-    def _handle_coins(self, sender: CommandSender, args: list[str]) -> bool:
-        if not args:
-            if isinstance(sender, Player):
-                sender.send_message(self.PREFIX + f"§7Баланс: §b{self._balance(sender)} NEXCoins")
-            else:
-                sender.send_message("Использование: /nexcoins <give|take|set> <игрок> <количество>")
+    def _handle_coins(self, sender: CommandSender, command_name: str, args: list[str]) -> bool:
+        if command_name == "nexcoins":
+            if not args:
+                if isinstance(sender, Player):
+                    sender.send_message(self.PREFIX + f"§7Твой баланс: §b{self._balance(sender)} NEXCoins")
+                else:
+                    sender.send_message("Использование: /nexcoins <игрок>")
+                return True
+            if len(args) != 1 or not (sender.is_op or sender.has_permission("nexora.donshop.coins")):
+                sender.send_message("§cНедостаточно прав. Для просмотра чужого баланса: /nexcoins <игрок>.")
+                return True
+            target = self.server.get_player(args[0])
+            if target is None:
+                sender.send_message("§cИгрок должен быть онлайн.")
+                return True
+            sender.send_message(self.PREFIX + f"§7Баланс §f{target.name}§7: §b{self._balance(target)} NEXCoins")
             return True
+
         if len(args) != 3 or args[0].lower() not in {"give", "take", "set"}:
-            sender.send_message("§e/nexcoins give <игрок> <количество> §7| §e/nexcoins take <игрок> <количество> §7| §e/nexcoins set <игрок> <количество>")
+            sender.send_message("§e/nexcoin <give|take|set> <игрок> <количество>")
             return True
         if not (sender.is_op or sender.has_permission("nexora.donshop.coins")):
             sender.send_message("§cНедостаточно прав.")
@@ -224,13 +270,17 @@ class NEXORADonShop(Plugin):
             amount = int(args[2])
         except ValueError:
             amount = -1
-        if target is None or amount < 0:
-            sender.send_message("§cИгрок должен быть онлайн, количество — неотрицательное число.")
+        if target is None or amount < 0 or amount > 1_000_000_000:
+            sender.send_message("§cИгрок должен быть онлайн, количество — от 0 до 1 000 000 000.")
             return True
-        if args[0].lower() == "give":
+        action = args[0].lower()
+        if action == "give":
+            if amount <= 0:
+                sender.send_message("§cДля give укажи сумму больше нуля.")
+                return True
             self._give_coins(target, amount)
-        elif args[0].lower() == "take":
-            if not self._take_coins(target, amount):
+        elif action == "take":
+            if amount <= 0 or not self._take_coins(target, amount):
                 sender.send_message("§cНедостаточно средств или неверная сумма.")
                 return True
         else:
@@ -241,8 +291,8 @@ class NEXORADonShop(Plugin):
         return True
 
     def on_command(self, sender: CommandSender, command: Command, args: list[str]) -> bool:
-        if command.name.lower() == "nexcoins":
-            return self._handle_coins(sender, args)
+        if command.name.lower() in {"nexcoins", "nexcoin"}:
+            return self._handle_coins(sender, command.name.lower(), args)
         if command.name.lower() != "donshop":
             return False
         if not args:
@@ -276,28 +326,37 @@ class NEXORADonShop(Plugin):
         return False
 
     def _tick_buffs(self) -> None:
+        caps = {"speed": 3, "jump_boost": 3, "strength": 2, "haste": 2,
+                "regeneration": 2, "health_boost": 4}
         for player in self.server.online_players:
             try:
-                effects: dict[str, int] = {}
+                levels: dict[str, int] = {}
+
+                def merge(good_id: str) -> None:
+                    for effect, amplifier in self.GOODS[good_id]["effects"]:
+                        levels[effect] = levels.get(effect, 0) + amplifier + 1
+
                 for good_id, good in self.GOODS.items():
                     if good["cat"] == "talisman" and good_id != "t_immortal" and self._has_item(player, good_id):
-                        for effect, amplifier in good["effects"]:
-                            effects[effect] = max(effects.get(effect, -1), amplifier)
+                        merge(good_id)
+
                 offhand = player.inventory.item_in_off_hand
                 if offhand is not None:
                     lore = offhand.item_meta.lore or []
                     for good_id, good in self.GOODS.items():
                         if good["cat"] == "orb" and "NEXORA_DON:" + good_id in lore:
-                            for effect, amplifier in good["effects"]:
-                                effects[effect] = max(effects.get(effect, -1), amplifier)
-                armor = [player.inventory.helmet, player.inventory.chestplate, player.inventory.leggings, player.inventory.boots]
+                            merge(good_id)
+
+                armor = [player.inventory.helmet, player.inventory.chestplate,
+                         player.inventory.leggings, player.inventory.boots]
                 for good_id, good in self.GOODS.items():
                     if good["cat"] == "armor" and good.get("set"):
-                        markers = ["NEXORA_DON:" + good_id]
-                        if all(piece is not None and markers[0] in (piece.item_meta.lore or []) for piece in armor):
-                            for effect, amplifier in good["effects"]:
-                                effects[effect] = max(effects.get(effect, -1), amplifier)
-                for effect, amplifier in effects.items():
+                        marker = "NEXORA_DON:" + good_id
+                        if all(piece is not None and marker in (piece.item_meta.lore or []) for piece in armor):
+                            merge(good_id)
+
+                for effect, level in levels.items():
+                    amplifier = min(caps.get(effect, 1), level) - 1
                     player.perform_command(f"effect @s {effect} 3 {amplifier} true")
             except Exception as exc:
                 self.logger.warning(f"Не удалось обновить эффекты NEXORA_DonShop для {player.name}: {exc}")
@@ -331,6 +390,69 @@ class NEXORADonShop(Plugin):
         if good_id == "p_phoenix":
             player.health = player.max_health
         player.send_message(self.PREFIX + f"§dВыпито: §f{self.GOODS[good_id]['name']}")
+
+    @event_handler
+    def on_actor_damage(self, event: ActorDamageEvent) -> None:
+        victim = event.actor
+        source = event.damage_source
+        source_type = str(source.type).lower()
+        attacker = source.damaging_actor
+
+        if isinstance(victim, Player):
+            if source_type == "fall" and self._has_item(victim, "t_wind"):
+                event.is_cancelled = True
+                return
+
+            armor = [victim.inventory.helmet, victim.inventory.chestplate,
+                     victim.inventory.leggings, victim.inventory.boots]
+            for good_id, reduction in (("a_dragon", 0.12), ("a_shadow", 0.08), ("a_titan", 0.10)):
+                marker = "NEXORA_DON:" + good_id
+                if all(piece is not None and marker in (piece.item_meta.lore or []) for piece in armor):
+                    event.damage = max(0.0, event.damage * (1.0 - reduction))
+                    break
+
+            if (source_type not in {"void", "suicide"} and self._has_item(victim, "t_immortal")
+                    and event.damage >= victim.health):
+                key = self._uuid(victim)
+                now = time.monotonic()
+                if now >= self.seal_cooldowns.get(key, 0.0):
+                    self.seal_cooldowns[key] = now + 600.0
+                    event.is_cancelled = True
+                    victim.health = max(1.0, victim.max_health * 0.5)
+                    victim.perform_command("effect @s regeneration 5 1 true")
+                    victim.perform_command("effect @s resistance 3 2 true")
+                    victim.send_message(self.PREFIX + "§dПечать Бессмертия спасла тебя! §7Перезарядка: 10 минут.")
+                    return
+
+        if not isinstance(attacker, Player) or source_type not in {"entity_attack", "entityattack"}:
+            return
+        held = attacker.inventory.item_in_main_hand
+        if held is None:
+            return
+        lore = held.item_meta.lore or []
+        sword_id = next((gid for gid in ("s_abyss", "s_storm", "s_frost", "s_dawn")
+                         if "NEXORA_DON:" + gid in lore), None)
+        if sword_id is None:
+            return
+        if sword_id == "s_abyss":
+            if random.random() < 0.30:
+                victim.perform_command("effect @s wither 3 0 true")
+            attacker.health = min(attacker.max_health, attacker.health + event.damage * 0.15)
+        elif sword_id == "s_storm" and random.random() < 0.20:
+            event.damage += 4.0
+            victim.perform_command("effect @s slowness 2 1 true")
+            attacker.send_popup("§e⚡ Раскат!")
+        elif sword_id == "s_frost":
+            victim.perform_command("effect @s slowness 3 0 true")
+            if random.random() < 0.25:
+                victim.perform_command("effect @s slowness 2 3 true")
+                attacker.send_popup("§b❄ Ледяной плен!")
+        elif sword_id == "s_dawn":
+            attacker.health = min(attacker.max_health, attacker.health + 1.0)
+            if random.random() < 0.15:
+                attacker.perform_command("effect @s regeneration 4 1 true")
+                attacker.perform_command("effect @s speed 4 0 true")
+                attacker.send_popup("§6☀ Рассвет!")
 
     @event_handler
     def on_player_join(self, event: PlayerJoinEvent) -> None:
