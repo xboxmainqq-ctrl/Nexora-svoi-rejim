@@ -207,14 +207,14 @@ Source: feature/nexora-menus-v2 (the updated 22-item NEXORA_DonShop, not the old
 - Endstone 0.11.16 Python API does not expose a supported arbitrary 54-slot container-opening API or Nukkit custom-item registration. The port therefore uses ActionForms and named vanilla item stacks; it does not claim to be the original chest UI or to activate the old custom-item texture pack.
 - Added a dedicated GitHub Actions wheel build, API import check and 22-item catalogue assertion.
 
-Test status: wheel/API CI succeeded (run 47622871222). No live server or production world was opened. The CI confirms packaging and API imports only; item effects, economy integration and the chest interaction still need a copied-world in-game check.
+Test status: wheel/API CI succeeded (run 47623064952). No live server or production world was opened. The CI confirms packaging and API imports only; item effects, economy integration and the chest interaction still need a copied-world in-game check.
 
 
 ## DonShop UI correction — InventoryUI 54-slot chest
 
 The earlier note that Endstone had no chest-menu option was incomplete. A third-party InventoryUI library provides virtual DOUBLE_CHEST menus. NEXORA_DonShop includes an optional 54-slot adapter with root categories, item pages, detail pages, purchase buttons, balance display, back and close actions. This adapter is disabled by default because available package versions are not safe/compatible enough for the server target; see the safety correction below.
 
-The original Nukkit custom item registration and client texture pack remain unavailable through the supported Endstone Python API; item identities are represented by vanilla stacks with custom names/lore and the source enchantments. The latest wheel/API CI run 47622871222 succeeded after the marker-detection correction: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47622871222. No in-game test was performed.
+The original Nukkit custom item registration and client texture pack remain unavailable through the supported Endstone Python API; item identities are represented by vanilla stacks with custom names/lore and the source enchantments. The latest wheel/API CI run 47623064952 succeeded after the marker-detection and safe-menu configuration corrections: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47623064952. No in-game test was performed.
 
 
 ## DonShop chest dependency safety correction
