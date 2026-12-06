@@ -84,12 +84,15 @@ final class Catalog {
         TALISMAN_FX.put("t_hunter", List.of(new Fx(Effect.SPEED, 0), new Fx(Effect.NIGHT_VISION, 0)));
         TALISMAN_FX.put("t_sage", List.of(new Fx(Effect.REGENERATION, 0), new Fx(Effect.HASTE, 0)));
 
-        ORB_FX.put("o_life", List.of(new Fx(Effect.REGENERATION, 0)));
-        ORB_FX.put("o_storm", List.of(new Fx(Effect.SPEED, 1), new Fx(Effect.JUMP, 0)));
-        ORB_FX.put("o_fury", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.HASTE, 0)));
-        ORB_FX.put("o_abyss", List.of(new Fx(Effect.NIGHT_VISION, 0), new Fx(Effect.WATER_BREATHING, 0)));
-        ORB_FX.put("o_miner", List.of(new Fx(Effect.HASTE, 1), new Fx(Effect.NIGHT_VISION, 0)));
-        ORB_FX.put("o_ember", List.of(new Fx(Effect.FIRE_RESISTANCE, 0)));
+        ORB_FX.put("o_power_1", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.REGENERATION, 0), new Fx(Effect.RESISTANCE, 0)));
+        ORB_FX.put("o_power_2", List.of(new Fx(Effect.STRENGTH, 1), new Fx(Effect.REGENERATION, 1), new Fx(Effect.RESISTANCE, 1)));
+        ORB_FX.put("o_power_3", List.of(new Fx(Effect.STRENGTH, 2), new Fx(Effect.REGENERATION, 2), new Fx(Effect.RESISTANCE, 2)));
+        ORB_FX.put("o_guard_1", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.REGENERATION, 0), new Fx(Effect.RESISTANCE, 0)));
+        ORB_FX.put("o_guard_2", List.of(new Fx(Effect.STRENGTH, 1), new Fx(Effect.REGENERATION, 1), new Fx(Effect.RESISTANCE, 1)));
+        ORB_FX.put("o_guard_3", List.of(new Fx(Effect.STRENGTH, 2), new Fx(Effect.REGENERATION, 2), new Fx(Effect.RESISTANCE, 2)));
+        ORB_FX.put("o_vital_1", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.REGENERATION, 0), new Fx(Effect.RESISTANCE, 0)));
+        ORB_FX.put("o_vital_2", List.of(new Fx(Effect.STRENGTH, 1), new Fx(Effect.REGENERATION, 1), new Fx(Effect.RESISTANCE, 1)));
+        ORB_FX.put("o_vital_3", List.of(new Fx(Effect.STRENGTH, 2), new Fx(Effect.REGENERATION, 2), new Fx(Effect.RESISTANCE, 2)));
 
         SET_FX.put("a_dragon", List.of(new Fx(Effect.FIRE_RESISTANCE, 0), new Fx(Effect.HEALTH_BOOST, 0)));
         SET_FX.put("a_shadow", List.of(new Fx(Effect.SPEED, 1), new Fx(Effect.JUMP, 0)));
@@ -99,11 +102,10 @@ final class Catalog {
         POTION_FX.put("p_cheetah", List.of(new Brew(Effect.SPEED, 2, 240), new Brew(Effect.JUMP, 2, 240)));
         POTION_FX.put("p_phoenix", List.of(new Brew(Effect.REGENERATION, 2, 20), new Brew(Effect.ABSORPTION, 3, 120),
                 new Brew(Effect.FIRE_RESISTANCE, 0, 300)));
-        POTION_FX.put("p_miner", List.of(new Brew(Effect.HASTE, 2, 300), new Brew(Effect.NIGHT_VISION, 0, 480)));
+        POTION_FX.put("p_miner", List.of(new Brew(Effect.HASTE, 2, 300)));
         POTION_FX.put("p_dragon", List.of(new Brew(Effect.RESISTANCE, 2, 90), new Brew(Effect.FIRE_RESISTANCE, 0, 300),
                 new Brew(Effect.STRENGTH, 0, 90)));
-        POTION_FX.put("p_ghost", List.of(new Brew(Effect.INVISIBILITY, 0, 180), new Brew(Effect.SPEED, 1, 180),
-                new Brew(Effect.NIGHT_VISION, 0, 180)));
+        POTION_FX.put("p_ghost", List.of(new Brew(Effect.INVISIBILITY, 0, 180), new Brew(Effect.SPEED, 1, 180)));
 
         SET_CUT.put("a_dragon", 0.12);
         SET_CUT.put("a_shadow", 0.08);
@@ -115,27 +117,7 @@ final class Catalog {
     private static final List<Good> GOODS = new ArrayList<>();
 
     static {
-        // ---- talismans
-        GOODS.add(new Good("t_phoenix", Category.TALISMAN, "§6§lТалисман Феникса",
-                "Пламя, которое не даёт сгореть", List.of(
-                "§e▸ Прилив здоровья I §7(+2 сердца)", "§e▸ Огнестойкость"), 700,
-                () -> List.of(talisman("minecraft:magma_cream", 378, "§6§lТалисман Феникса", "t_phoenix",
-                        "§e▸ Прилив здоровья I §7(+2 сердца)", "§e▸ Огнестойкость"))));
-        GOODS.add(new Good("t_wind", Category.TALISMAN, "§b§lТалисман Ветра",
-                "Лёгкость птицы", List.of(
-                "§e▸ Скорость I", "§e▸ Прыгучесть II", "§e▸ Нет урона от падения"), 600,
-                () -> List.of(talisman("minecraft:feather", 288, "§b§lТалисман Ветра", "t_wind",
-                        "§e▸ Скорость I", "§e▸ Прыгучесть II", "§e▸ Нет урона от падения"))));
-        GOODS.add(new Good("t_titan", Category.TALISMAN, "§c§lТалисман Титана",
-                "Сила гор в одном камне", List.of(
-                "§e▸ Сила I", "§e▸ Спешка I"), 900,
-                () -> List.of(talisman("minecraft:netherite_ingot", 742, "§c§lТалисман Титана", "t_titan",
-                        "§e▸ Сила I", "§e▸ Спешка I"))));
-        GOODS.add(new Good("t_deep", Category.TALISMAN, "§3§lТалисман Глубин",
-                "Тьма и вода ему не помеха", List.of(
-                "§e▸ Ночное зрение", "§e▸ Подводное дыхание"), 500,
-                () -> List.of(talisman("minecraft:prismarine_crystals", 422, "§3§lТалисман Глубин", "t_deep",
-                        "§e▸ Ночное зрение", "§e▸ Подводное дыхание"))));
+        // ---- unique talisman
         GOODS.add(new Good("t_immortal", Category.TALISMAN, "§d§lПечать Бессмертия",
                 "Один раз спасает от смерти", List.of(
                 "§e▸ Спасает от смертельного удара", "§e▸ Лечит до половины здоровья",
@@ -143,20 +125,6 @@ final class Catalog {
                 () -> List.of(talisman("minecraft:nether_star", 399, "§d§lПечать Бессмертия", "t_immortal",
                         "§e▸ Спасает от смертельного удара", "§e▸ Лечит до половины здоровья",
                         "§e▸ Регенерация II и защита на 3 сек.", "§e▸ Перезарядка: 10 минут"))));
-
-        GOODS.add(new Good("t_guardian", Category.TALISMAN, "§a§lЗнак Стража",
-                "Спокойствие древнего хранителя", List.of("§e▸ Сопротивление I"), 950,
-                () -> List.of(talisman("minecraft:shield", 513, "§a§lЗнак Стража", "t_guardian",
-                        "§e▸ Сопротивление I"))));
-        GOODS.add(new Good("t_hunter", Category.TALISMAN, "§2§lКлык Охотника",
-                "След виден даже в темноте", List.of("§e▸ Скорость I", "§e▸ Ночное зрение"), 750,
-                () -> List.of(talisman("minecraft:compass", 345, "§2§lКлык Охотника", "t_hunter",
-                        "§e▸ Скорость I", "§e▸ Ночное зрение"))));
-        GOODS.add(new Good("t_sage", Category.TALISMAN, "§d§lПечать Мудреца",
-                "Поддерживает силы в долгом бою", List.of("§e▸ Регенерация I", "§e▸ Спешка I"), 1100,
-                () -> List.of(talisman("minecraft:echo_shard", 770, "§d§lПечать Мудреца", "t_sage",
-                        "§e▸ Регенерация I", "§e▸ Спешка I"))));
-
         // ---- swords
         GOODS.add(new Good("s_dawn", Category.SWORD, "§6§lКлинок Рассвета",
                 "Каждый удар лечит хозяина", List.of(
@@ -236,31 +204,36 @@ final class Catalog {
                         new String[]{"§6Бонус полного комплекта:", "§e▸ Урон по тебе −12%", "§e▸ Огнестойкость",
                                 "§e▸ Прилив здоровья I §7(+2 сердца)"},
                         new int[][]{{Enchantment.ID_PROTECTION_ALL, 4}, {Enchantment.ID_MENDING, 1}, {Enchantment.ID_DURABILITY, 3}})));
-        // ---- orbs
-        GOODS.add(new Good("o_life", Category.ORB, "§c§lСфера Жизни",
-                "Бьётся, как живое сердце", List.of("§e▸ Регенерация I"), 600,
-                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§c§lСфера Жизни", "o_life", "§e▸ Регенерация I"))));
-        GOODS.add(new Good("o_storm", Category.ORB, "§f§lСфера Бури",
-                "Несёт тебя, как порыв ветра", List.of("§e▸ Скорость II", "§e▸ Прыгучесть I"), 700,
-                () -> List.of(orb("minecraft:phantom_membrane", 470, "§f§lСфера Бури", "o_storm",
-                        "§e▸ Скорость II", "§e▸ Прыгучесть I"))));
-        GOODS.add(new Good("o_fury", Category.ORB, "§6§lСфера Ярости",
-                "Горячая, как кузнечный огонь", List.of("§e▸ Сила I", "§e▸ Спешка I"), 900,
-                () -> List.of(orb("minecraft:blaze_powder", 377, "§6§lСфера Ярости", "o_fury",
-                        "§e▸ Сила I", "§e▸ Спешка I"))));
-        GOODS.add(new Good("o_abyss", Category.ORB, "§9§lСфера Бездны",
-                "Холодный свет глубин", List.of("§e▸ Ночное зрение", "§e▸ Подводное дыхание"), 500,
-                () -> List.of(orb("minecraft:amethyst_shard", 771, "§9§lСфера Бездны", "o_abyss",
-                        "§e▸ Ночное зрение", "§e▸ Подводное дыхание"))));
+        // ---- spheres: three rows x three columns, each row is one level
+        GOODS.add(new Good("o_power_1", Category.ORB, "§a§lСфера Силы I", "Начальный бафф",
+                List.of("§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"), 600,
+                () -> List.of(orb("minecraft:blaze_powder", 377, "§a§lСфера Силы I", "o_power_1", "§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"))));
+        GOODS.add(new Good("o_guard_1", Category.ORB, "§a§lСфера Защиты I", "Начальный бафф",
+                List.of("§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"), 650,
+                () -> List.of(orb("minecraft:shield", 513, "§a§lСфера Защиты I", "o_guard_1", "§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"))));
+        GOODS.add(new Good("o_vital_1", Category.ORB, "§a§lСфера Жизни I", "Начальный бафф",
+                List.of("§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"), 700,
+                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§a§lСфера Жизни I", "o_vital_1", "§e▸ Сила I", "§e▸ Регенерация I", "§e▸ Сопротивление I"))));
 
-        GOODS.add(new Good("o_miner", Category.ORB, "§7§lСфера Шахтёра",
-                "Помогает работать быстрее и видеть руду", List.of("§e▸ Спешка II", "§e▸ Ночное зрение"), 650,
-                () -> List.of(orb("minecraft:echo_shard", 770, "§7§lСфера Шахтёра", "o_miner",
-                        "§e▸ Спешка II", "§e▸ Ночное зрение"))));
-        GOODS.add(new Good("o_ember", Category.ORB, "§6§lСфера Углей",
-                "Защита от жара и пламени", List.of("§e▸ Огнестойкость"), 550,
-                () -> List.of(orb("minecraft:blaze_rod", 369, "§6§lСфера Углей", "o_ember",
-                        "§e▸ Огнестойкость"))));
+        GOODS.add(new Good("o_power_2", Category.ORB, "§e§lСфера Силы II", "Усиленный бафф",
+                List.of("§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"), 1200,
+                () -> List.of(orb("minecraft:blaze_powder", 377, "§e§lСфера Силы II", "o_power_2", "§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"))));
+        GOODS.add(new Good("o_guard_2", Category.ORB, "§e§lСфера Защиты II", "Усиленный бафф",
+                List.of("§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"), 1300,
+                () -> List.of(orb("minecraft:shield", 513, "§e§lСфера Защиты II", "o_guard_2", "§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"))));
+        GOODS.add(new Good("o_vital_2", Category.ORB, "§e§lСфера Жизни II", "Усиленный бафф",
+                List.of("§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"), 1400,
+                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§e§lСфера Жизни II", "o_vital_2", "§e▸ Сила II", "§e▸ Регенерация II", "§e▸ Сопротивление II"))));
+
+        GOODS.add(new Good("o_power_3", Category.ORB, "§c§lСфера Силы III", "Максимальный бафф",
+                List.of("§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"), 2200,
+                () -> List.of(orb("minecraft:blaze_powder", 377, "§c§lСфера Силы III", "o_power_3", "§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"))));
+        GOODS.add(new Good("o_guard_3", Category.ORB, "§c§lСфера Защиты III", "Максимальный бафф",
+                List.of("§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"), 2400,
+                () -> List.of(orb("minecraft:shield", 513, "§c§lСфера Защиты III", "o_guard_3", "§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"))));
+        GOODS.add(new Good("o_vital_3", Category.ORB, "§c§lСфера Жизни III", "Максимальный бафф",
+                List.of("§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"), 2600,
+                () -> List.of(orb("minecraft:heart_of_the_sea", 467, "§c§lСфера Жизни III", "o_vital_3", "§e▸ Сила III", "§e▸ Регенерация III", "§e▸ Сопротивление III"))));
 
         // ---- elixirs (one purchase = a pack of bottles)
         GOODS.add(potionGood("p_berserk", "§c§lНектар Берсерка", "Кровь кипит, руки сами тянутся к топору", 500,
@@ -271,11 +244,11 @@ final class Catalog {
                 "§6▸ Мгновенное полное исцеление", "§6▸ Регенерация III §7(0:20)", "§6▸ Поглощение IV §7(2:00)",
                 "§6▸ Огнестойкость §7(5:00)"));
         GOODS.add(potionGood("p_miner", "§7§lГномий Самогон", "Крепкий, зато шахта становится светлее", 300,
-                "§7▸ Спешка III §7(5:00)", "§7▸ Ночное зрение §7(8:00)"));
+                "§7▸ Спешка III §7(5:00)"));
         GOODS.add(potionGood("p_dragon", "§5§lДыхание Дракона", "Чешуя, которую не берёт ни огонь, ни меч", 800,
                 "§5▸ Сопротивление III §7(1:30)", "§5▸ Огнестойкость §7(5:00)", "§5▸ Сила I §7(1:30)"));
         GOODS.add(potionGood("p_ghost", "§f§lЭктоплазма Призрака", "Тебя нет. Совсем. Ну почти", 550,
-                "§f▸ Невидимость §7(3:00)", "§f▸ Скорость II §7(3:00)", "§f▸ Ночное зрение §7(3:00)"));
+                "§f▸ Невидимость §7(3:00)", "§f▸ Скорость II §7(3:00)"));
     }
 
     private static Good potionGood(String id, String name, String summary, int price, String... buffs) {
