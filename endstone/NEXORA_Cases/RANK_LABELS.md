@@ -1,0 +1,1 @@
+Case rewards now display the approved Russian rank labels: Искра, Рубин, Сапфир, Аметист, Изумруд, Обсидиан, Титан and Бессмертный. Internal reward IDs remain mapped to Core's new donor rank IDs.
