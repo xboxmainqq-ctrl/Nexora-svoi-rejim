@@ -206,15 +206,48 @@ def paint_tile(rect, bone, face, cube_index):
                        fill=bronze,width=1)
                 d.point((rune_x,cy),fill=pale)
 
+    # Infernal living scars: dark split edges, crimson halo and a hot orange-white core.
+    # The irregular branching pattern varies by cube/face so it does not tile visibly.
+    if mat in ("body", "head", "arm", "leg", "tail", "waist") and w >= 10 and h >= 12:
+        scar_rng = random.Random(20261206 + cube_index * 37 + sum(ord(c) for c in face))
+        scar_count = 1 + (1 if w >= 22 and h >= 18 else 0)
+        for scar_i in range(scar_count):
+            sx = x0 + scar_rng.randint(3, max(3, w-4))
+            sy = y0 + scar_rng.randint(3, max(3, h-4))
+            span = max(3, min(w,h) // scar_rng.randint(3,5))
+            points = [(sx,sy)]
+            px,py=sx,sy
+            for step in range(3):
+                px=max(x0+2,min(x0+w-3,px+scar_rng.randint(-span,span)))
+                py=max(y0+2,min(y0+h-3,py+scar_rng.randint(1,span)))
+                points.append((px,py))
+            # branches look like torn, lightning-shaped flesh rather than straight stripes
+            d.line(points, fill=(8,0,12,255), width=5)
+            d.line(points, fill=(104,3,35,255), width=4)
+            d.line(points, fill=(255,25,38,255), width=2)
+            d.line(points, fill=(255,111,43,255), width=1)
+            bx,by=points[1]
+            for direction in (-1,1):
+                ex=max(x0+2,min(x0+w-3,bx+direction*span))
+                ey=max(y0+2,min(y0+h-3,by+span))
+                branch_pts=[(bx,by),(ex,by+direction*2),(ex,ey)]
+                d.line(branch_pts,fill=(8,0,12,255),width=3)
+                d.line(branch_pts,fill=(213,13,49,255),width=2)
+                d.line(branch_pts,fill=(255,83,42,255),width=1)
+            d.ellipse((sx-2,sy-2,sx+2,sy+2),fill=(255,187,86,255),
+                      outline=(255,39,42,255))
     # Main head's front face: eyes and a jagged furnace mouth, only once.
     if bone == "head" and cube_index == 0 and face == "north" and w >= 20 and h >= 18:
         d.rectangle((x0,y0,x0+w-1,y0+h-1), fill=(29,3,20,255))
         eye_y = y0 + h//3
         for eye_x in (x0+w//4, x0+3*w//4):
-            d.polygon([(eye_x-3,eye_y),(eye_x,eye_y-2),(eye_x+4,eye_y),
-                       (eye_x,eye_y+3)], fill=(255,75,15,255),
-                      outline=(255,207,102,255))
-            d.point((eye_x,eye_y), fill=(255,248,190,255))
+            # Deep sockets, blood-red glow rim, molten iris and a razor pupil.
+            d.ellipse((eye_x-6,eye_y-5,eye_x+6,eye_y+5),
+                      fill=(7,0,12,255),outline=(117,5,36,255),width=2)
+            d.ellipse((eye_x-4,eye_y-3,eye_x+4,eye_y+3),
+                      fill=(255,34,13,255),outline=(255,119,38,255),width=1)
+            d.ellipse((eye_x-2,eye_y-2,eye_x+2,eye_y+2),fill=(255,224,142,255))
+            d.line((eye_x,eye_y-3,eye_x,eye_y+3),fill=(25,0,9,255),width=2)
         mouth_y = y0 + 2*h//3
         d.polygon([(x0+w//4,mouth_y),(x0+3*w//4,mouth_y),
                    (x0+2*w//3,y0+h-2),(x0+w//2,y0+h-1),
@@ -227,10 +260,13 @@ def paint_tile(rect, bone, face, cube_index):
     if bone == "body" and cube_index == 0 and face == "north" and w >= 20 and h >= 20:
         cx,cy=x0+w//2,y0+h//2
         r=max(3,min(w,h)//5)
-        d.ellipse((cx-r,cy-r,cx+r,cy+r),fill=(112,7,30,255),
+        d.ellipse((cx-r-3,cy-r-3,cx+r+3,cy+r+3),fill=(34,0,23,255),
+                  outline=(255,25,54,255),width=2)
+        d.ellipse((cx-r,cy-r,cx+r,cy+r),fill=(183,5,37,255),
                   outline=(255,91,36,255),width=2)
-        d.ellipse((cx-r//2,cy-r//2,cx+r//2,cy+r//2),
-                  fill=(255,115,22,255),outline=(255,220,116,255),width=1)
+        d.polygon([(cx,cy-r+1),(cx+r//2,cy),(cx,cy+r-1),(cx-r//2,cy)],
+                  fill=(255,75,22,255),outline=(255,220,116,255))
+        d.ellipse((cx-2,cy-2,cx+2,cy+2),fill=(255,248,196,255))
 
 cube_count = 0
 def visit(bones):
