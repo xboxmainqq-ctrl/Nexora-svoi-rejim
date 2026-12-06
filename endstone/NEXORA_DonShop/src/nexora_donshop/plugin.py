@@ -50,6 +50,18 @@ class NEXORADonShop(Plugin):
         "potion": ("§l§5ЗЕЛЬЯ", "Одноразовые эликсиры с мощными эффектами", "minecraft:experience_bottle"),
     }
 
+    # The Nukkit catalogue sells three elixirs per purchase.
+    POTION_PACK = 3
+    ENCHANTMENTS = {
+        "s_abyss": {"minecraft:sharpness": 5, "minecraft:looting": 3, "minecraft:unbreaking": 3},
+        "s_storm": {"minecraft:sharpness": 5, "minecraft:fire_aspect": 1, "minecraft:knockback": 2, "minecraft:unbreaking": 3},
+        "s_frost": {"minecraft:sharpness": 5, "minecraft:looting": 3, "minecraft:unbreaking": 3},
+        "s_dawn": {"minecraft:sharpness": 4, "minecraft:looting": 3, "minecraft:mending": 1, "minecraft:unbreaking": 3},
+        "a_dragon": {"minecraft:protection": 4, "minecraft:mending": 1, "minecraft:unbreaking": 3},
+        "a_shadow": {"minecraft:protection": 3, "minecraft:unbreaking": 3},
+        "a_titan": {"minecraft:protection": 4, "minecraft:thorns": 3, "minecraft:unbreaking": 3},
+    }
+
     # IDs, prices and effects are taken from the newer feature/nexora-menus-v2 catalogue.
     GOODS: dict[str, dict[str, Any]] = {
         "t_phoenix": {"cat":"talisman","name":"§6§lТалисман Феникса","item":"minecraft:magma_cream","price":700,"desc":"Пламя, которое не даёт сгореть","lore":["Прилив здоровья I (+2 сердца)","Огнестойкость"],"effects":[("health_boost",0),("fire_resistance",0)]},
@@ -147,11 +159,13 @@ class NEXORADonShop(Plugin):
         self._save_wallet()
         return True
 
-    def _make_item(self, good_id: str, base_type: str | None = None) -> ItemStack:
+    def _make_item(self, good_id: str, base_type: str | None = None, amount: int = 1) -> ItemStack:
         good = self.GOODS[good_id]
-        item = ItemStack(base_type or good["item"], 1)
+        item = ItemStack(base_type or good["item"], amount)
         meta = item.item_meta
         meta.display_name = good["name"]
+        for enchantment, level in self.ENCHANTMENTS.get(good_id, {}).items():
+            meta.add_enchant(enchantment, level, True)
         meta.lore = ["§7" + good["desc"], ""] + ["§e▸ " + line for line in good["lore"]] + ["", "§8NEXORA_DON:" + good_id]
         item.item_meta = meta
         return item
@@ -195,13 +209,14 @@ class NEXORADonShop(Plugin):
         good = self.GOODS[good_id]
         price = self._price(good_id)
         pieces = good.get("set", [good["item"]])
+        piece_count = self.POTION_PACK if good["cat"] == "potion" else len(pieces)
         details = "\n".join("§e▸ " + line for line in good["lore"])
         form = ActionForm(
             title=f"§l§0{good['name']}",
             content=(
                 f"§7{good['desc']}\n\n{details}\n\n"
                 f"§7Цена: §b{price} NEXCoins\n§7Баланс: §f{self._balance(player)} NEXCoins\n"
-                f"§7Получишь предметов: §f{len(pieces)}"
+                f"§7Получишь предметов: §f{piece_count}"
             ),
         )
         form.add_button("§a✦ КУПИТЬ", icon="textures/items/emerald",
@@ -226,8 +241,9 @@ class NEXORADonShop(Plugin):
         if not self._take_coins(player, price):
             player.send_message(self.PREFIX + "§cНе удалось списать NEXCoins. Покупка отменена.")
             return
+        amount = self.POTION_PACK if good["cat"] == "potion" else 1
         for item_type in types:
-            item = self._make_item(good_id, item_type)
+            item = self._make_item(good_id, item_type, amount)
             leftovers = player.inventory.add_item(item)
             if leftovers:
                 # The free-slot check is conservative; if the API still rejects delivery, refund the full price.
@@ -311,8 +327,10 @@ class NEXORADonShop(Plugin):
             if target is None or good_id not in self.GOODS:
                 sender.send_message(self.PREFIX + "§cИгрок должен быть онлайн, id проверь в /donshop list.")
                 return True
-            for item_type in self.GOODS[good_id].get("set", [self.GOODS[good_id]["item"]]):
-                target.inventory.add_item(self._make_item(good_id, item_type))
+            good = self.GOODS[good_id]
+            amount = self.POTION_PACK if good["cat"] == "potion" else 1
+            for item_type in good.get("set", [good["item"]]):
+                target.inventory.add_item(self._make_item(good_id, item_type, amount))
             sender.send_message(self.PREFIX + f"§aВыдано: {self.GOODS[good_id]['name']} §7→ {target.name}")
             return True
         sender.send_message(self.PREFIX + "§e/donshop §7| §e/donshop list §7| §e/donshop give <игрок> <id>")
