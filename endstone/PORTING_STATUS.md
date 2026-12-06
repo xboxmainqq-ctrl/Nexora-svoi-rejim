@@ -280,3 +280,14 @@ No live server or in-game testing was performed; this is configuration-source pa
 - Repeated imports are idempotent and source YAML remains untouched.
 - Standalone Seller applies the same merge rule to legacy `seller-balances.yml` when Survival is not installed.
 - CI includes synthetic migration cases for existing/new/invalid/negative balances, names, and repeated imports.
+
+
+## Full Survival player-data migration
+- Verified the legacy Nukkit storage layouts against the decompiled `TeleportModule`, `SocialModule`, `ModerationModule`, `ReportModule` and `ClanModule`.
+- Startup import covers `economy.yml`, `homes.yml`, `warps.yml`, `kits.yml`, `moderation.yml`, `reports.yml` and `clans.yml`.
+- Changed non-economy stores from all-or-nothing import to recursive record merge: existing Endstone JSON fields win, missing legacy records are added. This prevents a partially migrated JSON file from blocking other players' homes, cooldowns, punishments, reports or clan data.
+- Legacy millisecond timestamps are converted to seconds for kit cooldowns, report timestamps/cooldowns and clan invitations; moderation expiry timestamps are normalized while original record metadata is preserved.
+- Added synthetic CI fixtures for all seven legacy YAML schemas, including locations, kit cooldowns, moderation records, report records, clan membership/colors/invites, partial JSON merges and idempotent repeat imports.
+- Survival migration CI: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47626301149 (success; wheel built and uploaded).
+- Earlier Survival code/build CI: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47626234414 (success).
+- No real player data was copied or modified; no live server/game test was performed.
