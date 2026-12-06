@@ -107,6 +107,47 @@ def paint_tile(rect, bone, face, cube_index):
                 ey=max(y0+1,min(y0+h-2,sy+random.randint(2,7)))
                 d.line((sx,sy,ex,ey),fill=(9,1,13,220),width=2)
                 d.line((sx,sy,ex,ey),fill=(220,39,43,230),width=1)
+
+    # Ornamental pass: etched filigree, runes and layered material details.
+    if w >= 12 and h >= 12:
+        cx, cy = x0 + w//2, y0 + h//2
+        if mat in ("shoulder", "arm", "leg"):
+            gold=(204,133,66,235); hot=(255,103,43,235)
+            d.line((x0+2,y0+3,x0+w//4,y0+2,cx,y0+h//5), fill=gold,width=1)
+            d.line((x0+w-3,y0+3,x0+3*w//4,y0+2,cx,y0+h//5), fill=gold,width=1)
+            d.line((x0+2,y0+h-3,x0+w//4,y0+h-2,cx,y0+4*h//5), fill=gold,width=1)
+            d.line((x0+w-3,y0+h-3,x0+3*w//4,y0+h-2,cx,y0+4*h//5), fill=gold,width=1)
+            if w > 20 and h > 20:
+                d.polygon([(cx,cy-h//5),(cx+w//8,cy),(cx,cy+h//5),(cx-w//8,cy)],
+                          fill=(43,5,28,255),outline=gold)
+                d.line((cx,cy-h//7,cx,cy+h//7),fill=hot,width=2)
+                d.line((cx-w//12,cy,cx+w//12,cy),fill=gold,width=1)
+            for k in (0,1):
+                rx=x0+4+k*max(1,w-9)
+                d.ellipse((rx-1,y0+4,rx+2,y0+7),fill=(255,203,123,255))
+        elif mat in ("body","head","tail","waist"):
+            vein=(184,24,55,230); ember=(255,91,36,220)
+            if w > 16:
+                for branch in range(2):
+                    sx=x0+3+branch*(w-7)
+                    sy=y0+h//3
+                    mx=sx + (3 if branch == 0 else -3)
+                    ey=min(y0+h-3,sy+max(3,h//3))
+                    d.line((sx,sy,mx,sy+2,mx-2,ey),fill=(18,1,13,255),width=2)
+                    d.line((sx,sy,mx,sy+2,mx-2,ey),fill=vein,width=1)
+                    d.point((mx-2,ey),fill=ember)
+            if w > 24 and h > 24:
+                d.polygon([(cx,cy-5),(cx+4,cy),(cx,cy+5),(cx-4,cy)],
+                          outline=(218,71,74,210))
+                d.point((cx,cy),fill=(255,117,49,255))
+        elif mat == "horn":
+            for yy in range(y0+4,y0+h-2,max(5,h//4)):
+                d.line((x0+2,yy,x0+w-3,yy-2),fill=(101,51,48,230),width=1)
+                d.line((x0+3,yy-1,x0+w-4,yy-3),fill=(239,207,158,190),width=1)
+        elif mat == "spike":
+            d.line((x0+2,y0+h//2,cx,y0+2,x0+w-3,y0+h//2),
+                   fill=(255,107,43,210),width=1)
+
     # Main head's front face: eyes and a jagged furnace mouth, only once.
     if bone == "head" and cube_index == 0 and face == "north" and w >= 20 and h >= 18:
         d.rectangle((x0,y0,x0+w-1,y0+h-1), fill=(29,3,20,255))
