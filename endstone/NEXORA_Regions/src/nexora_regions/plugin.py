@@ -149,6 +149,15 @@ class NEXORARegions(Plugin):
                                 item["max_z"] = int(item.pop("maxZ"))
                             if "ownerName" in item:
                                 item["owner_name"] = item.pop("ownerName")
+                            names = self.regions.data.setdefault("names", {})
+                            if item.get("owner") and item.get("owner_name"):
+                                names[str(item["owner"])] = str(item["owner_name"])
+                            members = item.pop("members", {})
+                            if isinstance(members, dict):
+                                item["coowners"] = [str(member_id) for member_id in members]
+                                names.update({str(member_id): str(member_name) for member_id, member_name in members.items()})
+                            elif isinstance(members, list):
+                                item["coowners"] = [str(member_id) for member_id in members]
                             if "cx" in item and "cz" in item:
                                 cx, cz = int(item.pop("cx")), int(item.pop("cz"))
                                 item.setdefault("min_x", cx * 16)
@@ -175,11 +184,17 @@ class NEXORARegions(Plugin):
                     raw = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
                     trust = raw.get("trust", raw) if isinstance(raw, dict) else {}
                     if isinstance(trust, dict):
-                        self.trust.data["trust"] = {
-                            str(owner): [str(value) for value in values]
-                            for owner, values in trust.items() if isinstance(values, (list, tuple, set))
-                        }
+                        converted_trust = {}
+                        names = self.regions.data.setdefault("names", {})
+                        for owner, values in trust.items():
+                            if isinstance(values, dict):
+                                converted_trust[str(owner)] = [str(value) for value in values]
+                                names.update({str(player_id): str(player_name) for player_id, player_name in values.items()})
+                            elif isinstance(values, (list, tuple, set)):
+                                converted_trust[str(owner)] = [str(value) for value in values]
+                        self.trust.data["trust"] = converted_trust
                         self.trust.save()
+                        self.regions.save()
                         self.logger.info("Импортирован trust.yml; исходный файл оставлен без изменений.")
                         break
                 except (OSError, UnicodeError, yaml.YAMLError, ValueError, TypeError) as exc:
