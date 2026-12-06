@@ -44,6 +44,16 @@ class NEXORACore(Plugin):
             "usages": ["/prefix <set|remove|list> [player: str] [prefix: message]"],
             "permissions": ["nexora.prefix.manage"],
         },
+        "nexcoins": {
+            "description": "Посмотреть баланс премиальной валюты NEXCoins.",
+            "usages": ["/nexcoins [player: str]"],
+            "permissions": ["nexora.nexcoins.use"],
+        },
+        "nexcoin": {
+            "description": "Управление премиальной валютой NEXCoins.",
+            "usages": ["/nexcoin <give|take|set> <player: str> <amount: int>"],
+            "permissions": ["nexora.nexcoins.manage"],
+        },
     }
     permissions = {
         "nexora.core.use": {
@@ -64,6 +74,14 @@ class NEXORACore(Plugin):
         },
         "nexora.prefix.manage": {
             "description": "Управление дополнительными префиксами игроков.",
+            "default": "op",
+        },
+        "nexora.nexcoins.use": {
+            "description": "Просмотр баланса NEXCoins.",
+            "default": True,
+        },
+        "nexora.nexcoins.manage": {
+            "description": "Выдача, снятие и установка NEXCoins.",
             "default": "op",
         },
     }
@@ -145,6 +163,7 @@ class NEXORACore(Plugin):
 
         self._import_legacy_rank_data()
         self._import_legacy_prefix_data()
+        self._import_legacy_nexcoins()
         self._canonicalize_existing_ranks()
         self.register_events(self)
         self.logger.info("NEXORA_Core 0.1.0 включён: ранги, донат-каталог и формат чата.")
@@ -184,6 +203,38 @@ class NEXORACore(Plugin):
         if imported:
             self._save()
             self.logger.info(f"Импортировано старых назначений рангов: {imported}. YAML-файлы не изменялись.")
+
+    def _import_legacy_nexcoins(self) -> None:
+        """Merge the old Donate NexCoins wallet into Core player records."""
+        source = self.data_folder.parent / "NEXORA_Donate" / "nexcoins.yml"
+        if not source.is_file():
+            return
+        try:
+            payload = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
+            balances = payload.get("balances", {}) if isinstance(payload, dict) else {}
+            names = payload.get("names", {}) if isinstance(payload, dict) else {}
+            if not isinstance(balances, dict):
+                raise ValueError("секция balances должна быть YAML-объектом")
+            imported = 0
+            for raw_uuid, raw_balance in balances.items():
+                try:
+                    player_id = str(UUID(str(raw_uuid).strip()))
+                    balance = int(raw_balance)
+                except (ValueError, TypeError, AttributeError):
+                    continue
+                if balance < 0:
+                    continue
+                record = self.players.setdefault(player_id, {})
+                if "nexcoins" not in record:
+                    record["nexcoins"] = str(balance)
+                    imported += 1
+                if isinstance(names, dict) and isinstance(names.get(raw_uuid), str):
+                    record.setdefault("last_name", names[raw_uuid])
+            if imported:
+                self._save()
+                self.logger.info(f"Импортировано старых балансов NEXCoins: {imported}. Исходный YAML не изменён.")
+        except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
+            self.logger.warning(f"Не удалось импортировать NEXORA_Donate/nexcoins.yml: {exc}. Исходный файл оставлен без изменений.")
 
     @staticmethod
     def _sanitize_prefix(raw_prefix: str) -> str | None:
@@ -377,7 +428,122 @@ class NEXORACore(Plugin):
         if name == "prefix":
             return self._handle_prefix_command(sender, args)
 
+        if name == "nexcoins":
+            return self._handle_nexcoins_view(sender, args)
+
+        if name == "nexcoin":
+            return self._handle_nexcoin_admin(sender, args)
+
         return False
+
+    def get_nexcoins(self, player_id: Any) -> int:
+        """Public wallet bridge for Scoreboard, Cases and other NEXORA modules."""
+        if isinstance(player_id, Player):
+            player_id = player_id.unique_id
+        try:
+            key = str(UUID(str(player_id)))
+        except (ValueError, TypeError, AttributeError):
+            return 0
+        record = self.players.get(key, {})
+        try:
+            return max(0, int(record.get("nexcoins", 0))) if isinstance(record, dict) else 0
+        except (ValueError, TypeError):
+            return 0
+
+    def deposit_nexcoins(self, player_id: Any, amount: int) -> bool:
+        if isinstance(player_id, Player):
+            player_id = player_id.unique_id
+        try:
+            key = str(UUID(str(player_id)))
+            amount = int(amount)
+        except (ValueError, TypeError, AttributeError):
+            return False
+        if amount <= 0 or amount > 1_000_000_000:
+            return False
+        current = self.get_nexcoins(key)
+        if current + amount > 1_000_000_000:
+            return False
+        self.players.setdefault(key, {})["nexcoins"] = str(current + amount)
+        self._save()
+        return True
+
+    def withdraw_nexcoins(self, player_id: Any, amount: int) -> bool:
+        if isinstance(player_id, Player):
+            player_id = player_id.unique_id
+        try:
+            key = str(UUID(str(player_id)))
+            amount = int(amount)
+        except (ValueError, TypeError, AttributeError):
+            return False
+        current = self.get_nexcoins(key)
+        if amount <= 0 or current < amount:
+            return False
+        self.players.setdefault(key, {})["nexcoins"] = str(current - amount)
+        self._save()
+        return True
+
+    def set_nexcoins(self, player_id: Any, amount: int) -> bool:
+        if isinstance(player_id, Player):
+            player_id = player_id.unique_id
+        try:
+            key = str(UUID(str(player_id)))
+            amount = int(amount)
+        except (ValueError, TypeError, AttributeError):
+            return False
+        if amount < 0 or amount > 1_000_000_000:
+            return False
+        self.players.setdefault(key, {})["nexcoins"] = str(amount)
+        self._save()
+        return True
+
+    def _handle_nexcoins_view(self, sender: CommandSender, args: list[str]) -> bool:
+        if args:
+            target = self.server.get_player(args[0])
+            if target is None:
+                sender.send_message("§cИгрок должен быть онлайн.")
+                return True
+        else:
+            target = sender if isinstance(sender, Player) else None
+            if target is None:
+                sender.send_message("§eИспользование: /nexcoins <игрок>")
+                return True
+        sender.send_message(f"§8[§b✦ §lNEXORA§8] §7Баланс §f{target.name}§7: §b§l{self.get_nexcoins(target)} NEXCoins")
+        return True
+
+    def _handle_nexcoin_admin(self, sender: CommandSender, args: list[str]) -> bool:
+        if not sender.has_permission("nexora.nexcoins.manage"):
+            sender.send_message("§cНедостаточно прав.")
+            return True
+        if len(args) != 3:
+            sender.send_message("§e/nexcoin <give|take|set> <игрок> <количество>")
+            return True
+        action = args[0].lower()
+        target = self.server.get_player(args[1])
+        try:
+            amount = int(args[2])
+        except ValueError:
+            amount = -1
+        if target is None:
+            sender.send_message("§cИгрок должен быть онлайн.")
+            return True
+        if amount < 0 or amount > 1_000_000_000 or (amount == 0 and action != "set"):
+            sender.send_message("§cКоличество должно быть от 1 до 1 000 000 000 (для set можно 0).")
+            return True
+        if action == "give":
+            success = self.deposit_nexcoins(target, amount)
+        elif action == "take":
+            success = self.withdraw_nexcoins(target, amount)
+        elif action == "set":
+            success = self.set_nexcoins(target, amount)
+        else:
+            sender.send_message("§eДействие: give, take или set.")
+            return True
+        if not success:
+            sender.send_message("§cОперация не выполнена: проверь баланс и лимит.")
+            return True
+        sender.send_message(f"§aБаланс NEXCoins игрока §f{target.name}§a: §b{self.get_nexcoins(target)}")
+        target.send_message(f"§8[§b✦ §lNEXORA§8] §7Твой баланс NEXCoins: §b§l{self.get_nexcoins(target)}")
+        return True
 
     def _handle_prefix_command(self, sender: CommandSender, args: list[str]) -> bool:
         if not sender.is_op and not sender.has_permission("nexora.prefix.manage"):
