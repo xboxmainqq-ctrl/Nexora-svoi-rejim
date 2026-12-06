@@ -91,6 +91,23 @@ public final class NexoraDonShop extends PluginBase {
     /** /donshop list and /donshop give <player> <id> for administrators. */
     private boolean admin(CommandSender sender, String[] args) {
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("offhand") || sub.equals("sphere")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(PREFIX + "§cЭту команду можно использовать только в игре.");
+                return true;
+            }
+            Item held = player.getInventory().getItemInHand();
+            String heldId = Catalog.idOf(held);
+            if (heldId == null || !Catalog.ORB_FX.containsKey(heldId)) {
+                player.sendMessage(PREFIX + "§cВозьми сферу в основную руку, затем используй §e/donshop offhand§c.");
+                return true;
+            }
+            Item offhand = player.getOffhandInventory().getItem(0);
+            player.getOffhandInventory().setItem(0, held.clone());
+            player.getInventory().setItemInHand(offhand == null ? Item.get(0) : offhand);
+            player.sendMessage(PREFIX + "§aСфера помещена в левую руку. §7Баффы даёт только сфера в левой руке.");
+            return true;
+        }
         if (sub.equals("upgrade")) {
             if (!(sender instanceof Player player)) {
                 sender.sendMessage(PREFIX + "§cУлучшать предмет можно только в игре.");
@@ -219,8 +236,9 @@ public final class NexoraDonShop extends PluginBase {
                 "§7Всё здесь покупается за §b" + CURRENCY + "§7,",
                 "§7баланс смотри командой §e/nexcoins§7.",
                 "§7Предметы работают сами: талисманы",
-                "§7в инвентаре, сферы в левой руке,",
+                "§7в инвентаре, сферы только в левой руке,",
                 "§7броня и мечи, когда ты их носишь,",
+                "§7сферу можно положить командой /donshop offhand.",
                 "§7зелья пьются правым кликом."), null);
         if (!wallet.available()) {
             window.set(40, ChestIcons.make(ChestIcons.redPane(), "§cКошелёк недоступен",
