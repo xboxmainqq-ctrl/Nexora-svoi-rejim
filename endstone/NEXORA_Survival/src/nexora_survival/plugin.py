@@ -933,9 +933,10 @@ class NEXORASurvival(Plugin):
                 if price <= 0:
                     problems.append(f"{section_id}.{good_id}: цена должна быть больше нуля")
                     continue
-                sell_cfg = self.config.get("economy", {}).get("sell-prices", {})
-                sell_record = sell_cfg.get(str(legacy_id), {}) if isinstance(sell_cfg, dict) else {}
-                sell_price = int(sell_record.get("price", 0)) if isinstance(sell_record, dict) else 0
+                economy_cfg = self.config.get("economy", {})
+                sell_cfg = economy_cfg.get("sell_prices", economy_cfg.get("sell-prices", {}))
+                sell_record = sell_cfg.get(str(legacy_id), 0) if isinstance(sell_cfg, dict) else 0
+                sell_price = int(sell_record.get("price", 0)) if isinstance(sell_record, dict) else int(sell_record or 0)
                 floor = int((sell_price * count * 1.5) + 0.999999)
                 if floor > price:
                     problems.append(f"{section_id}.{good_id}: цена повышена {price} → {floor}, защита от перепродажи")
