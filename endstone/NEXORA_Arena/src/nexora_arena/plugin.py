@@ -91,7 +91,7 @@ class NEXORAArena(Plugin):
             "spawn_yaw": self.spawn_yaw, "spawn_pitch": self.spawn_pitch,
         }
         for key, value in values.items():
-            self.config.set(key, value)
+            self.config[key] = value
         self.save_config()
 
     def _admin(self, sender: CommandSender) -> bool:
