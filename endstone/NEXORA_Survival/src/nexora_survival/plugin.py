@@ -82,6 +82,20 @@ class NEXORASurvival(Plugin):
     }
 
     PREFIX = "§6✦ NEXORA §8» "
+    CLAN_SOLID_COLORS = [
+        ("Красный", "FF3B30"), ("Коралловый", "FF6B6B"), ("Оранжевый", "FF8C42"),
+        ("Золотой", "FFC247"), ("Жёлтый", "FFE45E"), ("Лаймовый", "B7E34B"),
+        ("Зелёный", "35C46A"), ("Изумрудный", "00A878"), ("Бирюзовый", "00C9B7"),
+        ("Голубой", "38C9FF"), ("Синий", "2878FF"), ("Королевский синий", "536DFE"),
+        ("Фиолетовый", "8B5CF6"), ("Лиловый", "B56BFF"), ("Розовый", "FF63B8"),
+        ("Белый", "F4F7FF"),
+    ]
+    CLAN_GRADIENTS = {
+        "sunset": ("Закат", ((255, 50, 120), (255, 120, 60), (255, 205, 70))),
+        "ocean": ("Океан", ((40, 235, 255), (50, 150, 255), (90, 90, 255))),
+        "neon": ("Неон", ((255, 50, 230), (170, 70, 255), (70, 120, 255))),
+        "royal": ("Королевский", ((130, 80, 255), (220, 110, 255), (255, 200, 100))),
+    }
     MAX_AMOUNT = 1_000_000_000
     HOME_LIMITS = {
         "aurvex": 4, "zyreth": 5, "veloria": 6, "kryon": 7,
@@ -1519,39 +1533,91 @@ class NEXORASurvival(Plugin):
                 self._refresh_clan_displays(clan_id)
                 player.send_message(f"{self.PREFIX}§aЦвет сброшен.")
             else:
-                player.send_message(f"{self.PREFIX}§7Цвета и оформление: /clan gradient <sunset|ocean|neon|royal>")
+                self._clan_color_menu(player)
             return True
         if action == "gradient":
             if not clan_id or self._clan_role(clan_id, player_id) != "лидер" or len(args) < 2:
                 player.send_message(f"{self.PREFIX}§e/clan gradient <sunset|ocean|neon|royal> (лидер)")
                 return True
-            gradients = {"sunset": "§6", "ocean": "§b", "neon": "§d", "royal": "§5"}
-            selected = gradients.get(args[1].lower())
-            if not selected:
-                player.send_message(f"{self.PREFIX}§cНеизвестный градиент.")
+            selected = args[1].lower()
+            if selected not in self.CLAN_GRADIENTS:
+                player.send_message(f"{self.PREFIX}§cНеизвестный градиент. Доступно: sunset, ocean, neon, royal.")
             else:
-                clans[clan_id]["color"] = selected
-                self._save("clans")
-                self._refresh_clan_displays(clan_id)
-                player.send_message(f"{self.PREFIX}§aОформление клана обновлено.")
+                self._set_clan_color(player, clan_id, {"type": "gradient", "gradient": selected})
             return True
         player.send_message(f"{self.PREFIX}§7Команды: create, invite, accept, deny, leave, disband, kick, promote, demote, transfer, info, color, gradient, list")
         return True
 
     @staticmethod
-    def _legacy_color_for_hex(value: str) -> str:
-        palette = {
-            "§0": (0, 0, 0), "§1": (0, 0, 170), "§2": (0, 170, 0), "§3": (0, 170, 170),
-            "§4": (170, 0, 0), "§5": (170, 0, 170), "§6": (255, 170, 0), "§7": (170, 170, 170),
-            "§8": (85, 85, 85), "§9": (85, 85, 255), "§a": (85, 255, 85), "§b": (85, 255, 255),
-            "§c": (255, 85, 85), "§d": (255, 85, 255), "§e": (255, 255, 85), "§f": (255, 255, 255),
-        }
-        try:
-            code = value.strip().replace("#", "")
-            rgb = tuple(int(code[index:index + 2], 16) for index in (0, 2, 4))
-            return min(palette, key=lambda key: sum((palette[key][i] - rgb[i]) ** 2 for i in range(3)))
-        except (ValueError, IndexError):
-            return "§b"
+    def _hex_color_code(value: str) -> str:
+        code = str(value).strip().replace("#", "").upper()
+        if not re.fullmatch(r"[0-9A-F]{6}", code):
+            code = "38C9FF"
+        return "§x" + "".join(f"§{char}" for char in code)
+
+    @classmethod
+    def _solid_clan_text(cls, value: str, color: str) -> str:
+        code = cls._hex_color_code(color)
+        return "".join(f"{code}{char}" for char in value)
+
+    @classmethod
+    def _gradient_clan_text(cls, value: str, gradient_id: str) -> str:
+        _label, stops = cls.CLAN_GRADIENTS.get(gradient_id, cls.CLAN_GRADIENTS["ocean"])
+        output = []
+        last = max(1, len(value) - 1)
+        for index, char in enumerate(value):
+            if char.isspace():
+                output.append(char)
+                continue
+            position = index / last
+            scaled = position * (len(stops) - 1)
+            stop_index = min(int(scaled), len(stops) - 2)
+            blend = scaled - stop_index
+            rgb = tuple(round(stops[stop_index][channel] * (1 - blend) + stops[stop_index + 1][channel] * blend)
+                        for channel in range(3))
+            output.append(cls._hex_color_code("".join(f"{component:02X}" for component in rgb)) + char)
+        return "".join(output)
+
+    def _clan_color_text(self, clan: dict[str, Any], value: str) -> str:
+        color = clan.get("color", "§b")
+        if isinstance(color, dict):
+            if color.get("type") == "gradient":
+                return self._gradient_clan_text(value, str(color.get("gradient", "ocean")).lower())
+            return self._solid_clan_text(value, str(color.get("solid", "38C9FF")))
+        return f"{color}{value}"
+
+    def _set_clan_color(self, player: Player, clan_id: str, color: dict[str, str]) -> None:
+        self._clan_data()["clans"][clan_id]["color"] = color
+        self._save("clans")
+        self._refresh_clan_displays(clan_id)
+        clan_name = self._clan_name(clan_id)
+        preview = self._clan_color_text(self._clan_data()["clans"][clan_id], clan_name)
+        player.send_message(f"{self.PREFIX}§aОформление клана обновлено: §8[{preview}§8]")
+
+    def _clan_color_menu(self, player: Player) -> None:
+        clan_id = self._clan_id(self._uuid(player))
+        if not clan_id or self._clan_role(clan_id, self._uuid(player)) != "лидер":
+            player.send_message(f"{self.PREFIX}§cОформление клана может менять только лидер.")
+            return
+        actions = []
+        form = ActionForm(
+            title="§l§0ОФОРМЛЕНИЕ КЛАНА",
+            content="§7Выбери однотонный цвет или плавный RGB-градиент. Цвет будет виден в чате и над игроками.",
+            on_submit=lambda selected, index: actions[index](selected) if 0 <= index < len(actions) else None,
+        )
+        for label, hex_value in self.CLAN_SOLID_COLORS:
+            actions.append(lambda selected, hex_value=hex_value: self._set_clan_color(
+                selected, clan_id, {"type": "solid", "solid": hex_value}
+            ))
+            form.add_button(f"{self._hex_color_code(hex_value)}§l{label}")
+        for gradient_id, (label, _stops) in self.CLAN_GRADIENTS.items():
+            actions.append(lambda selected, gradient_id=gradient_id: self._set_clan_color(
+                selected, clan_id, {"type": "gradient", "gradient": gradient_id}
+            ))
+            form.add_button(f"§l§b{label} §8— §7градиент")
+        actions.append(lambda selected: self._set_clan_color(selected, clan_id, {"type": "solid", "solid": "38C9FF"}))
+        form.add_button("§bСбросить на голубой")
+        player.send_form(form)
 
     def _clan_chat(self, sender: CommandSender, args: list[str]) -> bool:
         if not isinstance(sender, Player):
@@ -1563,15 +1629,8 @@ class NEXORASurvival(Plugin):
             sender.send_message(f"{self.PREFIX}§e/cc <сообщение> (нужно состоять в клане)")
             return True
         clan = self._clan_data()["clans"][clan_id]
-        color = clan.get("color", "§b")
-        if isinstance(color, dict):
-            if color.get("type") == "gradient":
-                color = {"sunset": "§6", "ocean": "§b", "neon": "§d", "royal": "§5"}.get(
-                    str(color.get("gradient", "ocean")).lower(), "§b"
-                )
-            else:
-                color = self._legacy_color_for_hex(str(color.get("solid", "38C9FF")))
-        self._clan_broadcast(clan_id, f"§8[§r{color}{clan['name']}§8] §f{sender.name}§7: §f{message}")
+        clan_name = self._clan_color_text(clan, str(clan.get("name", clan_id)))
+        self._clan_broadcast(clan_id, f"§8[§r{clan_name}§8] §f{sender.name}§7: §f{message}")
         return True
 
 
@@ -1683,16 +1742,8 @@ class NEXORASurvival(Plugin):
         clan_id = self._clan_id(self._uuid(player))
         if not clan_id:
             return ""
-        clan = self._clan_data()["clans"][clan_id]
-        color = clan.get("color", "§b")
-        if isinstance(color, dict):
-            if color.get("type") == "gradient":
-                color = {"sunset": "§6", "ocean": "§b", "neon": "§d", "royal": "§5"}.get(
-                    str(color.get("gradient", "ocean")).lower(), "§b"
-                )
-            else:
-                color = self._legacy_color_for_hex(str(color.get("solid", "38C9FF")))
-        return f"§8[§r{color}{clan.get('name', clan_id)}§8] "
+        clan_name = self._clan_color_text(clan, str(clan.get("name", clan_id)))
+        return f"§8[§r{clan_name}§8] "
 
     def _refresh_player_display(self, player: Player) -> None:
         player.name_tag = f"{self._rank_prefix(player)}{self._clan_tag(player)}§f{player.name}"
