@@ -215,26 +215,34 @@ class NEXORACore(Plugin):
             names = payload.get("names", {}) if isinstance(payload, dict) else {}
             if not isinstance(balances, dict):
                 raise ValueError("секция balances должна быть YAML-объектом")
-            imported = 0
-            for raw_uuid, raw_balance in balances.items():
-                try:
-                    player_id = str(UUID(str(raw_uuid).strip()))
-                    balance = int(raw_balance)
-                except (ValueError, TypeError, AttributeError):
-                    continue
-                if balance < 0:
-                    continue
-                record = self.players.setdefault(player_id, {})
-                if "nexcoins" not in record:
-                    record["nexcoins"] = str(balance)
-                    imported += 1
-                if isinstance(names, dict) and isinstance(names.get(raw_uuid), str):
-                    record.setdefault("last_name", names[raw_uuid])
+            imported = self._merge_legacy_nexcoin_records(self.players, balances, names)
             if imported:
                 self._save()
                 self.logger.info(f"Импортировано старых балансов NEXCoins: {imported}. Исходный YAML не изменён.")
         except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
             self.logger.warning(f"Не удалось импортировать NEXORA_Donate/nexcoins.yml: {exc}. Исходный файл оставлен без изменений.")
+
+    @classmethod
+    def _merge_legacy_nexcoin_records(
+        cls, players: dict[str, dict[str, str]], balances: dict[str, Any],
+        names: dict[str, Any] | None = None,
+    ) -> int:
+        imported = 0
+        for raw_uuid, raw_balance in balances.items():
+            try:
+                player_id = str(UUID(str(raw_uuid).strip()))
+                balance = int(raw_balance)
+            except (ValueError, TypeError, AttributeError):
+                continue
+            if balance < 0:
+                continue
+            record = players.setdefault(player_id, {})
+            if "nexcoins" not in record:
+                record["nexcoins"] = str(balance)
+                imported += 1
+            if isinstance(names, dict) and isinstance(names.get(raw_uuid), str):
+                record.setdefault("last_name", names[raw_uuid])
+        return imported
 
     @staticmethod
     def _sanitize_prefix(raw_prefix: str) -> str | None:
