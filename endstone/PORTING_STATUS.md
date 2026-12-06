@@ -84,3 +84,18 @@ The first slice is a migration milestone, not a claim that Survival is complete 
 ## Test status
 
 A successful GitHub Actions wheel build verifies Python packaging and import compatibility against the pinned Endstone version. Each plugin still requires a real server test on a copied world before production use.
+
+
+## Endstone NEXORA_Seller 0.1.0 — first migration slice
+
+Added as a separate Python wheel in `endstone/NEXORA_Seller`.
+
+Ported:
+- `/sell`, `/sell all`, `/sell hand [amount]`, `/seller`, and `/prices`.
+- Original five categories: food, ores, blocks, farming and mob drops.
+- Category/item sale forms, inventory estimates, price list and individual/category/all sales.
+- Rejects custom-named and enchanted items, matching the old seller.
+- Uses the shared NEXORA_Survival balance API when Survival is loaded; otherwise keeps its own UUID-based JSON balance.
+- Imports legacy `seller-balances.yml` only when the local JSON store is empty and never edits the source file.
+
+The `/sell` command was removed from NEXORA_Survival so the dedicated Seller plugin owns the command without a duplicate registration.
