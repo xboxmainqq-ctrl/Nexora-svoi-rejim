@@ -78,8 +78,8 @@ class NEXORASurvival(Plugin):
         "gear": {"description": "Выдать особую экипировку.", "usages": ["/gear give <player: target> <id: string>"], "permissions": ["nexora.survival.admin"]},
     }
     permissions = {
-        "nexora.survival.admin": {"description": "Полное управление NEXORA Survival.", "default": "op"},
-        "nexora.survival.staff": {"description": "Модерация и просмотр жалоб.", "default": "op"},
+        "nexora.survival.admin": {"description": "Полное управление NEXORA Survival.", "default": True},
+        "nexora.survival.staff": {"description": "Модерация и просмотр жалоб.", "default": True},
     }
 
     PREFIX = "§6✦ NEXORA §8» "
@@ -152,11 +152,23 @@ class NEXORASurvival(Plugin):
     def _clean(value: str) -> str:
         return re.sub(r"[\x00-\x1f§]", "", value).strip()
 
+    def _core_staff_rank(self, sender: CommandSender) -> str:
+        if not isinstance(sender, Player):
+            return ""
+        try:
+            core = self.server.plugin_manager.get_plugin("nexora_core")
+            return str(core._staff_rank(sender)) if core else ""
+        except Exception:
+            return ""
+
     def _is_admin(self, sender: CommandSender) -> bool:
-        return sender.is_op or sender.has_permission("nexora.survival.admin")
+        return sender.is_op or self._core_staff_rank(sender) in {"admin", "staff"}
 
     def _is_staff(self, sender: CommandSender) -> bool:
-        return self._is_admin(sender) or sender.has_permission("nexora.survival.staff")
+        return sender.is_op or self._core_staff_rank(sender) in {
+            "junior_helper", "helper", "senior_helper", "junior_moder",
+            "moder", "senior_moder", "admin", "staff",
+        }
 
     def _online(self, name: str) -> Player | None:
         wanted = name.casefold()
