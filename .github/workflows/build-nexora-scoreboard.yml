@@ -6,7 +6,7 @@ on:
       - ".github/workflows/build-nexora-scoreboard.yml"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: nexora-scoreboard-build-${{ github.ref }}
   cancel-in-progress: false
@@ -26,6 +26,19 @@ jobs:
         run: |
           mkdir -p plugins/NEXORA_Scoreboard/dist
           cp plugins/NEXORA_Scoreboard/target/NEXORA_Scoreboard.jar plugins/NEXORA_Scoreboard/dist/NEXORA_Scoreboard.jar
+      - name: Publish latest JAR to repository dist
+        run: |
+          mkdir -p dist
+          cp plugins/NEXORA_Scoreboard/target/NEXORA_Scoreboard.jar dist/NEXORA_Scoreboard.jar
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/NEXORA_Scoreboard.jar
+          if git diff --cached --quiet; then
+            echo "Root JAR is already up to date"
+          else
+            git commit -m "Update NEXORA Scoreboard JAR"
+            git push
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: NEXORA_Scoreboard
