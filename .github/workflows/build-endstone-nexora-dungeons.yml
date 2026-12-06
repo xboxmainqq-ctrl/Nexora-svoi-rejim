@@ -1,0 +1,38 @@
+name: Build Endstone NEXORA Dungeons
+
+on:
+  push:
+    paths:
+      - "endstone/NEXORA_Dungeons/**"
+      - ".github/workflows/build-endstone-nexora-dungeons.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Dungeons/**"
+      - ".github/workflows/build-endstone-nexora-dungeons.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Dungeons/src
+      - name: Verify Endstone API imports
+        run: PYTHONPATH=endstone/NEXORA_Dungeons/src python -c "from endstone import Player; from endstone.actor import Actor, Mob; from endstone.level import Dimension, Location; from endstone.block import Block; from endstone.event import ActorDeathEvent, PlayerQuitEvent; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from nexora_dungeons import NEXORADungeons; assert hasattr(Player, 'give_exp') and hasattr(Player, 'send_form') and hasattr(ActorDeathEvent, 'actor') and hasattr(Dimension, 'spawn_actor') and hasattr(Block, 'set_type') and hasattr(Actor, 'remove') and hasattr(Actor, 'is_dead') and hasattr(Mob, 'max_health'); print(NEXORADungeons.api_version)"
+      - name: Build wheel
+        working-directory: endstone/NEXORA_Dungeons
+        run: python -m build --wheel
+      - name: Verify packaged config and entry point
+        working-directory: endstone/NEXORA_Dungeons
+        run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_dungeons/config.toml') for name in archive.namelist())" && python -m pip install --no-deps dist/*.whl && python -c "from importlib.metadata import entry_points; assert 'nexora_dungeons' in {ep.name for ep in entry_points(group='endstone')}; print('wheel ready')"
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-dungeons-wheel
+          path: endstone/NEXORA_Dungeons/dist/*.whl
