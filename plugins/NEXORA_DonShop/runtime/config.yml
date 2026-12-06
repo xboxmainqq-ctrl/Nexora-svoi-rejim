@@ -28,6 +28,7 @@ prices:
   s_storm: 1800
   s_frost: 1500
   s_dawn: 1600
+  s_nova: 1900
   # Наборы брони (цена за все 4 части)
   a_dragon: 4500
   a_shadow: 3000
