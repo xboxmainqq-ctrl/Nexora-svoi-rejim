@@ -1,0 +1,1 @@
+House intermediate floors now rotate with each house footprint, and gatehouse generation explicitly clears the original wall opening before building the gate arch.
