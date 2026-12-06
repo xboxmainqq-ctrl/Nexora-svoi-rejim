@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install build tools and Endstone API
-        run: python -m pip install --upgrade pip build endstone==0.11.16
+        run: python -m pip install --upgrade pip build endstone==0.11.16 endstone-inventoryui==2.0.5
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_DonShop/src
       - name: Verify Endstone API imports and catalogue
@@ -30,14 +30,17 @@ jobs:
           from endstone.event import ActorDamageEvent, PlayerInteractEvent
           from endstone.form import ActionForm
           from endstone.inventory import ItemStack
+          from endstone_inventoryui import Menu, MenuType
           from nexora_donshop import NEXORADonShop
           assert hasattr(Player, "send_form")
           assert hasattr(ActionForm, "add_button")
+          assert hasattr(Menu, "send_to")
+          assert MenuType.DOUBLE_CHEST is not None
           assert hasattr(ActorDamageEvent, "actor")
           assert hasattr(PlayerInteractEvent, "action")
           assert len(NEXORADonShop.GOODS) == 22
           assert set(NEXORADonShop.CATEGORIES) == {"talisman", "sword", "armor", "orb", "potion"}
-          print("Endstone API imports and 22-item catalogue verified")
+          print("Endstone API, 54-slot InventoryUI and 22-item catalogue verified")
           PY
       - name: Build wheel
         working-directory: endstone/NEXORA_DonShop
