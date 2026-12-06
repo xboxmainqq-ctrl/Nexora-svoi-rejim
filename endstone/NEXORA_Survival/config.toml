@@ -2,6 +2,7 @@ start-kit-on-first-join = true
 
 [chat]
 enabled = true
+format = "§8[§r{prefix}§8] {clan} §f{name}§7: §f{message}"
 
 [teleport]
 warmup_seconds = 3
