@@ -24,18 +24,19 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Quests/src
       - name: Verify Endstone API imports
-        run: PYTHONPATH=endstone/NEXORA_Quests/src python -c "from endstone import Player; from endstone.event import ActorDeathEvent, BlockBreakEvent, PlayerJoinEvent; from endstone.form import ActionForm; from nexora_quests import NEXORAQuests; assert hasattr(Player, 'give_exp') and hasattr(Player, 'send_form') and hasattr(ActorDeathEvent, 'damage_source'); print(NEXORAQuests.api_version)"
+        run: PYTHONPATH=endstone/NEXORA_Quests/src python -c "from endstone import Player; from endstone.event import ActorDeathEvent, BlockBreakEvent, PlayerInteractActorEvent, PlayerJoinEvent; from endstone.form import ActionForm; from nexora_quests import NEXORAQuests; assert hasattr(Player, 'give_exp') and hasattr(Player, 'send_form') and hasattr(ActorDeathEvent, 'damage_source'); print(NEXORAQuests.api_version)"
       - name: Verify runtime event handler annotations
         run: |
           PYTHONPATH=endstone/NEXORA_Quests/src python - <<'PY'
           from typing import get_type_hints
-          from endstone.event import ActorDeathEvent, BlockBreakEvent, PlayerJoinEvent
+          from endstone.event import ActorDeathEvent, BlockBreakEvent, PlayerInteractActorEvent, PlayerJoinEvent
           from nexora_quests import NEXORAQuests
 
           expected = {
               "on_actor_death": ActorDeathEvent,
               "on_block_break": BlockBreakEvent,
               "on_player_join": PlayerJoinEvent,
+              "on_player_interact_actor": PlayerInteractActorEvent,
           }
           for method_name, event_type in expected.items():
               actual = get_type_hints(getattr(NEXORAQuests, method_name))["event"]
