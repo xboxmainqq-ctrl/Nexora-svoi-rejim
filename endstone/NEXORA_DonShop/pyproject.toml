@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "endstone-nexora-donshop"
+version = "0.1.0"
+description = "NEXORA donor shop with 22 special items and NEXCoins for Endstone"
+requires-python = ">=3.12"
+
+[project.entry-points."endstone"]
+nexora_donshop = "nexora_donshop:NEXORADonShop"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nexora_donshop"]
