@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "endstone-nexora-pluginmanager"
+version = "1.0.0"
+description = "NEXORA plugin lifecycle manager for Endstone"
+requires-python = ">=3.12"
+
+[project.entry-points."endstone"]
+nexora_pluginmanager = "nexora_pluginmanager:NEXORAPluginManager"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nexora_pluginmanager"]
