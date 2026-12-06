@@ -210,7 +210,7 @@ class NEXORASurvival(Plugin):
         player.send_message(f"{self.PREFIX}§eНе двигайся. Телепортация через {warmup} сек.")
         start = player.location
         def finish() -> None:
-            if not player.is_online:
+            if self._online(player.name) is None:
                 return
             current = player.location
             if (current.x, current.y, current.z) != (start.x, start.y, start.z):
@@ -281,7 +281,10 @@ class NEXORASurvival(Plugin):
             target.send_message(f"{self.PREFIX}§f{sender.name} §aотправил тебе {self._money(amount)}")
             return True
         if name == "baltop":
-            rows = sorted(self.stores["economy"].data.items(), key=lambda row: int(row[1]), reverse=True)[:10]
+            rows = sorted(
+                ((key, value) for key, value in self.stores["economy"].data.items() if key != "_names" and isinstance(value, (int, float))),
+                key=lambda row: int(row[1]), reverse=True
+            )[:10]
             sender.send_message(f"{self.PREFIX}§6Самые богатые игроки:")
             for place, (player_id, balance) in enumerate(rows, 1):
                 sender.send_message(f"§8{place}. §f{self.stores['economy'].data.get('_names', {}).get(player_id, player_id[:8]) if isinstance(self.stores['economy'].data.get('_names'), dict) else player_id[:8]} §8— {self._money(int(balance))}")
@@ -601,8 +604,6 @@ class NEXORASurvival(Plugin):
             else:
                 self.stores["moderation"].data["bans"].pop(name_key, None)
                 self._save("moderation")
-        if player.unique_id:
-            player.name_tag = player.name
 
     @event_handler
     def on_player_chat(self, event: PlayerChatEvent) -> None:
