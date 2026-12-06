@@ -21,7 +21,7 @@ The repository currently contains these 12 Nukkit-MOT plugin projects/artifact f
 | NEXORA_AdminRanks | JAR, plugin.yml, config.yml, decompiled Java | Consolidated into NEXORA_Core; legacy ranks.yml import and staff rank limits/kit entitlements connected to Survival |
 | NEXORA_Beasts | JAR, config.yml, decompiled Java and entity assets | Explicitly excluded from Endstone migration at the user's request; legacy source/JAR remains on main only |
 | NEXORA_Donate | JAR, plugin.yml, config.yml, decompiled Java | Consolidated into NEXORA_Core; legacy rank IDs are migrated to the approved Russian privilege labels |
-| NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone 0.1.0 first port committed; CI build passed, not game-tested |
+| NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone 0.1.0 first port committed; runtime event signature and built-in command collision fixes committed; CI pending, not game-tested |
 | NEXORA_Seller | JAR, config.yml, decompiled Java | Endstone 0.1.0 first port committed; CI build pending |
 | NEXORA_Regions | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone 0.1.0 first port committed; CI build passed, not game-tested |
 | NEXORA_Quests | JAR, plugin.yml, decompiled Java | Endstone 1.0.0 first port committed; CI build passed, not game-tested |
@@ -39,6 +39,7 @@ Some folders contain decompiled Java rather than original authoring source. Thos
 - Donor-rank assignment and removal commands.
 - Bedrock ActionForm donor catalogue.
 - Chat format using staff/donor prefixes.
+- Runtime event-handler annotations use concrete event classes (required by Endstone 0.11.16).
 - UUID-keyed JSON persistence with atomic writes.
 - GitHub Actions wheel build and Endstone API import check.
 - Imports old AdminRanks and Donate `ranks.yml` mappings by UUID without overwriting existing JSON assignments or modifying source YAML files.
@@ -60,7 +61,8 @@ Ported in this slice:
 - Homes, spawn, warps and player-to-player teleport requests.
 - Starter, daily and donor kits with the legacy item lists and cooldowns.
 - Reports with a one-minute player cooldown and staff visibility.
-- Kick, ban, mute, unban and unmute with persistent JSON records.
+- Custom moderation commands use `/nexorakick` (`/nkick`), `/nexoraban` (`/nban`), `/mute`, `/nexoraunban` (`/nunban`) and `/unmute`, avoiding conflicts with server-native `/kick`, `/ban` and `/unban`.
+- Runtime event-handler annotations use concrete event classes so damage, chat, join and quit listeners can register under Endstone 0.11.16.
 - Clan creation, invitations, membership roles, leader transfer, management commands and clan chat.
 - Category-based shop forms for food, blocks, farming, resources, weapons, armor and tools.
 - Legacy custom gear catalogue and delivery for weapons, armor sets and tools.
