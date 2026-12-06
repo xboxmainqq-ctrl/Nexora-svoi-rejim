@@ -228,7 +228,24 @@ class NEXORASurvival(Plugin):
             return ""
 
     def _homes_limit(self, player: Player) -> int:
+        core = self._core_plugin()
+        getter = getattr(core, "get_homes_limit", None) if core else None
+        if callable(getter):
+            try:
+                return max(1, int(getter(player)))
+            except (TypeError, ValueError, RuntimeError):
+                self.logger.warning("Не удалось получить лимит домов из NEXORA_Core; использую резервный лимит.")
         return self.HOME_LIMITS.get(self._donate_rank(player), 1)
+
+    def _has_rank_kit(self, player: Player, kit: str) -> bool:
+        core = self._core_plugin()
+        checker = getattr(core, "has_kit", None) if core else None
+        if callable(checker):
+            try:
+                return bool(checker(player, kit))
+            except (TypeError, RuntimeError):
+                self.logger.warning("Не удалось проверить набор через NEXORA_Core; использую резервные права.")
+        return kit in {"start", "daily"} or (kit == "vip" and bool(self._donate_rank(player)))
 
     @staticmethod
     def _location_data(location: Location) -> dict[str, Any]:
@@ -534,9 +551,7 @@ class NEXORASurvival(Plugin):
             sender.send_message("Команда доступна только игроку.")
             return True
         kits = self.config.get("kits", {})
-        allowed = ["start", "daily"]
-        if self._donate_rank(sender):
-            allowed.append("vip")
+        allowed = [key for key in ("start", "daily", "vip") if self._has_rank_kit(sender, key)]
         if not args:
             names = [key for key in allowed if key in kits]
             if not names:
