@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+import yaml
+
 from endstone import Player
 from endstone.level import Location
 from endstone.command import Command, CommandSender
@@ -131,6 +133,7 @@ class NEXORASurvival(Plugin):
         self.tpa_requests: dict[str, tuple[str, float]] = {}
         self.last_teleport: dict[str, float] = {}
         self.report_cooldowns: dict[str, float] = {}
+        self._import_legacy_data()
         self.register_events(self)
         self.logger.info("NEXORA_Survival 0.1.0 включён: экономика, телепорты, наборы и модерация.")
 
@@ -841,6 +844,168 @@ class NEXORASurvival(Plugin):
         sender.send_message(f"{self.PREFIX}§aВыдано: §f{name} §aигроку §f{target.name}")
         target.send_message(f"{self.PREFIX}§aТебе выдано: §f{name}")
         return True
+
+
+
+    def _legacy_directory(self) -> Path | None:
+        candidates = (
+            self.data_folder / "legacy",
+            self.data_folder.parent / "NEXORA_Survival",
+            self.data_folder.parent / "nexora_survival_legacy",
+        )
+        for directory in candidates:
+            if directory.is_dir() and any(directory.glob("*.yml")):
+                return directory
+        return None
+
+    @staticmethod
+    def _legacy_location(raw: Any) -> dict[str, Any] | None:
+        if not isinstance(raw, dict) or not raw.get("world"):
+            return None
+        try:
+            return {
+                "world": str(raw["world"]),
+                "dimension": "overworld",
+                "x": float(raw.get("x", 0)),
+                "y": float(raw.get("y", 0)),
+                "z": float(raw.get("z", 0)),
+                "yaw": float(raw.get("yaw", 0)),
+                "pitch": float(raw.get("pitch", 0)),
+            }
+        except (TypeError, ValueError):
+            return None
+
+    def _import_legacy_data(self) -> None:
+        directory = self._legacy_directory()
+        if directory is None:
+            self.logger.info("Legacy Survival YAML не найден; импорт старых данных пропущен.")
+            return
+        mappings = {
+            "economy": "economy.yml",
+            "homes": "homes.yml",
+            "warps": "warps.yml",
+            "kits": "kits.yml",
+            "moderation": "moderation.yml",
+            "reports": "reports.yml",
+            "clans": "clans.yml",
+        }
+        imported: list[str] = []
+        for store_name, filename in mappings.items():
+            source = directory / filename
+            if not source.exists() or self.stores[store_name].data:
+                continue
+            try:
+                raw = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
+                if not isinstance(raw, dict):
+                    raise ValueError("YAML root must be a mapping")
+                converted = self._convert_legacy_store(store_name, raw)
+                if converted:
+                    self.stores[store_name].data.update(converted)
+                    self._save(store_name)
+                    imported.append(filename)
+            except (OSError, UnicodeError, yaml.YAMLError, ValueError, TypeError) as exc:
+                self.logger.error(f"Не удалось импортировать {filename}: {exc}. Старый файл оставлен без изменений.")
+        if imported:
+            self.logger.info("Импортированы старые данные NEXORA_Survival: " + ", ".join(imported))
+        else:
+            self.logger.info("В старых YAML не найдено подходящих данных для импорта.")
+
+    def _convert_legacy_store(self, name: str, raw: dict[str, Any]) -> dict[str, Any]:
+        if name == "economy":
+            result: dict[str, Any] = {}
+            balances = raw.get("balances", {})
+            names = raw.get("names", {})
+            if isinstance(balances, dict):
+                for player_id, value in balances.items():
+                    try:
+                        result[str(player_id)] = max(0, min(self.MAX_AMOUNT, int(value)))
+                    except (TypeError, ValueError):
+                        continue
+            if isinstance(names, dict):
+                result["_names"] = {str(key): str(value) for key, value in names.items()}
+            return result
+        if name == "homes":
+            homes = raw.get("homes", {})
+            result = {}
+            if isinstance(homes, dict):
+                for player_id, entries in homes.items():
+                    if not isinstance(entries, dict):
+                        continue
+                    converted = {}
+                    for home_name, location in entries.items():
+                        point = self._legacy_location(location)
+                        if point:
+                            converted[str(home_name)] = point
+                    if converted:
+                        result[str(player_id)] = {"homes": converted}
+            return result
+        if name == "warps":
+            result = {}
+            spawn = self._legacy_location(raw.get("spawn"))
+            if spawn:
+                result["spawn"] = spawn
+            warps = raw.get("warps", {})
+            if isinstance(warps, dict):
+                converted = {}
+                for warp_name, location in warps.items():
+                    point = self._legacy_location(location)
+                    if point:
+                        converted[str(warp_name)] = point
+                if converted:
+                    result["warps"] = converted
+            return result
+        if name == "kits":
+            players = raw.get("players", {})
+            return {str(player_id): {str(kit): float(stamp) / 1000.0 for kit, stamp in entries.items()
+                    if isinstance(entries, dict) and self._is_number(stamp)}
+                    for player_id, entries in players.items() if isinstance(entries, dict)} if isinstance(players, dict) else {}
+        if name == "moderation":
+            result = {}
+            for bucket in ("bans", "mutes"):
+                records = raw.get(bucket, {})
+                if isinstance(records, dict):
+                    result[bucket] = {str(player).casefold(): record for player, record in records.items()
+                                      if isinstance(record, dict)}
+            return result
+        if name == "reports":
+            result = {}
+            reports = raw.get("reports", {})
+            if isinstance(reports, dict):
+                result["items"] = {str(key): value for key, value in reports.items() if isinstance(value, dict)}
+            cooldowns = raw.get("cooldowns", {})
+            if isinstance(cooldowns, dict):
+                result["cooldowns"] = {str(key): float(value) / 1000.0 for key, value in cooldowns.items()
+                                        if self._is_number(value)}
+            return result
+        if name == "clans":
+            result = {}
+            clans = raw.get("clans", {})
+            if isinstance(clans, dict):
+                converted = {}
+                for clan_id, clan in clans.items():
+                    if not isinstance(clan, dict):
+                        continue
+                    converted[str(clan_id)] = {
+                        "name": str(clan.get("name", clan_id)),
+                        "leader": str(clan.get("leader", "")),
+                        "members": [str(value) for value in clan.get("members", [])],
+                        "officers": [str(value) for value in clan.get("officers", [])],
+                        "color": "§b",
+                    }
+                result["clans"] = converted
+            invites = raw.get("invites", {})
+            if isinstance(invites, dict):
+                result["invites"] = {
+                    str(player_id): {str(clan_id): float(stamp) / 1000.0 for clan_id, stamp in entries.items()
+                                     if self._is_number(stamp)}
+                    for player_id, entries in invites.items() if isinstance(entries, dict)
+                }
+            return result
+        return {}
+
+    @staticmethod
+    def _is_number(value: Any) -> bool:
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
 
     def _clan_data(self) -> dict[str, Any]:
         return self.stores["clans"].data
