@@ -1,0 +1,1 @@
+Delayed first-join and respawn redirects now resolve the player by UUID at callback time, so a player who disconnects during the delay is not teleported through a stale Player reference.
