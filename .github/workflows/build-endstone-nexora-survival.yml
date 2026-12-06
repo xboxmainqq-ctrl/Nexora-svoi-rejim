@@ -28,6 +28,9 @@ jobs:
       - name: Build wheel
         working-directory: endstone/NEXORA_Survival
         run: python -m build --wheel
+      - name: Verify default configuration is packaged
+        working-directory: endstone/NEXORA_Survival
+        run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_survival/config.toml') for name in archive.namelist()), 'config.toml missing from wheel'"
       - name: Upload wheel
         uses: actions/upload-artifact@v4
         with:
