@@ -43,4 +43,19 @@ public final class BloodDevourerEntity extends EntityZombie implements CustomEnt
     public int getNetworkId() {
         return getEntityDefinition().getRuntimeId();
     }
+
+    @Override
+    public float getWidth() {
+        return 3.8F;
+    }
+
+    @Override
+    public float getLength() {
+        return 3.0F;
+    }
+
+    @Override
+    public float getHeight() {
+        return 5.2F;
+    }
 }
