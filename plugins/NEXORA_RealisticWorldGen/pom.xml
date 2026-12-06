@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>ru.nexora</groupId>
   <artifactId>nexora-realistic-worldgen</artifactId>
-  <version>0.3.0</version>
+  <version>0.3.1</version>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -14,7 +14,7 @@
     <dependency><groupId>com.nukkit-mot</groupId><artifactId>nukkit-mot</artifactId><version>1.26.60-R1</version><scope>provided</scope></dependency>
   </dependencies>
   <build>
-    <finalName>NEXORA-RealisticWorldGen-0.3.0</finalName>
+    <finalName>NEXORA-RealisticWorldGen-0.3.1</finalName>
     <plugins>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin>
     </plugins>

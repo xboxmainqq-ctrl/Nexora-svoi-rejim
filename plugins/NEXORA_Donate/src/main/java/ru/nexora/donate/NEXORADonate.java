@@ -1,8 +1,16 @@
 package ru.nexora.donate;
 
 import cn.nukkit.Player;
+import cn.nukkit.level.ParticleEffect;
+import cn.nukkit.math.Vector3;
+import cn.nukkit.event.player.PlayerDeathEvent;
+import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
+import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.Listener;
+import cn.nukkit.event.player.PlayerJoinEvent;
+import cn.nukkit.event.player.PlayerChatEvent;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
 import cn.nukkit.form.window.FormWindow;
@@ -20,8 +28,9 @@ import java.util.Locale;
 import java.util.UUID;
 
 /** Lightweight donation-rank catalogue for Nukkit-MOT. */
-public final class NEXORADonate extends PluginBase {
+public final class NEXORADonate extends PluginBase implements Listener {
     private Config ranks;
+    private NexCoinsModule nexCoins;
 
     @Override
     public void onEnable() {
@@ -43,8 +52,12 @@ public final class NEXORADonate extends PluginBase {
             }
         }
         ensureRankDefaults();
+        ensureCosmeticDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
-        getLogger().info("NEXORA Donate 2.1 loaded.");
+        nexCoins = new NexCoinsModule(this);
+        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(nexCoins, this);
+        getLogger().info("NEXORA Donate 2.3 loaded.");
     }
 
     /**
@@ -54,50 +67,211 @@ public final class NEXORADonate extends PluginBase {
      */
     private void ensureRankDefaults() {
         String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
-        String[] oldLabels = {"§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
-        String[] labels = {" §a§lNOVA", " §b§lPULSE", " §3§lVORTEX", " §5§lECLIPSE", " §d§lASTRAL", " §7§lPHANTOM", " §6§lSOVEREIGN", " §c§lINFINITY"};
+        String[] oldLabels = {"§8[§a§lNOVA§8]", "§8[§b§lPULSE§8]", "§8[§3§lVORTEX§8]", "§8[§5§lECLIPSE§8]", "§8[§d§lASTRAL§8]", "§8[§7§lPHANTOM§8]", "§8[§6§lSOVEREIGN§8]", "§8[§c§lINFINITY§8]", "§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
+        String[] labels = {"§aВИП", "§bПРЕМИУМ", "§dКРЕАТИВ", "§6КОРОЛЬ", "§cФЕНИКС", "§4ГРИФЕР", "§5МАГИСТР", "§eСОЗДАТЕЛЬ"};
         int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
+        String[] commonCommands = {
+            "balance", "pay", "baltop", "sethome", "home", "delhome", "homes", "spawn", "warp",
+            "tpa", "tpaccept", "tpdeny", "kit", "clan", "cc", "shop", "msg", "reply", "ignore",
+            "afk", "heal", "feed", "playtime", "seen", "rules", "ping", "near", "suicide", "report"
+        };
+        String[][] commands = {
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"}
+        };
+        String[] managedCommands = {
+            "balance", "pay", "baltop", "eco", "sethome", "home", "delhome", "homes", "spawn",
+            "setspawn", "warp", "setwarp", "delwarp", "tpa", "tpaccept", "tpdeny", "kit", "kick",
+            "ban", "unban", "mute", "unmute", "report", "reports", "clan", "cc", "shop", "msg",
+            "reply", "ignore", "afk", "back", "heal", "feed", "rtp", "enderchest", "trash",
+            "playtime", "seen", "rules", "ping", "near", "fly", "suicide", "hat", "repair",
+            "craft", "anvil", "top", "ext", "gear"
+        };
+        String[] defaultCommands = commonCommands;
+        String[][] permissions = {
+            {},
+            {},
+            {},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"}
+        };
         boolean changed = false;
         for (int i = 0; i < ids.length; i++) {
             String base = "privileges." + ids[i];
+            // Rank display names are centrally managed: always apply the current approved labels.
+            // This intentionally replaces old/custom rank titles while leaving IDs, permissions and prices intact.
             String currentLabel = getConfig().getString(base + ".label", "");
-            if (currentLabel.isEmpty() || currentLabel.equals(oldLabels[i])) {
-                if (!currentLabel.equals(labels[i])) {
-                    getConfig().set(base + ".label", labels[i]);
-                    changed = true;
-                }
+            if (!labels[i].equals(currentLabel)) {
+                getConfig().set(base + ".label", labels[i]);
+                changed = true;
             }
             if (!getConfig().exists(base + ".homes")) {
                 getConfig().set(base + ".homes", homes[i]);
                 changed = true;
             }
-            if (!getConfig().exists(base + ".kits")) {
-                getConfig().set(base + ".kits", List.of("start", "daily", "vip"));
+            List<String> rankCommands = new ArrayList<>(getConfig().getStringList(base + ".commands"));
+            for (String command : commonCommands) {
+                if (!rankCommands.contains(command)) rankCommands.add(command);
+            }
+            for (String command : commands[i]) {
+                if (!rankCommands.contains(command)) rankCommands.add(command);
+            }
+            if (!rankCommands.equals(getConfig().getStringList(base + ".commands"))) {
+                getConfig().set(base + ".commands", rankCommands);
                 changed = true;
             }
+            List<String> rankPermissions = new ArrayList<>(getConfig().getStringList(base + ".permissions"));
+            for (String permission : permissions[i]) {
+                if (!rankPermissions.contains(permission)) rankPermissions.add(permission);
+            }
+            if (!rankPermissions.equals(getConfig().getStringList(base + ".permissions"))) {
+                getConfig().set(base + ".permissions", rankPermissions);
+                changed = true;
+            }
+            List<List<String>> kitAccess = List.of(
+                List.of("start", "daily", "nova"),
+                List.of("start", "daily", "nova", "pulse"),
+                List.of("start", "daily", "nova", "pulse", "vortex"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity")
+            );
+            List<String> currentKits = getConfig().getStringList(base + ".kits");
+            if (currentKits.isEmpty() || currentKits.contains("vip") || currentKits.equals(List.of("start", "daily"))) {
+                getConfig().set(base + ".kits", kitAccess.get(i));
+                changed = true;
+            }
+        }
+        List<String> managed = new ArrayList<>(getConfig().getStringList("managed-commands"));
+        for (String command : managedCommands) {
+            if (!managed.contains(command)) managed.add(command);
+        }
+        if (!managed.equals(getConfig().getStringList("managed-commands"))) {
+            getConfig().set("managed-commands", managed);
+            changed = true;
+        }
+        List<String> defaults = new ArrayList<>(getConfig().getStringList("default-commands"));
+        // These are donor perks, not free commands. Remove legacy defaults from old configs.
+        defaults.removeAll(List.of("back", "rtp", "hat", "enderchest", "trash", "fly",
+            "repair", "craft", "anvil", "top", "ext"));
+        for (String command : defaultCommands) {
+            if (!defaults.contains(command)) defaults.add(command);
+        }
+        if (!defaults.equals(getConfig().getStringList("default-commands"))) {
+            getConfig().set("default-commands", defaults);
+            changed = true;
         }
         List<String> order = getConfig().getStringList("display-order");
         if (order.isEmpty() || !order.contains("nova") || !order.contains("infinity")) {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
-        if (getConfig().getInt("config-version", 0) < 6) {
-            getConfig().set("config-version", 6);
+        String[] staffRanks = {"junior_helper", "helper", "senior_helper", "junior_moder", "moder", "senior_moder", "admin", "staff"};
+        for (String staffRank : staffRanks) {
+            String staffPath = "staff-ranks." + staffRank;
+            if (!getConfig().exists(staffPath + ".commands")) {
+                getConfig().set(staffPath + ".commands", List.of("*"));
+                changed = true;
+            }
+            if (!getConfig().exists(staffPath + ".permissions")) {
+                List<String> adminPermissions = List.of(
+                    "nexora.regions.admin",
+                    "nexora.raids.admin",
+                    "nexora.quests.admin",
+                    "nexora.beasts.admin",
+                    "nexora.admin",
+                    "nexora.pluginmanager.admin",
+                    "nexora.worldgen.create"
+                );
+                getConfig().set(staffPath + ".permissions",
+                    staffRank.equals("admin") || staffRank.equals("staff") ? adminPermissions : List.of());
+                changed = true;
+            }
+            if (staffRank.equals("admin") || staffRank.equals("staff")) {
+                List<String> staffPermissions = new ArrayList<>(getConfig().getStringList(staffPath + ".permissions"));
+                if (!staffPermissions.contains("nexora.worldgen.create")) {
+                    staffPermissions.add("nexora.worldgen.create");
+                    changed = true;
+                }
+                if (!staffPermissions.contains("nexora.survival.admin")) {
+                    staffPermissions.add("nexora.survival.admin");
+                    changed = true;
+                }
+                if (changed) {
+                    getConfig().set(staffPath + ".permissions", staffPermissions);
+                }
+            }
+        }
+        if (getConfig().getInt("config-version", 0) < 16) {
+            getConfig().set("config-version", 16);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Оформление донат-рангов обновлено до версии 6 без удаления пользовательских настроек.");
+            getLogger().info("Настройки рангов обновлены до версии 16: добавлены команды и права без удаления пользовательских настроек.");
+        }
+    }
+
+    /** Add new cosmetic settings to existing installations without overwriting custom values. */
+    private void ensureCosmeticDefaults() {
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] aura = {"HEART", "ENDROD", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ELECTRIC_SPARK", "SCULK_SOUL", "TOTEM", "BLUE_FLAME"};
+        String[] kills = {"HEART", "ELECTRIC_SPARK", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ENDROD", "SCULK_SOUL", "TOTEM", "EXPLOSION_DEATH"};
+        boolean changed = false;
+        if (!getConfig().exists("cosmetics.aura.enabled")) {
+            getConfig().set("cosmetics.aura.enabled", true);
+            changed = true;
+        }
+        if (!getConfig().exists("cosmetics.aura.interval-ticks")) {
+            getConfig().set("cosmetics.aura.interval-ticks", 10);
+            changed = true;
+        }
+        if (!getConfig().exists("cosmetics.kill.enabled")) {
+            getConfig().set("cosmetics.kill.enabled", true);
+            changed = true;
+        }
+        for (int i = 0; i < ids.length; i++) {
+            String auraPath = "cosmetics.aura.ranks." + ids[i];
+            String killPath = "cosmetics.kill.ranks." + ids[i];
+            if (!getConfig().exists(auraPath)) {
+                getConfig().set(auraPath, aura[i]);
+                changed = true;
+            }
+            if (!getConfig().exists(killPath)) {
+                getConfig().set(killPath, kills[i]);
+                changed = true;
+            }
+        }
+        if (changed) {
+            getConfig().set("config-version", 16);
+            saveConfig();
+            getLogger().info("Добавлены настройки донат-косметики (ауры и эффекты убийства).");
         }
     }
 
     @Override
     public void onDisable() {
         if (ranks != null) ranks.save();
+        if (nexCoins != null) nexCoins.flush();
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        String commandName = command.getName().toLowerCase(Locale.ROOT);
+        if (commandName.equals("nexcoins") || commandName.equals("nexcoin")) {
+            return nexCoins.handle(sender, commandName, args);
+        }
         if (command.getName().equalsIgnoreCase("donate")) {
             if (!(sender instanceof Player player)) {
                 sender.sendMessage("Команда доступна только игроку.");
@@ -106,36 +280,146 @@ public final class NEXORADonate extends PluginBase {
             openCatalog(player);
             return true;
         }
+        if (command.getName().equalsIgnoreCase("aura")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Команда доступна только игроку.");
+                return true;
+            }
+            toggleAura(player, args);
+            return true;
+        }
         if (!command.getName().equalsIgnoreCase("donaterank")) return false;
         if (!sender.isOp() && !sender.hasPermission("nexora.donate.manage")) {
             sender.sendMessage("§cНедостаточно прав.");
             return true;
         }
         if (args.length < 2) {
-            sender.sendMessage("§e/donaterank <игрок> <nova|pulse|vortex|eclipse|astral|phantom|sovereign|infinity|remove>");
+            sender.sendMessage("§e/donaterank <игрок> <ВИП|ПРЕМИУМ|КРЕАТИВ|КОРОЛЬ|ФЕНИКС|ГРИФЕР|МАГИСТР|СОЗДАТЕЛЬ|remove>");
             return true;
         }
         Player target = getServer().getPlayer(args[0]);
-        if (target == null) {
-            sender.sendMessage("§cИгрок должен быть онлайн.");
+        UUID targetId = target == null ? null : target.getUniqueId();
+        String targetName = target == null ? args[0] : target.getName();
+        if (targetId == null) {
+            String knownId = ranks.getString("known." + args[0].toLowerCase(Locale.ROOT), "");
+            if (!knownId.isEmpty()) {
+                try {
+                    targetId = UUID.fromString(knownId);
+                } catch (IllegalArgumentException ignored) {
+                    targetId = null;
+                }
+            }
+        }
+        if (targetId == null) {
+            sender.sendMessage("§cИгрок не найден. Он должен хотя бы один раз зайти на сервер.");
             return true;
         }
-        String rank = args[1].toLowerCase(Locale.ROOT);
+        String rankInput = args[1].toLowerCase(Locale.ROOT).replace("ё", "е").replace(".", "").replace("_", "").replace("-", "");
+        String rank = switch (rankInput) {
+            case "вип", "vip" -> "nova";
+            case "премиум", "premium" -> "pulse";
+            case "креатив", "creative" -> "vortex";
+            case "король", "king" -> "eclipse";
+            case "феникс", "phoenix" -> "astral";
+            case "грифер", "griefer" -> "phantom";
+            case "магистр", "magister" -> "sovereign";
+            case "создатель", "creator" -> "infinity";
+            default -> rankInput;
+        };
         if (rank.equals("remove") || rank.equals("none")) {
-            removeRank(target.getUniqueId());
-            sender.sendMessage("§aПривилегия снята с " + target.getName() + ".");
-            target.sendMessage("§7Твоя донат-привилегия снята.");
+            removeRank(targetId);
+            sender.sendMessage("§aПривилегия снята с " + targetName + ".");
+            if (target != null) target.sendMessage("§7Твоя донат-привилегия снята.");
             return true;
         }
         if (!getConfig().exists("privileges." + rank + ".label")) {
             sender.sendMessage("§cНеизвестный ранг. Используй /donaterank для подсказки.");
             return true;
         }
-        setRank(target.getUniqueId(), rank);
+        setRank(targetId, rank);
         String display = getConfig().getString("privileges." + rank + ".label", rank);
-        sender.sendMessage("§aВыдана привилегия " + display + " §aигроку " + target.getName() + ".");
-        target.sendMessage("§aТебе выдана привилегия " + display + "§a.");
+        sender.sendMessage("§aВыдана привилегия " + display + " §aигроку " + targetName + ".");
+        if (target != null) target.sendMessage("§aТебе выдана привилегия " + display + "§a.");
         return true;
+    }
+
+    /** Remember UUIDs so rank management also works for players who are offline. */
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        String path = "known." + player.getName().toLowerCase(Locale.ROOT);
+        String uuid = player.getUniqueId().toString();
+        if (!uuid.equals(ranks.getString(path, ""))) {
+            ranks.set(path, uuid);
+            ranks.save();
+        }
+
+    }
+
+    /** Emit a lightweight rank-specific particle ring around online donors. */
+    private void updateDonorAuras() {
+        if (!getConfig().getBoolean("cosmetics.aura.enabled", true)) return;
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            String rank = getRankId(player.getUniqueId());
+            if (rank.isEmpty() || !isAuraEnabled(player.getUniqueId())) continue;
+            String particleName = getConfig().getString("cosmetics.aura.ranks." + rank, "");
+            if (particleName.isBlank()) continue;
+            ParticleEffect effect = parseParticle(particleName);
+            if (effect == null) continue;
+
+            double y = player.getY() + 0.25;
+            double radius = 0.62;
+            for (int point = 0; point < 4; point++) {
+                double angle = (Math.PI / 2.0) * point;
+                Vector3 position = new Vector3(
+                    player.getX() + Math.cos(angle) * radius,
+                    y,
+                    player.getZ() + Math.sin(angle) * radius
+                );
+                player.getLevel().addParticleEffect(position, effect);
+            }
+        }
+    }
+
+    /** Toggle a donor's personal aura preference, persisted by UUID. */
+    private void toggleAura(Player player, String[] args) {
+        UUID uuid = player.getUniqueId();
+        if (getRankId(uuid).isEmpty()) {
+            player.sendMessage("§cАура доступна только обладателям донат-привилегии.");
+            return;
+        }
+        if (!getConfig().getBoolean("cosmetics.aura.enabled", true)) {
+            player.sendMessage("§cАуры временно отключены администрацией.");
+            return;
+        }
+        String choice = args.length == 0 ? "toggle" : args[0].toLowerCase(Locale.ROOT);
+        boolean enabled;
+        if (choice.equals("on") || choice.equals("вкл") || choice.equals("включить")) {
+            enabled = true;
+        } else if (choice.equals("off") || choice.equals("выкл") || choice.equals("выключить")) {
+            enabled = false;
+        } else if (choice.equals("toggle") || choice.equals("переключить")) {
+            enabled = !isAuraEnabled(uuid);
+        } else {
+            player.sendMessage("§eИспользуй: /aura, /aura on или /aura off");
+            return;
+        }
+        ranks.set("settings.aura." + uuid, enabled);
+        ranks.save();
+        player.sendMessage(enabled ? "§aАура включена." : "§7Аура отключена.");
+    }
+
+    private boolean isAuraEnabled(UUID uuid) {
+        return ranks == null || ranks.getBoolean("settings.aura." + uuid, true);
+    }
+
+    private ParticleEffect parseParticle(String name) {
+        if (name == null || name.isBlank()) return null;
+        try {
+            return ParticleEffect.valueOf(name.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     private List<String> privilegeIds() {
@@ -146,7 +430,22 @@ public final class NEXORADonate extends PluginBase {
         return ids;
     }
 
+    private boolean openChestMenu(Player player, String method, String rankId) {
+        Plugin menus = getServer().getPluginManager().getPlugin("NEXORA_Menus");
+        if (menus == null || !menus.isEnabled()) return false;
+        try {
+            Object result = rankId == null
+                ? menus.getClass().getMethod(method, Player.class).invoke(menus, player)
+                : menus.getClass().getMethod(method, Player.class, String.class).invoke(menus, player, rankId);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().warning("Не удалось открыть сундук-меню доната: " + error);
+            return false;
+        }
+    }
+
     private void openCatalog(Player player) {
+        if (openChestMenu(player, "openDonateCatalog", null)) return;
         List<String> ids = privilegeIds();
         if (ids.isEmpty()) {
             player.sendMessage("§cКаталог привилегий пока пуст.");
@@ -172,6 +471,7 @@ public final class NEXORADonate extends PluginBase {
     }
 
     private void openDetails(Player player, String id) {
+        if (openChestMenu(player, "openDonateDetails", id)) return;
         String path = "privileges." + id;
         if (!getConfig().exists(path + ".label")) {
             openCatalog(player);
@@ -181,7 +481,13 @@ public final class NEXORADonate extends PluginBase {
         text.append(getConfig().getString(path + ".description", "§7Описание скоро появится.")).append("\n\n");
         text.append("§l§fВОЗМОЖНОСТИ\n");
         for (String benefit : getConfig().getStringList(path + ".benefits")) text.append(benefit).append("\n");
-        text.append("\n§l§fСТОИМОСТЬ\n").append(getConfig().getString(path + ".price", "§eСкоро на сайте"));
+        text.append("\n§l§fКОСМЕТИКА\n");
+        text.append("§d• §fПерсональная частица-аура\n");
+        text.append("§7Управление: §e/aura §7или §e/aura on/off\n");
+        text.append("\n§l§fДОПОЛНИТЕЛЬНЫЕ КОМАНДЫ\n");
+        for (String command : getConfig().getStringList(path + ".commands")) text.append("§e/").append(command).append("\n");
+        text.append("\n§7Лимит домов: §f").append(getConfig().getInt(path + ".homes", 3));
+        text.append("\n\n§l§fСТОИМОСТЬ\n").append(getConfig().getString(path + ".price", "§eСкоро на сайте"));
         if (!getConfig().getBoolean("purchase-enabled", false)) {
             text.append("\n\n§8Покупка появится после запуска сайта NEXORA.");
         }
@@ -198,6 +504,11 @@ public final class NEXORADonate extends PluginBase {
         player.showFormWindow((FormWindow) form);
     }
 
+    /** Public API for the premium NEXCoins wallet. */
+    public long getNexCoins(UUID uuid) { return nexCoins == null ? 0L : nexCoins.balance(uuid); }
+    public boolean addNexCoins(UUID uuid, long amount) { return nexCoins != null && nexCoins.deposit(uuid, amount); }
+    public boolean takeNexCoins(UUID uuid, long amount) { return nexCoins != null && nexCoins.withdraw(uuid, amount); }
+
     public String getRankId(UUID uuid) {
         String rank = ranks.getString("players." + uuid, "").toLowerCase(Locale.ROOT);
         return getConfig().exists("privileges." + rank + ".label") ? rank : "";
@@ -207,6 +518,25 @@ public final class NEXORADonate extends PluginBase {
         ranks.set("players." + uuid, rank.toLowerCase(Locale.ROOT));
         ranks.save();
         refreshOnlinePlayer(uuid);
+    }
+
+    /** Grant a donation rank only when it is strictly higher than the player's current rank. */
+    public boolean grantRankIfHigher(UUID uuid, String requestedRank) {
+        if (uuid == null || requestedRank == null) return false;
+        String[] order = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String target = requestedRank.toLowerCase(Locale.ROOT);
+        int targetLevel = -1;
+        int currentLevel = -1;
+        for (int i = 0; i < order.length; i++) {
+            if (order[i].equals(target)) targetLevel = i;
+        }
+        String current = getRankId(uuid);
+        for (int i = 0; i < order.length; i++) {
+            if (order[i].equals(current)) currentLevel = i;
+        }
+        if (targetLevel < 0 || targetLevel <= currentLevel) return false;
+        setRank(uuid, target);
+        return true;
     }
 
     public void removeRank(UUID uuid) {
@@ -237,7 +567,72 @@ public final class NEXORADonate extends PluginBase {
     }
 
     public boolean hasKit(UUID uuid, String kit) {
+        if (kit == null || kit.isBlank()) return false;
+        Plugin staff = getServer().getPluginManager().getPlugin("NEXORA_AdminRanks");
+        if (staff != null && staff.isEnabled()) {
+            try {
+                Object allowed = staff.getClass().getMethod("hasKit", UUID.class, String.class).invoke(staff, uuid, kit);
+                if (Boolean.TRUE.equals(allowed)) return true;
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // Fall through to the donation-rank configuration.
+            }
+        }
         String rank = getRankId(uuid);
         return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".kits").contains(kit);
+    }
+
+    /** Resolve an administrative rank through the existing NEXORA_AdminRanks public API. */
+    private String getStaffRankId(UUID uuid) {
+        Plugin staff = getServer().getPluginManager().getPlugin("NEXORA_AdminRanks");
+        if (staff == null || !staff.isEnabled()) return "";
+        try {
+            Object value = staff.getClass().getMethod("getAdminRankId", UUID.class).invoke(staff, uuid);
+            return value instanceof String ? ((String) value).toLowerCase(Locale.ROOT) : "";
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return "";
+        }
+    }
+
+    /**
+     * Unified command policy for NEXORA integrations.
+     * Staff ranks are checked first; an explicit "*" preserves legacy staff access.
+     * Donation ranks retain the existing managed-commands allow-list behavior.
+     */
+    public boolean hasCommand(UUID uuid, String command) {
+        String normalized = command == null ? "" : command.trim().toLowerCase(Locale.ROOT).replaceFirst("^/", "");
+        if (normalized.isEmpty()) return false;
+
+        String staffRank = getStaffRankId(uuid);
+        if (!staffRank.isEmpty()) {
+            List<String> allowed = getConfig().getStringList("staff-ranks." + staffRank + ".commands");
+            return allowed.contains("*") || allowed.contains(normalized);
+        }
+
+        if (!getConfig().getStringList("managed-commands").contains(normalized)) return true;
+        String rank = getRankId(uuid);
+        List<String> allowed = rank.isEmpty()
+            ? getConfig().getStringList("default-commands")
+            : getConfig().getStringList("privileges." + rank + ".commands");
+        return allowed.contains("*") || allowed.contains(normalized);
+    }
+
+    /** Unified permission-node check for donation and administrative ranks. */
+    public boolean hasPermission(UUID uuid, String permission) {
+        if (permission == null || permission.isBlank()) return false;
+        String normalized = permission.trim().toLowerCase(Locale.ROOT);
+
+        String staffRank = getStaffRankId(uuid);
+        if (!staffRank.isEmpty()) {
+            List<String> allowed = getConfig().getStringList("staff-ranks." + staffRank + ".permissions");
+            return allowed.contains("*") || allowed.contains(normalized);
+        }
+
+        String rank = getRankId(uuid);
+        return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".permissions").contains(normalized);
+    }
+
+    /** Alias for plugins that prefer an access-oriented API name. */
+    public boolean hasAccess(UUID uuid, String permission) {
+        return hasPermission(uuid, permission);
     }
 }

@@ -42,7 +42,7 @@ implements Listener {
 
     SocialModule(NEXORASurvival plugin) {
         this.plugin = plugin;
-        this.kits = new Store(new File(plugin.getDataFolder(), "kits.yml"));
+        this.kits = plugin.kits().store();
     }
 
     void flush() {
@@ -65,11 +65,58 @@ implements Listener {
     }
 
     private void applyDisplay(Player player) {
-        String rankPrefix = this.prefix(player);
-        String rankTag = rankPrefix.isEmpty() ? "\u00a78[\u00a77Игрок\u00a78]" : "\u00a78[" + rankPrefix + "\u00a78]";
-        player.setDisplayName(rankTag + " \u00a7f" + player.getName());
         String clanTag = this.plugin.clans().tag(player);
-        player.setNameTag(rankTag + (String)(clanTag.isEmpty() ? "" : " " + clanTag) + " \u00a7f" + player.getName());
+        String customPrefix = customPrefix(player);
+        String display = cosmeticsDisplay(player, clanTag);
+        if (display == null || display.isBlank()) {
+            String rank = prefix(player);
+            display = (customPrefix.isBlank() ? "" : customPrefix + " ")
+                    + (rank == null || rank.isBlank() ? "§7Игрок" : rank)
+                    + (clanTag == null || clanTag.isBlank() ? "" : " " + clanTag)
+                    + " §f" + player.getName();
+        } else if (!customPrefix.isBlank() && !display.contains(customPrefix)) {
+            display = customPrefix + " " + display;
+        }
+        player.setDisplayName(display);
+        player.setNameTag(display);
+    }
+
+    private String cosmeticsDisplay(Player player, String clanTag) {
+        Plugin cosmetics = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
+        if (cosmetics == null || !cosmetics.isEnabled()) return null;
+        try {
+            Object value = cosmetics.getClass()
+                    .getMethod("formatDisplayName", Player.class, String.class)
+                    .invoke(cosmetics, player, clanTag);
+            return value instanceof String ? (String) value : null;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private String cosmeticsChat(Player player, String clanTag, String message) {
+        Plugin cosmetics = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
+        if (cosmetics == null || !cosmetics.isEnabled()) return null;
+        try {
+            Object value = cosmetics.getClass()
+                    .getMethod("formatChat", Player.class, String.class, String.class)
+                    .invoke(cosmetics, player, clanTag, message);
+            return value instanceof String ? (String) value : null;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private String customPrefix(Player player) {
+        Plugin custom = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Prefix");
+        if (custom == null || !custom.isEnabled()) return "";
+        try {
+            Object value = custom.getClass().getMethod("getPrefix", UUID.class)
+                    .invoke(custom, player.getUniqueId());
+            return value instanceof String ? (String) value : "";
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return "";
+        }
     }
 
     void refreshDisplay(Player player) {
@@ -89,7 +136,7 @@ implements Listener {
                     return;
                 }
                 this.plugin.teleports().sendToSpawn(player);
-                this.giveKit(player, "start");
+                this.plugin.kits().claim(player, "start", true);
             }, 20);
         }
     }
@@ -111,138 +158,23 @@ implements Listener {
         if (message.isEmpty()) {
             return;
         }
-        String rankPrefix = this.prefix(player);
-        String rankTag = rankPrefix.isEmpty() ? "\u00a78[\u00a77Игрок\u00a78]" : "\u00a78[" + rankPrefix + "\u00a78]";
         String clanTag = this.plugin.clans().tag(player);
-        String line = rankTag + (String)(clanTag.isEmpty() ? "" : " " + clanTag) + " \u00a7f" + player.getName() + "\u00a77: \u00a7f" + message;
+        String customPrefix = customPrefix(player);
+        String line = cosmeticsChat(player, clanTag, message);
+        if (line == null || line.isBlank()) {
+            String rank = this.prefix(player);
+            line = (customPrefix.isBlank() ? "" : customPrefix + " ")
+                    + (rank == null || rank.isBlank() ? "§7Игрок" : rank)
+                    + (clanTag == null || clanTag.isBlank() ? "" : " " + clanTag)
+                    + " §f" + player.getName() + "§7: §f" + message;
+        } else if (!customPrefix.isBlank() && !line.contains(customPrefix)) {
+            line = customPrefix + " " + line;
+        }
         this.plugin.getServer().broadcastMessage(line);
     }
 
+    /** /kit moved to KitModule; this module has no commands of its own any more. */
     boolean handle(CommandSender sender, String cmd, String[] args) {
-        switch (cmd) {
-            case "kit": {
-                if (!(sender instanceof Player)) {
-                    sender.sendMessage("\u00a7c\u041a\u043e\u043c\u0430\u043d\u0434\u0430 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430 \u0442\u043e\u043b\u044c\u043a\u043e \u0438\u0433\u0440\u043e\u043a\u0443.");
-                    return true;
-                }
-                Player player = (Player)sender;
-                this.kitCommand(player, args);
-                break;
-            }
-            default: {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean kitAllowed(Player player, String kit) {
-        if (NEXORASurvival.isAdmin((CommandSender)player)) {
-            return true;
-        }
-        return this.plugin.rankBridge().hasKit(player.getUniqueId(), kit);
-    }
-
-    private boolean kitReady(Player player, String kit) {
-        int hours = this.plugin.getConfig().getInt("kits." + kit + ".cooldown-hours", 24);
-        long last = this.kits.cfg.getLong("players." + String.valueOf(player.getUniqueId()) + "." + kit, 0L);
-        if (last <= 0L) {
-            return true;
-        }
-        if (hours <= 0) {
-            return false;
-        }
-        return System.currentTimeMillis() >= last + (long)hours * 3600000L;
-    }
-
-    private String kitStatus(Player player, String kit) {
-        int hours = this.plugin.getConfig().getInt("kits." + kit + ".cooldown-hours", 24);
-        long last = this.kits.cfg.getLong("players." + String.valueOf(player.getUniqueId()) + "." + kit, 0L);
-        if (last <= 0L) {
-            return "\u00a7a\u0433\u043e\u0442\u043e\u0432";
-        }
-        if (hours <= 0) {
-            return "\u00a77\u0443\u0436\u0435 \u043f\u043e\u043b\u0443\u0447\u0435\u043d";
-        }
-        long left = last + (long)hours * 3600000L - System.currentTimeMillis();
-        if (left <= 0L) {
-            return "\u00a7a\u0433\u043e\u0442\u043e\u0432";
-        }
-        long minutes = left / 60000L + 1L;
-        return "\u00a7e\u0447\u0435\u0440\u0435\u0437 " + minutes / 60L + " \u0447 " + minutes % 60L + " \u043c\u0438\u043d";
-    }
-
-    private void kitCommand(Player player, String[] args) {
-        ArrayList<String> names = new ArrayList<String>();
-        ConfigSection all = this.plugin.getConfig().getSection("kits");
-        for (String kit : all.getKeys(false)) {
-            if (!this.plugin.getConfig().exists("kits." + kit + ".items") || !this.kitAllowed(player, kit)) continue;
-            names.add(kit);
-        }
-        if (args.length > 0) {
-            String kit = args[0].toLowerCase(Locale.ROOT);
-            if (!names.contains(kit)) {
-                player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u0422\u0430\u043a\u043e\u0433\u043e \u043d\u0430\u0431\u043e\u0440\u0430 \u043d\u0435\u0442 \u0438\u043b\u0438 \u043e\u043d \u0442\u0435\u0431\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d. \u0421\u043f\u0438\u0441\u043e\u043a: \u00a7e/kit");
-                return;
-            }
-            this.giveKit(player, kit);
-            return;
-        }
-        if (names.isEmpty()) {
-            player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a77\u0422\u0435\u0431\u0435 \u043f\u043e\u043a\u0430 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b \u043d\u0430\u0431\u043e\u0440\u044b.");
-            return;
-        }
-        ArrayList<String> labels = new ArrayList<String>();
-        for (String kit : names) {
-            labels.add("\u00a7l" + this.plugin.getConfig().getString("kits." + kit + ".name", kit) + "\n\u00a78" + this.kitStatus(player, kit));
-        }
-        NEXORASurvival.choose(player, "\u00a7l\u00a70\u041d\u0410\u0411\u041e\u0420\u042b", "\u00a77\u0412\u044b\u0431\u0435\u0440\u0438 \u043d\u0430\u0431\u043e\u0440:", labels, index -> this.giveKit(player, (String)names.get(index)));
-    }
-
-    private void giveKit(Player player, String kit) {
-        String base = "kits." + kit;
-        List<String> items = this.plugin.getConfig().getStringList(base + ".items");
-        if (items.isEmpty()) {
-            player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0430\u0431\u043e\u0440 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d.");
-            return;
-        }
-        if (!this.kitReady(player, kit)) {
-            player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0430\u0431\u043e\u0440 \u043f\u043e\u043a\u0430 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d: " + this.kitStatus(player, kit));
-            return;
-        }
-        for (String spec : items) {
-            Item item = this.parseItem(spec);
-            if (item == null) {
-                this.plugin.getLogger().warning("\u041d\u0430\u0431\u043e\u0440 " + kit + ": \u043d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u043f\u0440\u0435\u0434\u043c\u0435\u0442 \u00ab" + spec + "\u00bb, \u043e\u0436\u0438\u0434\u0430\u0435\u0442\u0441\u044f id:meta:count");
-                continue;
-            }
-            for (Item leftover : player.getInventory().addItem(new Item[]{item})) {
-                player.getLevel().dropItem((Vector3)player, leftover);
-            }
-        }
-        this.kits.cfg.set("players." + String.valueOf(player.getUniqueId()) + "." + kit, (Object)System.currentTimeMillis());
-        this.kits.touch();
-        this.kits.flush();
-        player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u0422\u044b \u043f\u043e\u043b\u0443\u0447\u0438\u043b \u043d\u0430\u0431\u043e\u0440 \u00a7f" + this.plugin.getConfig().getString(base + ".name", kit) + "\u00a7a.");
-    }
-
-    private Item parseItem(String spec) {
-        String[] parts = spec.split(":");
-        if (parts.length != 3) {
-            return null;
-        }
-        try {
-            int id = Integer.parseInt(parts[0].trim());
-            int meta = Integer.parseInt(parts[1].trim());
-            int count = Integer.parseInt(parts[2].trim());
-            if (id <= 0 || count <= 0 || count > 64) {
-                return null;
-            }
-            return Item.get((int)id, (Integer)meta, (int)count);
-        }
-        catch (NumberFormatException ex) {
-            return null;
-        }
+        return false;
     }
 }
-

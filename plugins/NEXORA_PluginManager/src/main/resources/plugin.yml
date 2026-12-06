@@ -1,7 +1,8 @@
 name: NEXORA_PluginManager
 main: ru.nexora.pluginmanager.NexoraPluginManager
-version: "1.0.0"
+version: "1.0.1"
 api: ["1.0.0"]
+softdepend: ["NEXORA_Donate"]
 author: NEXORA
 description: Safe lifecycle manager for Nukkit-MOT plugins
 commands:
@@ -9,7 +10,6 @@ commands:
     description: Управление загруженными плагинами NEXORA
     usage: "/plugin <list|info|reload|reloadall>"
     aliases: [nexoraplugins, nplugins, npl]
-    permission: nexora.pluginmanager.admin
 permissions:
   nexora.pluginmanager.admin:
     description: Управление плагинами сервера

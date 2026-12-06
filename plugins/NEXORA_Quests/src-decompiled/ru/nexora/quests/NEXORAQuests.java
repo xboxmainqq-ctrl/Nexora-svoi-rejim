@@ -344,18 +344,37 @@ implements Listener {
 
     @EventHandler
     public void onMobDeath(EntityDeathEvent e) {
-        EntityDamageByEntityEvent damage;
-        EntityDamageEvent entityDamageEvent = e.getEntity().getLastDamageCause();
-        if (entityDamageEvent instanceof EntityDamageByEntityEvent && (entityDamageEvent = (damage = (EntityDamageByEntityEvent)entityDamageEvent).getDamager()) instanceof Player) {
-            Player p = (Player)entityDamageEvent;
-            this.add(p, "daily", "hunt", 1);
-            this.add(p, "weekly", "hunter", 1);
+        // Player deaths must not count as mob kills; otherwise PvP can farm hunt quests.
+        if (e.getEntity() instanceof Player) {
+            return;
         }
+        EntityDamageEvent lastDamage = e.getEntity().getLastDamageCause();
+        if (lastDamage instanceof EntityDamageByEntityEvent damage
+                && damage.getDamager() instanceof Player player) {
+            this.add(player, "daily", "hunt", 1);
+            this.add(player, "weekly", "hunter", 1);
+        }
+    }
+
+    private boolean hasUnifiedPermission(CommandSender sender, String permission) {
+        if (sender instanceof Player player) {
+            cn.nukkit.plugin.Plugin donate = this.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if (donate != null && donate.isEnabled()) {
+                try {
+                    Object allowed = donate.getClass().getMethod("hasPermission", java.util.UUID.class, String.class)
+                        .invoke(donate, player.getUniqueId(), permission);
+                    if (Boolean.TRUE.equals(allowed)) return true;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Preserve native Nukkit permissions when the bridge is unavailable.
+                }
+            }
+        }
+        return sender.isOp() || sender.hasPermission(permission);
     }
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length > 0 && args[0].equalsIgnoreCase("admin")) {
-            if (!sender.hasPermission("nexora.quests.admin") && !sender.isOp()) {
+            if (!this.hasUnifiedPermission(sender, "nexora.quests.admin")) {
                 sender.sendMessage("\u00a7c\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043f\u0440\u0430\u0432.");
                 return true;
             }

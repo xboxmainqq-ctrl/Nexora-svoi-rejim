@@ -1,0 +1,24 @@
+name: NEXORA_Cases
+main: ru.nexora.cases.NEXORACases
+version: "1.2.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Кейсы: ключи, NEXCoins, донат и донат-предметы, с анимацией рулетки в сундуке"
+softdepend: [NEXORA_Donate, NEXORA_Survival, NEXORA_DonShop]
+commands:
+  cases:
+    description: Открыть меню кейсов
+    usage: "/cases"
+    aliases: ["кейс", "кейсы"]
+  casecreate:
+    description: Создать кейс из сундука или убрать привязку
+    usage: "/casecreate <keys|nexcoins|donate|items|remove|cancel>"
+    permission: nexora.cases.admin
+  casekey:
+    description: Управление отдельными ключами кейсов
+    usage: "/casekey give|take|set <игрок> <keys|nexcoins|donate|items> [количество]"
+    permission: nexora.cases.admin
+permissions:
+  nexora.cases.admin:
+    description: Управление ключами кейсов
+    default: op

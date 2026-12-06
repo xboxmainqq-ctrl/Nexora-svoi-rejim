@@ -397,16 +397,16 @@ implements Listener {
     private void tickCompanions() {
         boolean auraTick = ++this.companionAuraTicks % 4 == 0;
         for (Player player : this.getServer().getOnlinePlayers().values()) {
-            Map<Integer, Object> companions = this.activeCompanions.get(player.getUniqueId());
+            Map<Integer, Entity> companions = this.activeCompanions.get(player.getUniqueId());
             if (companions == null) {
                 companions = Map.of();
             }
             this.renderPlayerAura(player, companions);
             if (companions.isEmpty()) continue;
-            for (Map.Entry<Integer, Object> entry : companions.entrySet()) {
+            for (Map.Entry<Integer, Entity> entry : companions.entrySet()) {
                 double hoverHeight;
                 String beastId;
-                Entity pet = (Entity)entry.getValue();
+                Entity pet = entry.getValue();
                 if (pet == null || pet.isClosed()) continue;
                 if (auraTick && !(beastId = this.data.getString(this.playerPath(player) + ".team." + String.valueOf(entry.getKey()), "")).isEmpty() && this.hasBeast(player, beastId)) {
                     this.spawnRarityAura(pet, this.data.getString(this.beastPath(player, beastId) + ".rarity", "common"));
@@ -479,29 +479,12 @@ implements Listener {
         long now = System.currentTimeMillis();
         String attackKey = String.valueOf(owner.getUniqueId()) + ":ai:" + slot;
         long attackReady = this.companionAttackCooldowns.getOrDefault(attackKey, 0L);
-        switch (species) {
-            case "bee": 
-            case "dolphin": 
-            case "parrot": {
-                double d = 3.2;
-                break;
-            }
-            case "dragon": {
-                double d = 4.8;
-                break;
-            }
-            case "turtle": 
-            case "panda": 
-            case "polarbear": 
-            case "polar_bear": 
-            case "horse": {
-                double d = 2.6;
-                break;
-            }
-            default: {
-                double d = attackRange = 2.2;
-            }
-        }
+        attackRange = switch (species) {
+            case "bee", "dolphin", "parrot" -> 3.2;
+            case "dragon" -> 4.8;
+            case "turtle", "panda", "polarbear", "polar_bear", "horse" -> 2.6;
+            default -> 2.2;
+        };
         if (nearestDistance > attackRange * attackRange) {
             double distance = Math.sqrt(nearestDistance);
             double speciesSpeed = switch (species) {
@@ -1382,7 +1365,7 @@ implements Listener {
             int n = autoIndex = sigils ? -1 : 0;
             if (!sigils && choice == autoIndex) {
                 this.data.set(path + ".style", (Object)"classic");
-                this.data.set(path + ".tier", (Object)-1);
+                this.data.set(path + ".tier", Integer.valueOf(-1));
                 this.data.set(path + ".enabled", (Object)true);
                 this.data.save();
                 player.sendMessage("\u00a7b\u2727 \u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0430\u044f \u043a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0430\u044f \u0430\u0443\u0440\u0430 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u0430.");
@@ -2749,8 +2732,24 @@ implements Listener {
         return false;
     }
 
+    private boolean hasUnifiedPermission(CommandSender sender, String permission) {
+        if (sender instanceof Player player) {
+            Plugin donate = this.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if (donate != null && donate.isEnabled()) {
+                try {
+                    Object allowed = donate.getClass().getMethod("hasPermission", UUID.class, String.class)
+                        .invoke(donate, player.getUniqueId(), permission);
+                    if (Boolean.TRUE.equals(allowed)) return true;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Preserve native Nukkit permissions when the bridge is unavailable.
+                }
+            }
+        }
+        return sender.isOp() || sender.hasPermission(permission);
+    }
+
     private boolean requireAdmin(CommandSender sender) {
-        if (sender.isOp() || sender.hasPermission("nexora.beasts.admin")) {
+        if (this.hasUnifiedPermission(sender, "nexora.beasts.admin")) {
             return true;
         }
         sender.sendMessage("\u00a7c\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043f\u0440\u0430\u0432.");
@@ -2916,7 +2915,7 @@ implements Listener {
         sender.sendMessage("\u00a7e/beasts info <ID> \u00a77\u2014 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f \u043e \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0435");
         sender.sendMessage("\u00a7e/beasts upgrade <ID> \u00a77\u2014 \u0440\u0430\u0441\u043f\u0440\u0435\u0434\u0435\u043b\u0438\u0442\u044c \u043e\u0447\u043a\u0438 \u0440\u0430\u0437\u0432\u0438\u0442\u0438\u044f \u043f\u0438\u0442\u043e\u043c\u0446\u0430");
         sender.sendMessage("\u00a7e/beasts release <ID> \u00a77\u2014 \u043e\u0442\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e");
-        if (sender.isOp() || sender.hasPermission("nexora.beasts.admin")) {
+        if (this.hasUnifiedPermission(sender, "nexora.beasts.admin")) {
             sender.sendMessage("\u00a7c/beasts giveorb <\u0438\u0433\u0440\u043e\u043a> [\u043a\u043e\u043b\u0438\u0447\u0435\u0441\u0442\u0432\u043e] \u00a77\u2014 \u0432\u044b\u0434\u0430\u0442\u044c \u0441\u0444\u0435\u0440\u044b");
             sender.sendMessage("\u00a7c/beasts giveegg <\u0438\u0433\u0440\u043e\u043a> <\u0432\u0438\u0434|random> <\u0440\u0435\u0434\u043a\u043e\u0441\u0442\u044c> \u00a77\u2014 \u0432\u044b\u0434\u0430\u0442\u044c \u044f\u0439\u0446\u043e");
             sender.sendMessage("\u00a7c/beasts giveeggs <\u0438\u0433\u0440\u043e\u043a> \u00a77\u2014 \u0432\u044b\u0434\u0430\u0442\u044c \u043d\u0430\u0431\u043e\u0440 \u0438\u0437 10 \u044f\u0438\u0446");

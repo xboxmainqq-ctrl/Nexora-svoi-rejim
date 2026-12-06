@@ -1,4 +1,4 @@
-name: Build NEXORA_Survival
+name: Build NEXORA_Survival # kit-upgrade-tiered-gear
 on:
   push:
     paths:
@@ -6,7 +6,10 @@ on:
       - ".github/workflows/build-nexora-survival.yml"
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: nexora-survival-build-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,8 +31,3 @@ jobs:
           name: NEXORA_Survival
           path: plugins/NEXORA_Survival/dist/NEXORA_Survival.jar
           if-no-files-found: error
-      - name: Commit rebuilt JAR
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "Build NEXORA_Survival 1.2.0"
-          file_pattern: plugins/NEXORA_Survival/dist/NEXORA_Survival.jar

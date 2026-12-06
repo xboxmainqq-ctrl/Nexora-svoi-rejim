@@ -90,6 +90,16 @@ final class RankBridge {
         return "player".equals(this.rankId(uuid)) && ("start".equals(kit) || "daily".equals(kit));
     }
 
+    boolean hasCommand(UUID uuid, String command) {
+        Object value = this.call(this.donate, "hasCommand", new Class[]{UUID.class, String.class}, uuid, command);
+        return value == null || Boolean.TRUE.equals(value);
+    }
+
+    boolean hasPermission(UUID uuid, String permission) {
+        Object value = this.call(this.donate, "hasPermission", new Class[]{UUID.class, String.class}, uuid, permission);
+        return Boolean.TRUE.equals(value);
+    }
+
     int migrateLegacy() {
         if (!this.ready()) {
             this.plugin.getLogger().error("NEXORA_Donate \u0438 NEXORA_AdminRanks \u0434\u043e\u043b\u0436\u043d\u044b \u0431\u044b\u0442\u044c \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u044b \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 Survival. \u0421\u0442\u0430\u0440\u044b\u0435 \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u044b.");

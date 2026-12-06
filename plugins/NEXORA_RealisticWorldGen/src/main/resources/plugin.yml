@@ -1,6 +1,6 @@
 name: NEXORA_RealisticWorldGen
 main: ru.nexora.worldgen.NexoraWorldGenPlugin
-version: "0.3.0"
+version: "0.3.1"
 api: ["1.0.0"]
 load: STARTUP
 author: NEXORA
@@ -9,7 +9,6 @@ commands:
   worldgen:
     description: Create and teleport to NEXORA worlds
     usage: "/worldgen create <name> [seed] | /worldgen tp <name>"
-    permission: nexora.worldgen.create
 permissions:
   nexora.worldgen.create:
     description: Create NEXORA worlds and teleport to them

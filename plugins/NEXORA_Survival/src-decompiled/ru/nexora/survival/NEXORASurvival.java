@@ -16,6 +16,7 @@
 package ru.nexora.survival;
 
 import cn.nukkit.Player;
+import cn.nukkit.Server;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.Listener;
@@ -26,6 +27,7 @@ import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import java.util.List;
+import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.IntConsumer;
@@ -52,6 +54,8 @@ extends PluginBase {
     private ReportModule reports;
     private ModerationModule moderation;
     private RankBridge rankBridge;
+    private KitModule kits;
+    private UtilityModule utilities;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -60,8 +64,13 @@ extends PluginBase {
             return;
         }
         this.saveDefaultConfig();
+        // Donate kits intentionally use over-level enchantments (Protection VII/VIII, Sharpness VII/VIII).
+        // Nukkit-MOT's safety flag otherwise silently clamps every enchantment to vanilla maximums.
+        this.getServer().forcedSafetyEnchant = false;
         this.ensureDonateKit();
+        this.ensureSellPrices();
         this.rankBridge = new RankBridge(this);
+        this.kits = new KitModule(this);
         this.economy = new EconomyModule(this);
         this.teleports = new TeleportModule(this);
         this.social = new SocialModule(this);
@@ -70,30 +79,65 @@ extends PluginBase {
         this.clans = new ClanModule(this);
         this.reports = new ReportModule(this);
         this.moderation = new ModerationModule(this);
+        this.utilities = new UtilityModule(this);
         this.rankBridge.migrateLegacy();
-        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation}) {
+        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities}) {
             this.getServer().getPluginManager().registerEvents(listener, (Plugin)this);
         }
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this::flushAll, 1200);
         this.getLogger().info("NEXORA_Survival \u0432\u043a\u043b\u044e\u0447\u0451\u043d: \u044d\u043a\u043e\u043d\u043e\u043c\u0438\u043a\u0430, \u0442\u0435\u043b\u0435\u043f\u043e\u0440\u0442\u044b, \u043a\u043b\u0430\u043d\u044b, \u0447\u0430\u0442, \u043a\u0438\u0442\u044b \u0438 \u0430\u0440\u0441\u0435\u043d\u0430\u043b. \u0420\u0430\u043d\u0433\u0438 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u044b \u0438\u0437 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0445 \u043f\u043b\u0430\u0433\u0438\u043d\u043e\u0432.");
     }
 
-    private void ensureDonateKit() {
-        if (this.getConfig().exists("kits.vip.items")) {
+    /**
+     * Version 2 of the price list: every sell price is about twice as high (farm three times). The shop and the
+     * seller (NEXORA_Seller) follow these numbers, so an older config is brought up to date once.
+     */
+    private void ensureSellPrices() {
+        if (this.getConfig().getInt("economy.sell-prices-version", 1) >= 2) {
             return;
         }
-        this.getConfig().set("kits.vip.name", "Донат-набор");
-        this.getConfig().set("kits.vip.cooldown-hours", 48);
-        this.getConfig().set("kits.vip.items", List.of(
-            "298:0:1", "299:0:1", "300:0:1", "301:0:1",
-            "272:0:1", "261:0:1", "262:0:32", "364:0:24",
-            "5:0:48", "4:0:48", "50:0:16"
-        ));
+        int[][] prices = {
+            {263, 4}, {265, 12}, {266, 16}, {264, 100}, {388, 60}, {331, 2}, {296, 3}, {391, 3},
+            {392, 3}, {338, 3}, {287, 4}, {289, 6}, {352, 2}, {260, 4}, {297, 6}, {320, 10},
+            {363, 4}, {364, 12}, {349, 4}, {350, 8}, {393, 6}, {400, 14}, {1, 2}, {4, 2},
+            {5, 2}, {12, 2}, {13, 2}, {17, 4}, {45, 8}, {49, 16}, {82, 4}, {87, 2},
+            {121, 8}, {295, 3}, {360, 3}, {361, 2}, {362, 2}, {86, 9}, {103, 12}, {288, 4},
+            {334, 6}, {341, 8}, {367, 2}, {375, 6}
+        };
+        for (int[] price : prices) {
+            this.getConfig().set("economy.sell-prices." + price[0] + ".price", price[1]);
+        }
+        this.getConfig().set("economy.sell-prices-version", 2);
         this.saveConfig();
-        this.getLogger().info("Добавлен набор vip для новых донат-привилегий.");
+        this.getLogger().info("Цены скупки обновлены до версии 2 (примерно x2, ферма x3).");
+    }
+
+    private void ensureDonateKit() {
+        // Keep stable internal kit IDs, but always refresh the player-facing names.
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] names = {
+            "§aВИП §8| §fPvP", "§bПРЕМИУМ §8| §fPvP", "§dКРЕАТИВ §8| §fPvP",
+            "§6КОРОЛЬ §8| §fPvP", "§cФЕНИКС §8| §fPvP", "§4ГРИФЕР §8| §fPvP",
+            "§5МАГИСТР §8| §fPvP", "§eСОЗДАТЕЛЬ §8| §fPvP"
+        };
+        boolean changed = false;
+        for (int i = 0; i < ids.length; i++) {
+            String path = "kits." + ids[i] + ".name";
+            if (!names[i].equals(getConfig().getString(path, ""))) {
+                getConfig().set(path, names[i]);
+                changed = true;
+            }
+        }
+        if (changed) {
+            saveConfig();
+            getLogger().info("Названия донат-китов обновлены под новые привилегии.");
+        }
     }
 
     public void onDisable() {
+        if (this.shop != null) {
+            this.shop.shutdown();
+        }
         this.flushAll();
     }
 
@@ -116,11 +160,26 @@ extends PluginBase {
         if (this.moderation != null) {
             this.moderation.flush();
         }
+        if (this.utilities != null) {
+            this.utilities.flush();
+        }
     }
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
-        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+        if (sender instanceof Player player && !isAdmin(sender)
+                && !name.equals("enderchest") && !name.equals("ec")
+                && !this.rankBridge.hasCommand(player.getUniqueId(), name)
+                && !(name.equals("fly") && player.hasPermission("nexora.survival.fly"))) {
+            player.sendMessage(PREFIX + "§cЭта команда недоступна для твоей привилегии.");
+            return true;
+        }
+        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args) || this.kits.handle(sender, name, args);
+    }
+
+    /** API for NEXORA_Cases: grants a kit without rank/cooldown restrictions. */
+    public boolean giveCaseKit(Player player, String id) {
+        return player != null && this.kits != null && this.kits.giveFromCase(player, id);
     }
 
     public long getBalance(UUID id) {
@@ -129,6 +188,41 @@ extends PluginBase {
 
     public void deposit(UUID id, long amount) {
         this.economy.deposit(id, amount);
+    }
+
+    public boolean withdraw(UUID id, long amount) {
+        return this.economy.withdraw(id, amount);
+    }
+
+    /** Opens the existing Survival shop directly for NEXORA_Menus without dispatching a chat command. */
+    public boolean menuOpenShop(Player player) {
+        return player != null && this.shop != null && this.shop.handle(player, "shop", new String[0]);
+    }
+
+    // ---- API for NEXORA_Menus. It is called by reflection, so keep these names and signatures. ----
+
+    public List<java.util.Map<String, Object>> menuKits(Player player) {
+        return this.kits.menuRows(player);
+    }
+
+    public List<cn.nukkit.item.Item> menuKitItems(String id) {
+        return this.kits.menuItems(id);
+    }
+
+    public boolean menuClaimKit(Player player, String id) {
+        return this.kits.claim(player, id, false);
+    }
+
+    public List<String> menuHomes(Player player) {
+        return this.teleports.homeNames(player);
+    }
+
+    public int menuHomesLimit(Player player) {
+        return this.social.homesLimit(player);
+    }
+
+    public List<String> menuWarps() {
+        return this.teleports.warpNames();
     }
 
     EconomyModule economy() {
@@ -141,6 +235,10 @@ extends PluginBase {
 
     SocialModule social() {
         return this.social;
+    }
+
+    KitModule kits() {
+        return this.kits;
     }
 
     RankBridge rankBridge() {
@@ -158,7 +256,23 @@ extends PluginBase {
     }
 
     static boolean isAdmin(CommandSender sender) {
-        return sender.isOp() || sender.hasPermission("nexora.survival.admin");
+        if (sender.isOp() || sender.hasPermission("nexora.survival.admin")) {
+            return true;
+        }
+        if (!(sender instanceof Player player)) {
+            return false;
+        }
+        Plugin donate = player.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+        if (donate == null || !donate.isEnabled()) {
+            return false;
+        }
+        try {
+            Method method = donate.getClass().getMethod("hasPermission", UUID.class, String.class);
+            Object allowed = method.invoke(donate, player.getUniqueId(), "nexora.survival.admin");
+            return Boolean.TRUE.equals(allowed);
+        } catch (ReflectiveOperationException ignored) {
+            return false;
+        }
     }
 
     static String clean(String text) {

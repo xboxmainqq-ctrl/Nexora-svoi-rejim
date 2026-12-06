@@ -4,4 +4,4 @@ regions:
   expand-price-per-block: 0
   refund-percent: 0
 spawn-protection:
-  radius: 16
+  radius: 64

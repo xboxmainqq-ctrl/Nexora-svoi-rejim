@@ -1,7 +1,8 @@
 name: NEXORA_Regions
 main: ru.nexora.regions.NEXORARegions
-version: "1.0.0"
+version: "1.0.2"
 api: ["1.0.0"]
+softdepend: ["NEXORA_Donate", "NEXORA_Survival"]
 author: NEXORA
 description: "Standalone region protection, management and flags"
 commands:

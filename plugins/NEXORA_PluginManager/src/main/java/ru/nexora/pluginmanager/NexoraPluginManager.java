@@ -7,9 +7,7 @@ import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.plugin.PluginManager;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.Map;
 
@@ -20,9 +18,25 @@ public final class NexoraPluginManager extends PluginBase {
         getLogger().info("NEXORA PluginManager 1.0.0 включён. Команда: /plugin");
     }
 
+    private boolean hasUnifiedPermission(CommandSender sender, String permission) {
+        if (sender instanceof cn.nukkit.Player player) {
+            cn.nukkit.plugin.Plugin donate = this.getServer().getPluginManager().getPlugin("NEXORA_Donate");
+            if (donate != null && donate.isEnabled()) {
+                try {
+                    Object allowed = donate.getClass().getMethod("hasPermission", java.util.UUID.class, String.class)
+                        .invoke(donate, player.getUniqueId(), permission);
+                    if (Boolean.TRUE.equals(allowed)) return true;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Preserve native Nukkit permissions when the bridge is unavailable.
+                }
+            }
+        }
+        return sender.isOp() || sender.hasPermission(permission);
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission("nexora.pluginmanager.admin")) {
+        if (!this.hasUnifiedPermission(sender, "nexora.pluginmanager.admin")) {
             sender.sendMessage("§cНедостаточно прав. Требуется nexora.pluginmanager.admin");
             return true;
         }
@@ -40,7 +54,7 @@ public final class NexoraPluginManager extends PluginBase {
                 if (args.length < 2) sender.sendMessage("§eИспользование: /plugin reload <название>");
                 else reloadOne(sender, args[1]);
             }
-            case "reloadall" -> reloadAll(sender);
+            case "reloadall" -> sender.sendMessage("§cКоманда /plugin reloadall отключена: массовая перезагрузка нарушает зависимости плагинов. Используй полный перезапуск сервера.");
             default -> sendHelp(sender);
         }
         return true;
@@ -51,7 +65,6 @@ public final class NexoraPluginManager extends PluginBase {
         sender.sendMessage("§e/plugin list §7— список загруженных плагинов");
         sender.sendMessage("§e/plugin info <название> §7— информация о плагине");
         sender.sendMessage("§e/plugin reload <название> §7— выключить и снова включить плагин");
-        sender.sendMessage("§e/plugin reloadall §7— перезапустить жизненный цикл всех плагинов");
     }
 
     private void listPlugins(CommandSender sender) {
@@ -88,41 +101,46 @@ public final class NexoraPluginManager extends PluginBase {
             sender.sendMessage("§cНельзя перезагрузить сам менеджер или внутренний плагин Nukkit-MOT.");
             return;
         }
+        String dependent = findEnabledDependent(plugin);
+        if (dependent != null) {
+            sender.sendMessage("§cНельзя перезагрузить " + plugin.getName()
+                    + ": от него зависит включённый плагин " + dependent + ". Перезапусти сервер.");
+            return;
+        }
         sender.sendMessage("§eПерезагрузка " + plugin.getName() + "...");
         if (restartLifecycle(plugin)) sender.sendMessage("§a" + plugin.getName() + " снова включён.");
         else sender.sendMessage("§cНе удалось включить " + plugin.getName() + ". Проверь консоль сервера.");
     }
 
-    private void reloadAll(CommandSender sender) {
-        PluginManager manager = getServer().getPluginManager();
-        List<Plugin> ordered = new ArrayList<>(manager.getPlugins().values());
-        ordered.removeIf(plugin -> plugin == this || plugin == InternalPlugin.INSTANCE);
-        sender.sendMessage("§eПерезапуск жизненного цикла " + ordered.size() + " плагинов...");
-        int disabled = 0;
-        int enabled = 0;
-        List<Plugin> reverse = new ArrayList<>(ordered);
-        Collections.reverse(reverse);
-        for (Plugin plugin : reverse) {
-            try {
-                if (plugin.isEnabled()) {
-                    manager.disablePlugin(plugin);
-                    disabled++;
+    private String findEnabledDependent(Plugin target) {
+        String targetName = target.getName();
+        for (Plugin candidate : getServer().getPluginManager().getPlugins().values()) {
+            if (!candidate.isEnabled() || candidate == target) {
+                continue;
+            }
+            if (declaresDependency(candidate, "getDepend", targetName)
+                    || declaresDependency(candidate, "getSoftDepend", targetName)) {
+                return candidate.getName();
+            }
+        }
+        return null;
+    }
+
+    private boolean declaresDependency(Plugin plugin, String accessor, String targetName) {
+        try {
+            Method method = plugin.getDescription().getClass().getMethod(accessor);
+            Object value = method.invoke(plugin.getDescription());
+            if (value instanceof Iterable<?> dependencies) {
+                for (Object dependency : dependencies) {
+                    if (dependency != null && targetName.equalsIgnoreCase(dependency.toString())) {
+                        return true;
+                    }
                 }
-            } catch (Throwable error) {
-                getLogger().error("Ошибка отключения " + plugin.getName(), error);
             }
+        } catch (ReflectiveOperationException ignored) {
+            // Some Nukkit-MOT builds expose only hard dependencies.
         }
-        for (Plugin plugin : ordered) {
-            try {
-                if (!plugin.isEnabled()) manager.enablePlugin(plugin);
-                if (plugin.isEnabled()) enabled++;
-                else getLogger().error("Плагин остался выключенным после reloadall: " + plugin.getName());
-            } catch (Throwable error) {
-                getLogger().error("Ошибка включения " + plugin.getName(), error);
-            }
-        }
-        sender.sendMessage("§aГотово. Выключено: §f" + disabled + "§a, снова включено: §f" + enabled);
-        if (enabled != ordered.size()) sender.sendMessage("§cНекоторые плагины не запустились. Подробности в консоли.");
+        return false;
     }
 
     private boolean restartLifecycle(Plugin plugin) {
