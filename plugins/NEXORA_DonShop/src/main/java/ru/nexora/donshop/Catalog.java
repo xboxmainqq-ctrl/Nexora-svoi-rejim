@@ -340,7 +340,7 @@ final class Catalog {
         lore.addAll(List.of(buffs));
         lore.add("");
         lore.add("§8Левая рука: кнопка смены рук или слот щита");
-        lore.add("§8Баффы складываются с бронёй и талисманами");
+        lore.add("§8Эффект действует, пока сфера в левой руке");
         item.setLore(lore.toArray(new String[0]));
         glow(item);
         return finish(item, id);
