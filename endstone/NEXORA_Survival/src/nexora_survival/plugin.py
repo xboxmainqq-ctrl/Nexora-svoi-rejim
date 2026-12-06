@@ -655,6 +655,39 @@ class NEXORASurvival(Plugin):
             ("Кожа", "Для крафта", 334, 16, 72),
             ("Слизь", "Для механизмов", 341, 8, 90),
         ]),
+        ("§cОРУЖИЕ", [
+            ("Ржавая сабля", "Яд на 2 секунды", "gear:rust_blade", 1, 250),
+            ("Каменный тесак", "Замедление на 2 секунды", "gear:stone_cleaver", 1, 650),
+            ("Железный клык", "Вампиризм 8%", "gear:iron_fang", 1, 1400),
+            ("Золотой кинжал", "Скорость на 2 секунды", "gear:gold_dagger", 1, 1900),
+            ("Алмазный разрез", "Слабость на 3 секунды", "gear:diamond_edge", 1, 4500),
+            ("Топор берсерка", "Поджог на 2 секунды", "gear:war_axe", 1, 5200),
+            ("Лук охотника", "Замедление на 2 секунды", "gear:hunter_bow", 1, 3200),
+            ("Посох искр", "Отравление на 3 секунды", "gear:arcane_staff", 1, 6000),
+        ]),
+        ("§bБРОНЯ", [
+            ("Комплект разведчика", "Алмазная броня · бонус защиты +4%", "gear:scout", 4, 900),
+            ("Комплект стража", "Алмазная броня · бонус защиты +5%", "gear:guard", 4, 2600),
+            ("Комплект рыцаря", "Алмазная броня · бонус защиты +6%", "gear:knight", 4, 5200),
+            ("Комплект налётчика", "Алмазная броня · бонус защиты +7%", "gear:raider", 4, 6800),
+            ("Комплект дракона", "Алмазная броня · бонус защиты +8%", "gear:dragon", 4, 12500),
+        ]),
+        ("§7ИНСТРУМЕНТЫ", [
+            ("Каменная кирка", "Для добычи камня и руды", "gear:stone_pickaxe", 1, 180),
+            ("Железная кирка", "Прочная кирка для шахты", "gear:iron_pickaxe", 1, 650),
+            ("Алмазная кирка", "Быстрая кирка для шахты", "gear:diamond_pickaxe", 1, 2400),
+            ("Каменный топор", "Для рубки деревьев", "gear:stone_axe", 1, 180),
+            ("Железный топор", "Прочный топор лесоруба", "gear:iron_axe", 1, 650),
+            ("Алмазный топор", "Быстрый топор лесоруба", "gear:diamond_axe", 1, 2400),
+            ("Каменная лопата", "Для земли, песка и гравия", "gear:stone_shovel", 1, 120),
+            ("Железная лопата", "Прочная лопата", "gear:iron_shovel", 1, 450),
+            ("Алмазная лопата", "Быстрая лопата", "gear:diamond_shovel", 1, 1600),
+            ("Железная мотыга", "Для обработки грядок", "gear:iron_hoe", 1, 400),
+            ("Алмазная мотыга", "Для фермы", "gear:diamond_hoe", 1, 1200),
+            ("Ножницы", "Для шерсти и листвы", "gear:shears", 1, 300),
+            ("Удочка", "Для рыбалки", "gear:fishing_rod", 1, 350),
+            ("Огниво", "Для розжига огня", "gear:flint_steel", 1, 250),
+        ]),
     ]
 
     GEAR_CATALOG = {
@@ -736,6 +769,18 @@ class NEXORASurvival(Plugin):
         if self._balance(player_id) < total_price:
             player.send_message(f"{self.PREFIX}§cНедостаточно монет.")
             return
+        if isinstance(legacy_id, str) and legacy_id.startswith("gear:"):
+            gear_id = legacy_id.split(":", 1)[1]
+            pieces = 4 if gear_id in {"scout", "guard", "knight", "raider", "dragon"} else 1
+            free_slots = sum(1 for item in player.inventory.contents if item is None)
+            if free_slots < pieces:
+                player.send_message(f"{self.PREFIX}§cНужно минимум {pieces} свободных слота(ов).")
+                return
+            for index in range(pieces):
+                player.inventory.add_item(self._create_gear_stack(gear_id, index))
+            self._set_balance(player_id, self._balance(player_id) - total_price)
+            player.send_message(f"{self.PREFIX}§aКуплено: §f{name} §8| §e-{total_price} монет")
+            return
         item_name = self.LEGACY_ITEMS.get(legacy_id)
         if not item_name:
             player.send_message(f"{self.PREFIX}§cПредмет пока не перенесён в каталог.")
@@ -750,6 +795,21 @@ class NEXORASurvival(Plugin):
         charged = (total_price * delivered + count * packs - 1) // (count * packs)
         self._set_balance(player_id, self._balance(player_id) - charged)
         player.send_message(f"{self.PREFIX}§aКуплено: §f{name} ×{delivered} §8| §e-{charged} монет")
+
+
+    def _create_gear_stack(self, gear_id: str, piece_index: int = 0) -> ItemStack:
+        name, legacy_id, _price, description = self.GEAR_CATALOG[gear_id]
+        if gear_id in {"scout", "guard", "knight", "raider", "dragon"}:
+            legacy_id = 310 + piece_index
+        stack = ItemStack(self.LEGACY_ITEMS[legacy_id], 1)
+        meta = stack.item_meta
+        slot_names = ("Шлем", "Нагрудник", "Поножи", "Ботинки")
+        meta.display_name = f"§b{name}" + (
+            f" §8· {slot_names[piece_index]}" if gear_id in {"scout", "guard", "knight", "raider", "dragon"} else ""
+        )
+        meta.lore = [f"§7{description}", f"§8NEXORA_GEAR:{gear_id}"]
+        stack.set_item_meta(meta)
+        return stack
 
     def _gear_command(self, sender: CommandSender, args: list[str]) -> bool:
         if not self._is_admin(sender):
@@ -770,17 +830,12 @@ class NEXORASurvival(Plugin):
             sender.send_message(f"{self.PREFIX}§cПредмет не поддерживается.")
             return True
         pieces = 4 if args[2].lower() in {"scout", "guard", "knight", "raider", "dragon"} else 1
+        free_slots = sum(1 for item in target.inventory.contents if item is None)
+        if free_slots < pieces:
+            sender.send_message(f"{self.PREFIX}§cУ игрока недостаточно свободных слотов.")
+            return True
         for index in range(pieces):
-            if pieces == 4:
-                armor_id = 310 + index
-                item_name = self.LEGACY_ITEMS[armor_id]
-            stack = ItemStack(item_name, 1)
-            meta = stack.item_meta
-            slot_names = ("Шлем", "Нагрудник", "Поножи", "Ботинки")
-            meta.display_name = f"§b{name}" + (f" §8· {slot_names[index]}" if pieces == 4 else "")
-            meta.lore = [f"§7{description}", f"§8NEXORA_GEAR:{args[2].lower()}"]
-            stack.set_item_meta(meta)
-            target.inventory.add_item(stack)
+            target.inventory.add_item(self._create_gear_stack(args[2].lower(), index))
         sender.send_message(f"{self.PREFIX}§aВыдано: §f{name} §aигроку §f{target.name}")
         target.send_message(f"{self.PREFIX}§aТебе выдано: §f{name}")
         return True
