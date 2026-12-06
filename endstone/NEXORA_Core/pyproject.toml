@@ -9,7 +9,7 @@ description = "NEXORA ranks, donor privileges and chat foundation for Endstone"
 requires-python = ">=3.12"
 
 [project.entry-points."endstone"]
-nexora-core = "nexora_core:NEXORACore"
+nexora_core = "nexora_core:NEXORACore"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nexora_core"]
