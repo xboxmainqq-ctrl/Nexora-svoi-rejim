@@ -1205,9 +1205,25 @@ class NEXORASurvival(Plugin):
         else:
             self.logger.info("В старых YAML не найдено подходящих данных для импорта.")
 
-    def _merge_legacy_economy(self, converted: dict[str, Any]) -> int:
+    @classmethod
+    def _convert_legacy_economy(cls, raw: dict[str, Any]) -> dict[str, Any]:
+        """Convert the original Nukkit balances.<UUID>/names.<UUID> YAML schema."""
+        result: dict[str, Any] = {}
+        balances = raw.get("balances", {})
+        names = raw.get("names", {})
+        if isinstance(balances, dict):
+            for player_id, value in balances.items():
+                try:
+                    result[str(player_id)] = max(0, min(cls.MAX_AMOUNT, int(value)))
+                except (TypeError, ValueError, OverflowError):
+                    continue
+        if isinstance(names, dict):
+            result["_names"] = {str(key): str(value) for key, value in names.items()}
+        return result
+
+    @staticmethod
+    def _merge_legacy_economy_data(target: dict[str, Any], converted: dict[str, Any]) -> int:
         """Merge legacy balances and names without replacing existing JSON values."""
-        target = self.stores["economy"].data
         changed = 0
         for player_id, balance in converted.items():
             if player_id == "_names":
@@ -1226,20 +1242,12 @@ class NEXORASurvival(Plugin):
                 changed += 1
         return changed
 
+    def _merge_legacy_economy(self, converted: dict[str, Any]) -> int:
+        return self._merge_legacy_economy_data(self.stores["economy"].data, converted)
+
     def _convert_legacy_store(self, name: str, raw: dict[str, Any]) -> dict[str, Any]:
         if name == "economy":
-            result: dict[str, Any] = {}
-            balances = raw.get("balances", {})
-            names = raw.get("names", {})
-            if isinstance(balances, dict):
-                for player_id, value in balances.items():
-                    try:
-                        result[str(player_id)] = max(0, min(self.MAX_AMOUNT, int(value)))
-                    except (TypeError, ValueError):
-                        continue
-            if isinstance(names, dict):
-                result["_names"] = {str(key): str(value) for key, value in names.items()}
-            return result
+            return self._convert_legacy_economy(raw)
         if name == "homes":
             homes = raw.get("homes", {})
             result = {}
