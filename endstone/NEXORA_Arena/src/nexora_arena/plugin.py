@@ -143,7 +143,7 @@ class NEXORAArena(Plugin):
         if len(args) < 2 or args[1].lower() != "confirm":
             size = self.HALF * 2 + 1
             sender.send_message(f"§cВНИМАНИЕ: /arena build confirm сотрёт и перестроит квадрат {size}×{size} блоков вокруг тебя.")
-            sender.send_message(f"§7Будет очищено до {self.CLEAR_H} блоков вверх и {self.DEPTH_NEEDED} вниз. Сделай резервную копию мира.")
+            sender.send_message(f"§7Будет очищено до {self.CLEAR_H} блоков вверх; опорные слои займут до 3 блоков вниз. Сделай резервную копию мира.")
             sender.send_message("§eВстань в центр будущей арены и подтверди: §f/arena build confirm")
             return True
         loc = sender.location
