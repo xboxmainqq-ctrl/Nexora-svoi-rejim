@@ -1,0 +1,38 @@
+name: Build Endstone NEXORA Seller
+
+on:
+  push:
+    paths:
+      - "endstone/NEXORA_Seller/**"
+      - ".github/workflows/build-endstone-nexora-seller.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Seller/**"
+      - ".github/workflows/build-endstone-nexora-seller.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Seller/src
+      - name: Verify Endstone API imports
+        run: PYTHONPATH=endstone/NEXORA_Seller/src python -c "from endstone import Player; from endstone.event import PlayerJoinEvent; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from nexora_seller import NEXORASeller; assert hasattr(Player, 'send_form') and hasattr(PlayerJoinEvent, 'player') and hasattr(ActionForm, 'add_button'); print(NEXORASeller.api_version)"
+      - name: Build wheel
+        working-directory: endstone/NEXORA_Seller
+        run: python -m build --wheel
+      - name: Verify packaged config and entry point
+        working-directory: endstone/NEXORA_Seller
+        run: python -c "import glob, zipfile; from importlib.metadata import entry_points; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_seller/config.toml') for name in archive.namelist()); print('wheel ready')"
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-seller-wheel
+          path: endstone/NEXORA_Seller/dist/*.whl
