@@ -21,7 +21,7 @@ The repository currently contains these 12 Nukkit-MOT plugin projects/artifact f
 | NEXORA_AdminRanks | JAR, plugin.yml, config.yml, decompiled Java | Consolidated into NEXORA_Core; legacy ranks.yml import and staff rank limits/kit entitlements connected to Survival |
 | NEXORA_Beasts | JAR, config.yml, decompiled Java and entity assets | Explicitly excluded from Endstone migration at the user's request; legacy source/JAR remains on main only |
 | NEXORA_Donate | JAR, plugin.yml, config.yml, decompiled Java | Consolidated into NEXORA_Core; legacy rank IDs are migrated to the approved Russian privilege labels |
-| NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone 0.1.0 first port committed; runtime event signature and built-in command collision fixes committed; CI pending, not game-tested |
+| NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone first migration slice committed; shop v3 and clan RGB selector included; CI build passed, not game-tested |
 | NEXORA_Seller | JAR, config.yml, decompiled Java | Endstone 0.1.0 first port committed; CI build pending |
 | NEXORA_Regions | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone 0.1.0 first port committed; CI build passed, not game-tested |
 | NEXORA_Quests | JAR, plugin.yml, decompiled Java | Endstone 1.0.0 first port committed; CI build passed, not game-tested |
@@ -70,7 +70,7 @@ Ported in this slice:
 - UUID-based storage with atomic writes.
 
 Still to port from the original Survival project:
-- Exact RGB clan-tag rendering and the original color-selection form behaviour.
+- Compare the Endstone clan ActionForm flow with the complete original clan GUI and validate imported clan color data against a real legacy data-folder copy.
 - Validate YAML field mappings against a copy of the real Nukkit plugin data folder.
 - Review command syntax and runtime behaviour on the actual MCPEHost server.
 
@@ -229,3 +229,14 @@ Source: `feature/nexora-menus-v2`, `plugins/NEXORA_Survival/runtime/shop.yml` an
 Endstone UI note: the source Nukkit shop uses a fake 54-slot double-chest built from Nukkit packets and fake block entities. That packet/window API is not supported by Endstone's public Python API. This migration therefore uses native ActionForms, retaining the catalog and purchase logic without injecting protocol packets or depending on an unverified chest library. `/donshop` remains a separate NEXCoins shop.
 
 Test status: Survival CI succeeded in run 47623858359: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47623858359. It verified all 7 sections, 128 goods, every gear/item mapping, Python compilation and wheel packaging. DonShop CI also succeeded in run 47623072700: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47623072700. These are build/API/catalog checks only; no server/game testing performed.
+
+
+## Survival clan RGB rendering refinement — 2026-12-06
+
+- Restored the original 16 exact RGB solid-color presets and all four named gradient palettes (sunset, ocean, neon, royal).
+- Added a leader-only ActionForm selector for solid colors and gradients; the chosen style is stored in the clan data and refreshes online member name tags.
+- Replaced nearest-legacy-color approximation with Bedrock RGB formatting for each clan-name character. Gradient names interpolate the source three-stop palettes character by character, so the chat tag and overhead name tag use the same gradient.
+- The /clan gradient command remains supported and now stores a gradient selection rather than flattening it to one legacy color.
+- Added CI assertions for all 16 solid presets, all four gradients, exact RGB formatting and per-character gradient output.
+
+This is source-level and CI validation only. Client rendering and the clan menu still require a copied-world in-game check; no live server was tested.
