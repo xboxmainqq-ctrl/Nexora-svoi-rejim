@@ -212,7 +212,7 @@ Test status: wheel/API CI succeeded (run 47622871222). No live server or product
 
 ## DonShop UI correction — InventoryUI 54-slot chest
 
-The earlier note that Endstone had no chest-menu option was incomplete. A supported third-party Endstone plugin, InventoryUI, provides virtual DOUBLE_CHEST menus. NEXORA_DonShop now declares the non-yanked endstone-inventoryui 2.0.5 dependency and uses its 54-slot double-chest API as the main UI, with ActionForms only as a fallback if the dependency cannot be imported. The UI has root categories, category item pages, item detail pages, purchase buttons, balance display, back and close actions. The dependency is pinned because upstream 2.0.6 was yanked for a duplication issue.
+The earlier note that Endstone had no chest-menu option was incomplete. A third-party InventoryUI library provides virtual DOUBLE_CHEST menus. NEXORA_DonShop includes an optional 54-slot adapter with root categories, item pages, detail pages, purchase buttons, balance display, back and close actions. This adapter is disabled by default because available package versions are not safe/compatible enough for the server target; see the safety correction below.
 
 The original Nukkit custom item registration and client texture pack remain unavailable through the supported Endstone Python API; item identities are represented by vanilla stacks with custom names/lore and the source enchantments. The latest wheel/API CI run 47622871222 succeeded after the marker-detection correction: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47622871222. No in-game test was performed.
 
