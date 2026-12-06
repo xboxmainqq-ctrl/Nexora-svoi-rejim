@@ -156,10 +156,20 @@ class NEXORASurvival(Plugin):
         if not isinstance(sender, Player):
             return ""
         try:
-            core = self.server.plugin_manager.get_plugin("nexora_core")
+            core = self._core_plugin()
             return str(core._staff_rank(sender)) if core else ""
         except Exception:
             return ""
+
+    def _core_plugin(self):
+        for plugin_name in ("nexora_core", "nexora-core", "endstone-nexora-core"):
+            try:
+                core = self.server.plugin_manager.get_plugin(plugin_name)
+                if core is not None:
+                    return core
+            except Exception:
+                continue
+        return None
 
     def _is_admin(self, sender: CommandSender) -> bool:
         return sender.is_op or self._core_staff_rank(sender) in {"admin", "staff"}
@@ -189,7 +199,7 @@ class NEXORASurvival(Plugin):
 
     def _donate_rank(self, player: Player) -> str:
         try:
-            core = self.server.plugin_manager.get_plugin("nexora_core")
+            core = self._core_plugin()
             data = getattr(core, "players", {}).get(self._uuid(player), {}) if core else {}
             return str(data.get("donate_rank", ""))
         except Exception:
@@ -1473,7 +1483,7 @@ class NEXORASurvival(Plugin):
 
     def _rank_label(self, player: Player) -> str:
         try:
-            core = self.server.plugin_manager.get_plugin("nexora_core")
+            core = self._core_plugin()
             if core:
                 staff = core._staff_rank(player)
                 if staff in core.STAFF_RANKS:
