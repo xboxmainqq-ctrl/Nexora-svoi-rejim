@@ -187,3 +187,10 @@ Decision:
 - Keep the original Nukkit-MOT generator and its source/JAR untouched on `main`.
 - Revisit this port only with a supported Endstone native extension/generator API or a server-side engine hook that can safely populate chunk data before it is exposed to players.
 - The old deterministic terrain algorithm remains the reference for that future native implementation.
+
+
+## Seller/Regions runtime listener compatibility fix — 2026-12-06
+
+- Removed postponed Python annotations from the Seller and Regions plugin modules. Endstone 0.11.16 inspects listener parameter annotations at runtime; postponed annotations leave event classes as strings and cause listener registration to be rejected.
+- Seller and Regions wheels both compile, import against Endstone 0.11.16, package, and publish successfully in GitHub Actions after this fix.
+- This confirms packaging/API import checks only. Actual listener execution, forms, item IDs, region protection and data migration still require the planned copied-world server test.
