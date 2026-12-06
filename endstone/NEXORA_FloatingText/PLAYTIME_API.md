@@ -1,0 +1,1 @@
+FloatingText exposes get_playtime(UUID or Player), including the current online session, for the Menus /playtime command.
