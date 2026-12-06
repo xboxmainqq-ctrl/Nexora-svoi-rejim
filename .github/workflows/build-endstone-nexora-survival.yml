@@ -25,12 +25,27 @@ jobs:
         run: python -m compileall -q endstone/NEXORA_Survival/src
       - name: Verify Endstone API imports and used members
         run: PYTHONPATH=endstone/NEXORA_Survival/src python -c "from endstone import Player; from endstone.level import Location; from endstone.inventory import ItemStack; from endstone.event import ActorDamageEvent, PlayerChatEvent, PlayerJoinEvent, PlayerQuitEvent; from endstone.form import ActionForm; from endstone.damage import DamageSource; from nexora_survival import NEXORASurvival; assert all(hasattr(Player, name) for name in ('name_tag', 'inventory', 'teleport', 'send_form')); assert hasattr(ActorDamageEvent, 'damage_source') and hasattr(ActorDamageEvent, 'damage') and hasattr(DamageSource, 'actor') and hasattr(DamageSource, 'damaging_actor'); assert hasattr(PlayerJoinEvent, 'join_message') and hasattr(PlayerQuitEvent, 'quit_message'); assert hasattr(PlayerChatEvent, 'format'); assert hasattr(ActionForm, 'add_button'); assert all(hasattr(NEXORASurvival, name) for name in ('get_balance', 'deposit', 'withdraw')); print(NEXORASurvival.api_version)"
+      - name: Verify new version 3 shop catalogue
+        run: |
+          python - <<'PY'
+          import yaml
+          from pathlib import Path
+          path = Path("endstone/NEXORA_Survival/src/nexora_survival/shop.yml")
+          catalog = yaml.safe_load(path.read_text(encoding="utf-8"))
+          sections = catalog["sections"]
+          total = sum(len(section["goods"]) for section in sections.values())
+          assert catalog["shop-version"] == 3
+          assert set(sections) == {"food", "blocks", "farm", "resources", "tools", "weapons", "misc"}
+          assert total >= 100, f"expected full shop catalogue, got {total}"
+          assert all("price" in good or "gear" in good for section in sections.values() for good in section["goods"].values())
+          print(f"Shop catalogue v3: {len(sections)} sections, {total} goods")
+          PY
       - name: Build wheel
         working-directory: endstone/NEXORA_Survival
         run: python -m build --wheel
-      - name: Verify default configuration is packaged
+      - name: Verify default configuration and shop catalogue are packaged
         working-directory: endstone/NEXORA_Survival
-        run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_survival/config.toml') for name in archive.namelist()), 'config.toml missing from wheel'"
+        run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); names=archive.namelist(); assert any(name.endswith('nexora_survival/config.toml') for name in names), 'config.toml missing from wheel'; assert 'nexora_survival/shop.yml' in names, 'shop.yml missing from wheel'"
       - name: Verify Endstone entry point
         working-directory: endstone/NEXORA_Survival
         run: python -m pip install --no-deps dist/*.whl && python -c "from importlib.metadata import entry_points; assert 'nexora_survival' in {ep.name for ep in entry_points(group='endstone')}"
