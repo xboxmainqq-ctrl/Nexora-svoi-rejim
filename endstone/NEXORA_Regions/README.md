@@ -25,7 +25,7 @@ The `/rg` menu now includes dedicated ActionForms for trusted players, co-owners
 - Default limits: 3 claims per player, 100 for administrators; 256×256 maximum claim bounds.
 
 ## Data
-Claims and trusted-player lists use atomic JSON stores. The plugin imports legacy `claims.yml` and `trust.yml` when the corresponding JSON store is empty; original YAML files are left untouched. Claim fees and refunds use the shared NEXORA_Survival economy bridge when configured.
+Claims and trusted-player lists use atomic JSON stores. The importer reads the original `plugins/NEXORA_Survival/claims.yml` (where the Nukkit RegionsModule stored both `claims` and `trust`) and optional `trust.yml` from the legacy Regions folder. It converts chunk claims and rectangular bounds, co-owners, flags, owner/trusted-player names and trust lists. Existing JSON records win while missing claims and trusted players are merged, including partially populated stores. Original YAML files are left untouched. Claim fees and refunds use the shared NEXORA_Survival economy bridge when configured.
 
 ## Build
 ```bash
