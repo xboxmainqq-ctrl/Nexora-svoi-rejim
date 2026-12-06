@@ -31,6 +31,9 @@ jobs:
       - name: Verify default configuration is packaged
         working-directory: endstone/NEXORA_Survival
         run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_survival/config.toml') for name in archive.namelist()), 'config.toml missing from wheel'"
+      - name: Verify Endstone entry point
+        working-directory: endstone/NEXORA_Survival
+        run: python -m pip install --no-deps dist/*.whl && python -c "from importlib.metadata import entry_points; assert 'nexora_survival' in {ep.name for ep in entry_points(group='endstone')}"
       - name: Upload wheel
         uses: actions/upload-artifact@v4
         with:
