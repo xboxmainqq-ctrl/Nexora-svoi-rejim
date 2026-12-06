@@ -77,22 +77,21 @@ jobs:
               },
               "names": {"uuid-existing": "OldName", "uuid-new": "NewPlayer"},
           }
-          survival = object.__new__(NEXORASurvival)
-          survival.stores = {"economy": SimpleNamespace(data={
+          converted = NEXORASurvival._convert_legacy_economy(legacy)
+          survival_data = {
               "uuid-existing": 700,
               "_names": {"uuid-existing": "CurrentName"},
-          })}
-          converted = survival._convert_legacy_store("economy", legacy)
-          changed = survival._merge_legacy_economy(converted)
-          assert survival.stores["economy"].data["uuid-existing"] == 700
-          assert survival.stores["economy"].data["uuid-new"] == 250
-          assert survival.stores["economy"].data["uuid-negative"] == 0
-          assert "uuid-invalid" not in survival.stores["economy"].data
-          assert survival.stores["economy"].data["_names"] == {
+          }
+          changed = NEXORASurvival._merge_legacy_economy_data(survival_data, converted)
+          assert survival_data["uuid-existing"] == 700
+          assert survival_data["uuid-new"] == 250
+          assert survival_data["uuid-negative"] == 0
+          assert "uuid-invalid" not in survival_data
+          assert survival_data["_names"] == {
               "uuid-existing": "CurrentName", "uuid-new": "NewPlayer"
           }
           assert changed == 3
-          assert survival._merge_legacy_economy(converted) == 0, "repeated import must be idempotent"
+          assert NEXORASurvival._merge_legacy_economy_data(survival_data, converted) == 0, "repeated import must be idempotent"
 
           # Standalone Seller uses seller-balances.yml; preserve existing JSON balances too.
           seller_data = {"uuid-existing": 500, "_names": {"uuid-existing": "CurrentName"}}
