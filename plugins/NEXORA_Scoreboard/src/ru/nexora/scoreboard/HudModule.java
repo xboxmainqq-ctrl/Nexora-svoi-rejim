@@ -79,19 +79,21 @@ final class HudModule implements Listener {
         String rank = readRank(id);
         int online = plugin.getServer().getOnlinePlayers().size();
 
-        // Every row starts with a small icon that matches its meaning.
+        // Classic server information rows: world and game mode are shown again.
         List<String> lines = new ArrayList<>();
         lines.add(color(cfg().getString("divider", "&8━━━━━━━━━━━━━━")));
-        lines.add("§r" + icon("player") + " §7Ник §f" + player.getName());
-        lines.add("§r" + icon("rank") + " §7Ранг " + rank);
-        lines.add("§r" + icon("coins") + " §7Монеты §6" + formatCompact(coins));
-        lines.add("§r" + icon("nexcoins") + " §7NexCoin §b" + nexCoins);
-        lines.add("§r" + icon("kills") + " §7Убийства §c" + kills);
-        lines.add("§r" + icon("deaths") + " §7Смерти §7" + deaths);
+        lines.add("§r§7Ник §f" + player.getName());
+        lines.add("§r§7Ранг " + rank);
+        lines.add("§r§7Мир §b" + player.getLevel().getName());
+        lines.add("§r§7Режим §a" + gameModeName(player.getGamemode()));
+        lines.add("§r§7Монеты §6" + formatCompact(coins));
+        lines.add("§r§7NexCoin §b" + nexCoins);
+        lines.add("§r§7Убийства §c" + kills);
+        lines.add("§r§7Смерти §7" + deaths);
         if (combatSeconds > 0) {
-            lines.add("§r" + icon("combat") + " §7Бой §c" + combatSeconds + "с");
+            lines.add("§r§7Бой §c" + combatSeconds + "с");
         }
-        lines.add("§r" + icon("online") + " §7Онлайн §a" + online);
+        lines.add("§r§7Онлайн §a" + online);
         java.util.Collections.reverse(lines);
         lastLines.put(id, lines);
         board.setLines(lines);
@@ -175,6 +177,15 @@ final class HudModule implements Listener {
         }
         title.append("§r").append(color(cfg().getString("title-decor-right", " &d◆")));
         return title.toString();
+    }
+
+    private String gameModeName(int mode) {
+        return switch (mode) {
+            case 1 -> "Творческий";
+            case 2 -> "Приключение";
+            case 3 -> "Наблюдатель";
+            default -> "Выживание";
+        };
     }
 
     private String readRank(UUID id) {
