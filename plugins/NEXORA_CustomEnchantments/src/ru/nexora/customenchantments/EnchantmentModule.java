@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 final class EnchantmentModule implements Listener {
-    private static final String[] IDS = {"power", "vampirism", "execution", "flame", "sharpness"};
+    private static final String[] IDS = {"power", "vampirism", "execution", "flame", "sharpness", "protection"};
     private final NEXORACustomEnchantments plugin;
 
     EnchantmentModule(NEXORACustomEnchantments plugin) { this.plugin = plugin; }
@@ -32,6 +32,7 @@ final class EnchantmentModule implements Listener {
         sender.sendMessage("§6Казнь §8(execution) §7— шанс нанести усиленный удар");
         sender.sendMessage("§eОгненный клинок §8(flame) §7— шанс поджечь цель");
         sender.sendMessage("§bОстрота §8(sharpness) §7— дополнительный урон выше V");
+        sender.sendMessage("§bЗащита §8(protection) §7— дополнительное снижение урона на броне выше IV");
         sender.sendMessage("§7Максимальный уровень задаётся в config.yml (по умолчанию 255).");
         sender.sendMessage("§7Выдать на предмет в руке: §f/ce enchant <id> <уровень>");
     }
@@ -78,6 +79,20 @@ final class EnchantmentModule implements Listener {
 
     @EventHandler
     public void onDamage(EntityDamageByEntityEvent event) {
+        // Custom Protection is stored on each armor piece. Vanilla Protection IV remains
+        // intact; only levels above IV are applied here to avoid double-counting.
+        if (event.getEntity() instanceof Player victim) {
+            int extraProtection = 0;
+            for (Item armorPiece : victim.getInventory().getArmorContents()) {
+                if (armorPiece == null || armorPiece.isNull() || !armorPiece.hasCompoundTag()) continue;
+                int level = armorPiece.getNamedTag().getInt("nexora_ce_protection");
+                extraProtection += Math.max(0, level - 4);
+            }
+            if (extraProtection > 0) {
+                double reduction = Math.min(0.80, extraProtection * 0.04);
+                event.setDamage((float) (event.getDamage() * (1.0 - reduction)));
+            }
+        }
         if (!(event.getDamager() instanceof Player attacker)) return;
         Item weapon = attacker.getInventory().getItemInHand();
         Map<String, Integer> enchants = read(weapon);
@@ -176,6 +191,7 @@ final class EnchantmentModule implements Listener {
             case "execution", "казнь" -> "execution";
             case "flame", "огонь", "огненный_клинок" -> "flame";
             case "sharpness", "острота", "урон" -> "sharpness";
+            case "protection", "защита" -> "protection";
             default -> null;
         };
     }
