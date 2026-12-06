@@ -1,0 +1,1 @@
+The PvP CI checks static API imports and legacy kit/config parity. Enchantment registry lookups and ItemStack construction are runtime operations and are validated only on a running Endstone server, not during the build container's import-only check.
