@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import yaml
 
@@ -166,29 +167,49 @@ class NEXORACore(Plugin):
                 records = payload.get("players", {}) if isinstance(payload, dict) else {}
                 if not isinstance(records, dict):
                     raise ValueError("секция players должна быть YAML-объектом")
-                for raw_uuid, raw_rank in records.items():
-                    player_id = str(raw_uuid).strip()
-                    if not player_id or not isinstance(raw_rank, (str, int)):
-                        continue
-                    rank = self._normalize(str(raw_rank))
-                    if field == "donate_rank":
-                        rank = self.LEGACY_DONATE_IDS.get(rank, self.DONATE_ALIASES.get(rank, rank))
-                        valid = rank in self.DONATE_RANKS
-                    else:
-                        rank = self.STAFF_ALIASES.get(rank, rank)
-                        valid = rank in self.STAFF_RANKS
-                    if not valid:
-                        self.logger.warning(f"Пропущен неизвестный ранг {raw_rank!r} в {source.name}.")
-                        continue
-                    current = self.players.setdefault(player_id, {})
-                    if not current.get(field):
-                        current[field] = rank
-                        imported += 1
+                imported += self._merge_legacy_rank_records(self.players, records, field, source.name, self.logger)
             except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
                 self.logger.warning(f"Не удалось импортировать {source.name}: {exc}. Исходный файл оставлен без изменений.")
         if imported:
             self._save()
             self.logger.info(f"Импортировано старых назначений рангов: {imported}. YAML-файлы не изменялись.")
+
+    @classmethod
+    def _resolve_legacy_rank(cls, field: str, raw_rank: Any) -> str | None:
+        if not isinstance(raw_rank, (str, int)) or isinstance(raw_rank, bool):
+            return None
+        rank = cls._normalize(str(raw_rank))
+        if field == "donate_rank":
+            rank = cls.LEGACY_DONATE_IDS.get(rank, cls.DONATE_ALIASES.get(rank, rank))
+            return rank if rank in cls.DONATE_RANKS else None
+        if field == "staff_rank":
+            rank = cls.STAFF_ALIASES.get(rank, rank)
+            return rank if rank in cls.STAFF_RANKS else None
+        return None
+
+    @classmethod
+    def _merge_legacy_rank_records(
+        cls, players: dict[str, dict[str, str]], records: dict[str, Any],
+        field: str, source_name: str = "ranks.yml", logger: Any = None,
+    ) -> int:
+        imported = 0
+        for raw_uuid, raw_rank in records.items():
+            try:
+                player_id = str(UUID(str(raw_uuid).strip()))
+            except (ValueError, TypeError, AttributeError):
+                if logger:
+                    logger.warning(f"Пропущен некорректный UUID {raw_uuid!r} в {source_name}.")
+                continue
+            rank = cls._resolve_legacy_rank(field, raw_rank)
+            if rank is None:
+                if logger:
+                    logger.warning(f"Пропущен неизвестный ранг {raw_rank!r} в {source_name}.")
+                continue
+            current = players.setdefault(player_id, {})
+            if not current.get(field):
+                current[field] = rank
+                imported += 1
+        return imported
 
     def _canonicalize_existing_ranks(self) -> None:
         changed = False
