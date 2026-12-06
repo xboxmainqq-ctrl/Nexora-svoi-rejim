@@ -128,6 +128,20 @@ for _ in range(28):
               fill=random.choice([(255,74,28,230),(126,25,91,220),
                                   (235,169,86,230),(232,44,52,230)]))
 
+# New elder-sigil tile used by the expanded shoulder armor and tail.
+d.rectangle((194,128,253,188), fill=(18,4,22,255), outline=(104,22,66,255), width=2)
+d.polygon([(224,133),(246,157),(224,183),(201,157)], fill=(48,7,43,255), outline=(224,74,55,255))
+d.polygon([(224,139),(239,157),(224,176),(209,157)], fill=(92,10,51,255), outline=(255,143,53,255), width=2)
+d.ellipse((216,149,232,165), fill=(255,75,24,255), outline=(255,205,100,255), width=2)
+d.line([(224,135),(224,146),(214,157),(224,168),(234,157),(224,146)],
+       fill=(255,192,81,255), width=2)
+for sx, sy in [(204,139),(244,139),(204,175),(244,175)]:
+    d.ellipse((sx-2,sy-2,sx+2,sy+2), fill=(255,179,80,255))
+# Small violet runes and ember flecks around the sigil.
+for _ in range(24):
+    sx, sy = random.randint(197,250), random.randint(131,185)
+    d.point((sx,sy), fill=random.choice([(255,80,35,255),(190,52,136,255),(255,190,92,255)]))
+
 # Fine grain preserves a rugged, hand-painted look without blurring the runes.
 im = im.filter(ImageFilter.GaussianBlur(0.10))
 im.save(out, optimize=True)
