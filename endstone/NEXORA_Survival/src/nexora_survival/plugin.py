@@ -448,12 +448,32 @@ class NEXORASurvival(Plugin):
             return True
         if name == "home":
             homes = self._player_data(player).setdefault("homes", {})
-            key = self._clean(args[0]).lower() if args else (next(iter(homes), ""))
-            destination = self._location_from_data(homes.get(key, {})) if key else None
-            if destination is None:
-                player.send_message(f"{self.PREFIX}§cДом не найден. Используй /homes.")
+            if args:
+                key = self._clean(args[0]).lower()
+                destination = self._location_from_data(homes.get(key, {}))
+                if destination is None:
+                    player.send_message(f"{self.PREFIX}§cДом не найден. Используй /homes.")
+                else:
+                    self._teleport(player, destination, f"дом {key}")
+            elif not homes:
+                player.send_message(f"{self.PREFIX}§cУ тебя нет домов. Создай: /sethome")
+            elif len(homes) == 1:
+                key = next(iter(homes))
+                destination = self._location_from_data(homes[key])
+                if destination:
+                    self._teleport(player, destination, f"дом {key}")
             else:
-                self._teleport(player, destination, f"дом {key}")
+                names = list(homes)
+                form = ActionForm(
+                    title="§l§0МОИ ДОМА",
+                    content="§7Выбери дом для телепортации.",
+                    on_submit=lambda selected, index: self._teleport(
+                        selected, self._location_from_data(homes[names[index]]), f"дом {names[index]}"
+                    ) if 0 <= index < len(names) and self._location_from_data(homes[names[index]]) else None,
+                )
+                for key in names:
+                    form.add_button(f"§f{key}")
+                player.send_form(form)
             return True
         if name == "spawn":
             destination = self._location_from_data(self.stores["warps"].data.get("spawn", {}))
@@ -464,15 +484,27 @@ class NEXORASurvival(Plugin):
             return True
         if name == "warp":
             warps = self.stores["warps"].data.setdefault("warps", {})
-            key = self._clean(args[0]).lower() if args else ""
-            if not key:
-                player.send_message(f"{self.PREFIX}§7Варпы: §f{', '.join(warps) if warps else 'нет'}")
-            else:
+            if args:
+                key = self._clean(args[0]).lower()
                 destination = self._location_from_data(warps.get(key, {}))
                 if destination is None:
                     player.send_message(f"{self.PREFIX}§cВарп не найден.")
                 else:
                     self._teleport(player, destination, f"варп {key}")
+            elif not warps:
+                player.send_message(f"{self.PREFIX}§7Варпов пока нет.")
+            else:
+                names = list(warps)
+                form = ActionForm(
+                    title="§l§0ВАРПЫ",
+                    content="§7Выбери место для телепортации.",
+                    on_submit=lambda selected, index: self._teleport(
+                        selected, self._location_from_data(warps[names[index]]), f"варп {names[index]}"
+                    ) if 0 <= index < len(names) and self._location_from_data(warps[names[index]]) else None,
+                )
+                for key in names:
+                    form.add_button(f"§f{key}")
+                player.send_form(form)
             return True
         if name == "tpa":
             if not args:
@@ -514,7 +546,24 @@ class NEXORASurvival(Plugin):
         if self._donate_rank(sender):
             allowed.append("vip")
         if not args:
-            sender.send_message(f"{self.PREFIX}§7Доступные наборы: §f{', '.join(k for k in allowed if k in kits)}")
+            names = [key for key in allowed if key in kits]
+            if not names:
+                sender.send_message(f"{self.PREFIX}§7Тебе пока недоступны наборы.")
+                return True
+            form = ActionForm(
+                title="§l§0НАБОРЫ",
+                content="§7Выбери набор. §8Наборы имеют время перезарядки.",
+                on_submit=lambda selected, index: self._kit_command(selected, [names[index]])
+                if 0 <= index < len(names) else None,
+            )
+            for key in names:
+                kit = kits[key]
+                last = float(self.stores["kits"].data.get(self._uuid(sender), {}).get(key, 0))
+                cooldown = int(kit.get("cooldown_hours", 24)) * 3600
+                remaining = last + cooldown - time.time()
+                status = "§aГотов к получению" if remaining <= 0 else f"§cДоступен через {self._duration(remaining)}"
+                form.add_button(f"§f{kit.get('name', key)}\n§8{status}")
+            sender.send_form(form)
             return True
         key = args[0].lower()
         if key not in allowed or key not in kits:
