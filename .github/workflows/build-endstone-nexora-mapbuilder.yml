@@ -1,0 +1,38 @@
+name: Build Endstone NEXORA MapBuilder
+
+on:
+  push:
+    paths:
+      - "endstone/NEXORA_MapBuilder/**"
+      - ".github/workflows/build-endstone-nexora-mapbuilder.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_MapBuilder/**"
+      - ".github/workflows/build-endstone-nexora-mapbuilder.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_MapBuilder/src
+      - name: Verify Endstone API imports
+        run: PYTHONPATH=endstone/NEXORA_MapBuilder/src python -c "from endstone import Player; from endstone.level import Location, Dimension; from endstone.block import Block; from endstone.scheduler import Task; from endstone.plugin import PluginManager; from nexora_mapbuilder import NEXORAMapBuilder; assert hasattr(Player, 'teleport') and hasattr(Location, 'dimension') and hasattr(Dimension, 'get_block_at') and hasattr(Block, 'set_type') and hasattr(Task, 'cancel') and hasattr(PluginManager, 'get_plugin'); print(NEXORAMapBuilder.api_version)"
+      - name: Build wheel
+        working-directory: endstone/NEXORA_MapBuilder
+        run: python -m build --wheel
+      - name: Verify packaged config and entry point
+        working-directory: endstone/NEXORA_MapBuilder
+        run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_mapbuilder/config.toml') for name in archive.namelist())" && python -m pip install --no-deps dist/*.whl && python -c "from importlib.metadata import entry_points; assert 'nexora_mapbuilder' in {ep.name for ep in entry_points(group='endstone')}; print('wheel ready')"
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-mapbuilder-wheel
+          path: endstone/NEXORA_MapBuilder/dist/*.whl
