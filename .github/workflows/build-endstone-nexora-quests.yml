@@ -49,7 +49,7 @@ jobs:
           from types import SimpleNamespace
           from nexora_quests import NEXORAQuests
 
-          plugin = object.__new__(NEXORAQuests)
+          plugin = NEXORAQuests.__new__(NEXORAQuests)
           plugin.data = SimpleNamespace(data={})
           plugin.dirty = False
           player = SimpleNamespace(unique_id="test-player")
