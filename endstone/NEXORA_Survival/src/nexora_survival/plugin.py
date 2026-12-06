@@ -1180,10 +1180,6 @@ class NEXORASurvival(Plugin):
             source = directory / filename
             if not source.exists():
                 continue
-            # Economy is merged per UUID: a partially populated JSON file must not
-            # block importing balances for players who have not migrated yet.
-            if store_name != "economy" and self.stores[store_name].data:
-                continue
             try:
                 raw = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
                 if not isinstance(raw, dict):
@@ -1191,19 +1187,31 @@ class NEXORASurvival(Plugin):
                 converted = self._convert_legacy_store(store_name, raw)
                 if store_name == "economy":
                     changed = self._merge_legacy_economy(converted)
-                    if changed:
-                        self._save("economy")
-                        imported.append(f"{filename} ({changed} записей)")
-                elif converted:
-                    self.stores[store_name].data.update(converted)
+                else:
+                    # Merge record-by-record: a partially migrated JSON store must
+                    # not prevent importing other players' homes, cooldowns or clans.
+                    changed = self._merge_legacy_data(self.stores[store_name].data, converted)
+                if changed:
                     self._save(store_name)
-                    imported.append(filename)
+                    imported.append(f"{filename} ({changed} записей)")
             except (OSError, UnicodeError, yaml.YAMLError, ValueError, TypeError) as exc:
                 self.logger.error(f"Не удалось импортировать {filename}: {exc}. Старый файл оставлен без изменений.")
         if imported:
             self.logger.info("Импортированы старые данные NEXORA_Survival: " + ", ".join(imported))
         else:
             self.logger.info("В старых YAML не найдено подходящих данных для импорта.")
+
+    @staticmethod
+    def _merge_legacy_data(target: dict[str, Any], converted: dict[str, Any]) -> int:
+        """Recursively fill missing legacy records; current JSON values always win."""
+        changed = 0
+        for key, value in converted.items():
+            if key not in target:
+                target[key] = value
+                changed += 1
+            elif isinstance(target[key], dict) and isinstance(value, dict):
+                changed += NEXORASurvival._merge_legacy_data(target[key], value)
+        return changed
 
     @classmethod
     def _convert_legacy_economy(cls, raw: dict[str, Any]) -> dict[str, Any]:
