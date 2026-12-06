@@ -1524,7 +1524,6 @@ class NEXORASurvival(Plugin):
             self.stores["moderation"].data["bans"].pop(name_key, None)
             self._save("moderation")
 
-        prefix = self._rank_prefix(player)
         event.join_message = f"§8[§a+§8] {self._rank_label(player)} §f{player.name}"
         self._refresh_player_display(player)
         kit_data = self.stores["kits"].data.setdefault(player_id, {})
