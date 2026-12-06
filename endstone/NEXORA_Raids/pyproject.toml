@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "endstone-nexora-raids"
+version = "0.1.0"
+description = "NEXORA solo raid instances for Endstone"
+requires-python = ">=3.12"
+
+[project.entry-points."endstone"]
+nexora_raids = "nexora_raids:NEXORARaids"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nexora_raids"]
