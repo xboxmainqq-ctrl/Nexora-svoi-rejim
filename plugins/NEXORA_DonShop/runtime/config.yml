@@ -23,6 +23,9 @@ prices:
   t_titan: 900
   t_deep: 500
   t_immortal: 2500
+  t_guardian: 950
+  t_hunter: 750
+  t_sage: 1100
   # Мечи
   s_abyss: 2200
   s_storm: 1800
@@ -38,3 +41,12 @@ prices:
   o_storm: 700
   o_fury: 900
   o_abyss: 500
+  o_miner: 650
+  o_ember: 550
+
+# Улучшение предмета в руке: /donshop upgrade
+# Мечи улучшаются по кастомной остроте до X, части брони — по кастомной защите до X.
+upgrade:
+  sword-base-cost: 350
+  armor-base-cost: 300
+  step-cost: 100
