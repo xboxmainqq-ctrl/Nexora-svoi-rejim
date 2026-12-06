@@ -73,6 +73,8 @@ class NEXORAScoreboard(Plugin):
         if objective is None:
             objective = board.add_objective("nexora_hud", Criteria.DUMMY, title)
         objective.display_name = title
+        for old_entry in list(board.entries):
+            board.reset_scores(old_entry)
         for index, row in enumerate(reversed(rows)):
             entry = row + ("\u200b" * (index + 1))
             objective.get_score(entry).value = len(rows) - index
@@ -100,11 +102,13 @@ class NEXORAScoreboard(Plugin):
         if display.get("show_rank", True):
             rows.append(f"{self._icon(icons, 'rank')} §7Ранг {self._rank_prefix(player)}")
         if display.get("show_coins", True):
-            balance = self._call_plugin("nexora_survival", "get_balance", str(player.unique_id))
-            rows.append(f"{self._icon(icons, 'coins')} §7Монеты §6{self._compact(self._number(balance, -1))}")
+            balance = self._number(self._call_plugin("nexora_survival", "get_balance", str(player.unique_id)), -1)
+            if balance >= 0:
+                rows.append(f"{self._icon(icons, 'coins')} §7Монеты §6{self._compact(balance)}")
         if display.get("show_nexcoins", True):
-            nexcoins = self._call_plugin("nexora_core", "get_nexcoins", player)
-            rows.append(f"{self._icon(icons, 'nexcoins')} §7NexCoins §b{self._compact(self._number(nexcoins, -1))}")
+            nexcoins = self._number(self._call_plugin("nexora_core", "get_nexcoins", player), -1)
+            if nexcoins >= 0:
+                rows.append(f"{self._icon(icons, 'nexcoins')} §7NexCoins §b{self._compact(nexcoins)}")
         if display.get("show_pvp_stats", True):
             kills = self._number(self._call_plugin("nexora_pvp", "get_kills", str(player.unique_id)), 0)
             deaths = self._number(self._call_plugin("nexora_pvp", "get_deaths", str(player.unique_id)), 0)
