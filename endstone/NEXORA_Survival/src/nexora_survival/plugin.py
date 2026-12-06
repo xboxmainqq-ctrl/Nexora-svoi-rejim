@@ -1190,23 +1190,7 @@ class NEXORASurvival(Plugin):
                     raise ValueError("YAML root must be a mapping")
                 converted = self._convert_legacy_store(store_name, raw)
                 if store_name == "economy":
-                    target = self.stores[store_name].data
-                    changed = 0
-                    for player_id, balance in converted.items():
-                        if player_id == "_names":
-                            legacy_names = balance if isinstance(balance, dict) else {}
-                            current_names = target.get("_names")
-                            if current_names is None:
-                                current_names = {}
-                                target["_names"] = current_names
-                            if isinstance(current_names, dict):
-                                for key, value in legacy_names.items():
-                                    if key not in current_names:
-                                        current_names[key] = value
-                                        changed += 1
-                        elif player_id not in target:
-                            target[player_id] = balance
-                            changed += 1
+                    changed = self._merge_legacy_economy(converted)
                     if changed:
                         self._save("economy")
                         imported.append(f"{filename} ({changed} записей)")
@@ -1220,6 +1204,27 @@ class NEXORASurvival(Plugin):
             self.logger.info("Импортированы старые данные NEXORA_Survival: " + ", ".join(imported))
         else:
             self.logger.info("В старых YAML не найдено подходящих данных для импорта.")
+
+    def _merge_legacy_economy(self, converted: dict[str, Any]) -> int:
+        """Merge legacy balances and names without replacing existing JSON values."""
+        target = self.stores["economy"].data
+        changed = 0
+        for player_id, balance in converted.items():
+            if player_id == "_names":
+                legacy_names = balance if isinstance(balance, dict) else {}
+                current_names = target.get("_names")
+                if current_names is None:
+                    current_names = {}
+                    target["_names"] = current_names
+                if isinstance(current_names, dict):
+                    for key, value in legacy_names.items():
+                        if key not in current_names:
+                            current_names[key] = value
+                            changed += 1
+            elif player_id not in target:
+                target[player_id] = balance
+                changed += 1
+        return changed
 
     def _convert_legacy_store(self, name: str, raw: dict[str, Any]) -> dict[str, Any]:
         if name == "economy":
