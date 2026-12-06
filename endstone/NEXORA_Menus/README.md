@@ -3,7 +3,7 @@
 Port of the old NEXORA menu hub for Endstone 0.11.16.
 
 ## Sections
-Main hub, Survival/PvP kits, shop/DonShop, balance/NEXCoins, homes, warps, teleport requests, online players, utilities, clans, donate, Cases, Quests, PvP and Regions.
+Main hub, Survival/PvP kits, shop/DonShop, balance/NEXCoins, homes, warps, teleport requests, online players, utilities, clans, donate, Cases, Quests, PvP and Regions. Utility commands include `/ping`, `/rules`, `/near`, `/playtime` and manual `/afk`.
 
 ## Commands
 - `/menu` — open the main hub.

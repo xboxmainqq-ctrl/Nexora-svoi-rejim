@@ -8,6 +8,7 @@ Port of the old NEXORA FloatingText plugin for Endstone 0.11.16.
 - Case labels above bound case chests.
 - `/floattext welcome`, `/floattext top <coins|online|kills|clans>`, `/floattext refresh`, `/floattext remove <id>`.
 - Imports legacy `stats.yml` and `holograms.yml` additively without editing old files.
+- Exposes `get_playtime(UUID or Player)` for the central Menus `/playtime` command.
 - Reads the shared Survival, PvP and Cases JSON stores; no duplicate currency or kill counter.
 
 ## Display compatibility
