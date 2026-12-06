@@ -19,6 +19,7 @@ The repository currently contains these 12 Nukkit-MOT plugin projects/artifact f
 | Old plugin | Existing reference material | Endstone status |
 |---|---|---|
 | NEXORA_AdminRanks | JAR, plugin.yml, config.yml, decompiled Java | Consolidated into NEXORA_Core; legacy ranks.yml import and staff rank limits/kit entitlements connected to Survival |
+| NEXORA_Beasts | JAR, config.yml, decompiled Java and entity assets | Explicitly excluded from Endstone migration at the user's request; legacy source/JAR remains on main only |
 | NEXORA_Donate | JAR, plugin.yml, config.yml, decompiled Java | Consolidated into NEXORA_Core; legacy rank IDs are migrated to the approved Russian privilege labels |
 | NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone 0.1.0 first port committed; CI build passed, not game-tested |
 | NEXORA_Seller | JAR, config.yml, decompiled Java | Endstone 0.1.0 first port committed; CI build pending |
