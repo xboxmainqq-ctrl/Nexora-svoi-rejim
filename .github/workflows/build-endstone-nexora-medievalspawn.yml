@@ -1,0 +1,66 @@
+name: Build NEXORA MedievalSpawn for Endstone
+
+on:
+  push:
+    branches:
+      - endstone-port
+    paths:
+      - "endstone/NEXORA_MedievalSpawn/**"
+      - ".github/workflows/build-endstone-nexora-medievalspawn.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_MedievalSpawn/**"
+      - ".github/workflows/build-endstone-nexora-medievalspawn.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: endstone-port
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_MedievalSpawn/src
+      - name: Verify spawn generator and block API
+        env:
+          PYTHONPATH: endstone/NEXORA_MedievalSpawn/src
+        run: |
+          python - <<'PY'
+          from endstone.block import Block
+          from endstone.event import PlayerJoinEvent, PlayerRespawnEvent
+          from endstone.level import Dimension, Location
+          from nexora_medievalspawn import NEXORAMedievalSpawn
+          assert NEXORAMedievalSpawn.HALF == 64
+          assert NEXORAMedievalSpawn.WALL == 52
+          assert NEXORAMedievalSpawn.CLEAR_H == 56
+          assert NEXORAMedievalSpawn.HEIGHT_NEEDED == 60
+          assert NEXORAMedievalSpawn.DEPTH_NEEDED == 6
+          assert NEXORAMedievalSpawn.SPAWN_Z == 15
+          assert NEXORAMedievalSpawn._hash(12, -9, 77) == NEXORAMedievalSpawn._hash(12, -9, 77)
+          assert callable(Dimension.get_block_at) and callable(Dimension.spawn_actor)
+          assert callable(Block.set_type) and Location is not None
+          assert PlayerJoinEvent is not None and PlayerRespawnEvent is not None
+          source = open("endstone/NEXORA_MedievalSpawn/src/nexora_medievalspawn/plugin.py", encoding="utf-8").read()
+          for feature in ("_walls", "_corner_towers", "_gates", "_houses", "_tavern", "_market_stalls", "_well", "_smithy", "_windmill", "_field", "_castle", "_decorate"):
+              assert f"def {feature}" in source, feature
+          assert "/spawnbuild confirm" in source
+          print("MedievalSpawn: original site dimensions, medieval feature modules and Endstone block API verified")
+          PY
+      - name: Build wheel
+        run: python -m build --wheel endstone/NEXORA_MedievalSpawn --outdir dist
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-medievalspawn-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
