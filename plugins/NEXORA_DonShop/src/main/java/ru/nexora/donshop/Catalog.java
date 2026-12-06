@@ -80,11 +80,16 @@ final class Catalog {
         TALISMAN_FX.put("t_wind", List.of(new Fx(Effect.SPEED, 0), new Fx(Effect.JUMP, 1)));
         TALISMAN_FX.put("t_titan", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.HASTE, 0)));
         TALISMAN_FX.put("t_deep", List.of(new Fx(Effect.NIGHT_VISION, 0), new Fx(Effect.WATER_BREATHING, 0)));
+        TALISMAN_FX.put("t_guardian", List.of(new Fx(Effect.RESISTANCE, 0)));
+        TALISMAN_FX.put("t_hunter", List.of(new Fx(Effect.SPEED, 0), new Fx(Effect.NIGHT_VISION, 0)));
+        TALISMAN_FX.put("t_sage", List.of(new Fx(Effect.REGENERATION, 0), new Fx(Effect.HASTE, 0)));
 
         ORB_FX.put("o_life", List.of(new Fx(Effect.REGENERATION, 0)));
         ORB_FX.put("o_storm", List.of(new Fx(Effect.SPEED, 1), new Fx(Effect.JUMP, 0)));
         ORB_FX.put("o_fury", List.of(new Fx(Effect.STRENGTH, 0), new Fx(Effect.HASTE, 0)));
         ORB_FX.put("o_abyss", List.of(new Fx(Effect.NIGHT_VISION, 0), new Fx(Effect.WATER_BREATHING, 0)));
+        ORB_FX.put("o_miner", List.of(new Fx(Effect.HASTE, 1), new Fx(Effect.NIGHT_VISION, 0)));
+        ORB_FX.put("o_ember", List.of(new Fx(Effect.FIRE_RESISTANCE, 0)));
 
         SET_FX.put("a_dragon", List.of(new Fx(Effect.FIRE_RESISTANCE, 0), new Fx(Effect.HEALTH_BOOST, 0)));
         SET_FX.put("a_shadow", List.of(new Fx(Effect.SPEED, 1), new Fx(Effect.JUMP, 0)));
@@ -138,6 +143,19 @@ final class Catalog {
                 () -> List.of(talisman("minecraft:nether_star", 399, "§d§lПечать Бессмертия", "t_immortal",
                         "§e▸ Спасает от смертельного удара", "§e▸ Лечит до половины здоровья",
                         "§e▸ Регенерация II и защита на 3 сек.", "§e▸ Перезарядка: 10 минут"))));
+
+        GOODS.add(new Good("t_guardian", Category.TALISMAN, "§a§lЗнак Стража",
+                "Спокойствие древнего хранителя", List.of("§e▸ Сопротивление I"), 950,
+                () -> List.of(talisman("minecraft:shield", 513, "§a§lЗнак Стража", "t_guardian",
+                        "§e▸ Сопротивление I"))));
+        GOODS.add(new Good("t_hunter", Category.TALISMAN, "§2§lКлык Охотника",
+                "След виден даже в темноте", List.of("§e▸ Скорость I", "§e▸ Ночное зрение"), 750,
+                () -> List.of(talisman("minecraft:compass", 345, "§2§lКлык Охотника", "t_hunter",
+                        "§e▸ Скорость I", "§e▸ Ночное зрение"))));
+        GOODS.add(new Good("t_sage", Category.TALISMAN, "§d§lПечать Мудреца",
+                "Поддерживает силы в долгом бою", List.of("§e▸ Регенерация I", "§e▸ Спешка I"), 1100,
+                () -> List.of(talisman("minecraft:echo_shard", 770, "§d§lПечать Мудреца", "t_sage",
+                        "§e▸ Регенерация I", "§e▸ Спешка I"))));
 
         // ---- swords
         GOODS.add(new Good("s_dawn", Category.SWORD, "§6§lКлинок Рассвета",
@@ -234,6 +252,15 @@ final class Catalog {
                 "Холодный свет глубин", List.of("§e▸ Ночное зрение", "§e▸ Подводное дыхание"), 500,
                 () -> List.of(orb("minecraft:amethyst_shard", 771, "§9§lСфера Бездны", "o_abyss",
                         "§e▸ Ночное зрение", "§e▸ Подводное дыхание"))));
+
+        GOODS.add(new Good("o_miner", Category.ORB, "§7§lСфера Шахтёра",
+                "Помогает работать быстрее и видеть руду", List.of("§e▸ Спешка II", "§e▸ Ночное зрение"), 650,
+                () -> List.of(orb("minecraft:echo_shard", 770, "§7§lСфера Шахтёра", "o_miner",
+                        "§e▸ Спешка II", "§e▸ Ночное зрение"))));
+        GOODS.add(new Good("o_ember", Category.ORB, "§6§lСфера Углей",
+                "Защита от жара и пламени", List.of("§e▸ Огнестойкость"), 550,
+                () -> List.of(orb("minecraft:blaze_rod", 369, "§6§lСфера Углей", "o_ember",
+                        "§e▸ Огнестойкость"))));
 
         // ---- elixirs (one purchase = a pack of bottles)
         GOODS.add(potionGood("p_berserk", "§c§lНектар Берсерка", "Кровь кипит, руки сами тянутся к топору", 500,
