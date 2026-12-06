@@ -51,7 +51,6 @@ class NEXORASurvival(Plugin):
         "pay": {"description": "Перевести монеты игроку.", "usages": ["/pay <player: target> <amount: int>"]},
         "baltop": {"description": "Топ богатых игроков.", "usages": ["/baltop"]},
         "eco": {"description": "Управление балансом.", "usages": ["/eco <give|take|set> <player: target> <amount: int>"], "permissions": ["nexora.survival.admin"]},
-        "sell": {"description": "Продать предметы из руки.", "usages": ["/sell [all]"]},
         "sethome": {"description": "Сохранить дом.", "usages": ["/sethome [name: string]"]},
         "home": {"description": "Телепортироваться домой.", "usages": ["/home [name: string]"]},
         "homes": {"description": "Список домов.", "usages": ["/homes"]},
@@ -190,6 +189,16 @@ class NEXORASurvival(Plugin):
     def _balance(self, player_id: str) -> int:
         return int(self.stores["economy"].data.get(player_id, self.config.get("economy", {}).get("start_balance", 100)))
 
+    def get_balance(self, player_id: Any) -> int:
+        """Public economy bridge used by NEXORA_Seller."""
+        return self._balance(str(player_id))
+
+    def deposit(self, player_id: Any, amount: int) -> None:
+        """Public economy bridge used by NEXORA_Seller."""
+        value = int(amount)
+        if value > 0:
+            self._set_balance(str(player_id), self._balance(str(player_id)) + value)
+
     def _set_balance(self, player_id: str, amount: int) -> None:
         self.stores["economy"].data[player_id] = max(0, min(self.MAX_AMOUNT, amount))
         self._save("economy")
@@ -277,7 +286,7 @@ class NEXORASurvival(Plugin):
 
     def on_command(self, sender: CommandSender, command: Command, args: list[str]) -> bool:
         name = command.name.lower()
-        if name in {"balance", "pay", "baltop", "eco", "sell"}:
+        if name in {"balance", "pay", "baltop", "eco"}:
             return self._economy_command(sender, name, args)
         if name in {"sethome", "home", "homes", "delhome", "spawn", "setspawn", "warp", "setwarp", "delwarp", "tpa", "tpaccept", "tpdeny"}:
             return self._teleport_command(sender, name, args)
@@ -346,46 +355,6 @@ class NEXORASurvival(Plugin):
             value = {"give": current + amount, "take": current - amount, "set": amount}[args[0].lower()]
             self._set_balance(self._uuid(target), value)
             sender.send_message(f"{self.PREFIX}§aБаланс {target.name}: {self._money(self._balance(self._uuid(target)))}")
-            return True
-        if name == "sell":
-            if not isinstance(sender, Player):
-                return True
-            player_id = self._uuid(sender)
-            prices = self.config.get("economy", {}).get("sell_prices", {})
-            if args and args[0].lower() == "all":
-                total = 0
-                sold = 0
-                for slot, item in enumerate(sender.inventory.contents):
-                    if item is None:
-                        continue
-                    legacy_id = next((key for key, value in self.LEGACY_ITEMS.items() if value == item.type.id), None)
-                    entry = prices.get(str(legacy_id), 0) if legacy_id is not None else 0
-                    unit_price = int(entry.get("price", 0) if isinstance(entry, dict) else entry)
-                    if unit_price <= 0:
-                        continue
-                    total += unit_price * item.amount
-                    sold += item.amount
-                    sender.inventory.set_item(slot, None)
-                if total <= 0:
-                    sender.send_message(f"{self.PREFIX}§cВ инвентаре нет предметов для продажи.")
-                    return True
-                self._set_balance(player_id, self._balance(player_id) + total)
-                sender.send_message(f"{self.PREFIX}§aПродано предметов: {sold} §8| §e+{self._money(total)}")
-                return True
-            held = sender.inventory.item_in_main_hand
-            if held is None:
-                sender.send_message(f"{self.PREFIX}§cВозьми предмет в руку или используй /sell all.")
-                return True
-            legacy_id = next((key for key, value in self.LEGACY_ITEMS.items() if value == held.type.id), None)
-            entry = prices.get(str(legacy_id), 0) if legacy_id is not None else 0
-            price = int(entry.get("price", 0) if isinstance(entry, dict) else entry)
-            if price <= 0:
-                sender.send_message(f"{self.PREFIX}§cЭтот предмет нельзя продать.")
-                return True
-            count = held.amount
-            sender.inventory.set_item(sender.inventory.held_item_slot, None)
-            self._set_balance(player_id, self._balance(player_id) + price * count)
-            sender.send_message(f"{self.PREFIX}§aПродано {count} шт. за {self._money(price * count)}")
             return True
         return False
 
