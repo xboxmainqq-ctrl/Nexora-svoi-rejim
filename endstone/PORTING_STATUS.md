@@ -158,3 +158,17 @@ Ported:
 - Mine arena construction, saved entrance/exit positions, and legacy `config.yml` coordinate import.
 
 The arena block layout is an Endstone translation; legacy block metadata (for example rail, torch and plant variants) still needs visual comparison in-game.
+
+
+## Endstone NEXORA_PluginManager 1.0.0 — first migration slice
+
+Added as a separate Python wheel in `endstone/NEXORA_PluginManager`.
+
+Ported:
+- `/plugin list`, `/plugin info <name>`, `/plugin reload <name>`, `/plugin reloadall`.
+- Loaded plugin name/version/status, author and dependency details.
+- Reload one plugin by disabling and re-enabling its existing instance.
+- Reload all plugins in reverse disable order and original enable order.
+- Protects the manager itself from reload.
+
+As on Nukkit-MOT, this is a lifecycle restart only; it does not replace a loaded Python module or install a new wheel without a full server restart.
