@@ -1,7 +1,19 @@
 # NEXORA → Endstone migration status
 
 Working branch: endstone-port
-Target: Endstone for Minecraft Bedrock 1.26.60–1.26.65, Python 3.12.
+Target: Endstone 0.11.16, Python 3.12, Bedrock 1.26.65.
+
+## Current bundle milestone — 2026-12-06
+
+The supported first-port scope is packaged as one GitHub Actions artifact:
+- Artifact: **NEXORA-Endstone-All-Plugins**
+- Workflow run: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47627266268
+- Result: success; all 10 Endstone wheel packages compiled and built, the Russian installation guide and SHA256 checksums were added, and the ZIP artifact was uploaded.
+- The archive includes Core, Survival, Seller, Regions, Quests, Raids, Dungeons, MapBuilder, PluginManager and DonShop, plus the PyYAML wheel needed for offline installation.
+- This is a build/package milestone, not proof of in-game compatibility. No production server or live world was opened.
+- NEXORA_Beasts remains excluded at the user's request. NEXORA_RealisticWorldGen remains blocked by the lack of a supported custom chunk-generation API in Endstone 0.11.x.
+- Continue to keep all work on endstone-port; do not modify main.
+
 
 ## Migration rules
 
