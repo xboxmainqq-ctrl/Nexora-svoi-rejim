@@ -58,13 +58,16 @@ Ported in this slice:
 - Starter, daily and donor kits with the legacy item lists and cooldowns.
 - Reports with a one-minute player cooldown and staff visibility.
 - Kick, ban, mute, unban and unmute with persistent JSON records.
-- UUID-based storage with atomic writes; original Nukkit files remain untouched.
+- Clan creation, invitations, membership roles, leader transfer, management commands and clan chat.
+- Category-based shop forms for food, blocks, farming, resources, weapons, armor and tools.
+- Legacy custom gear catalogue and delivery for weapons, armor sets and tools.
+- Guarded YAML import for economy, homes, warps, kits, reports, moderation and clans. Import only runs when the matching JSON store is empty; original YAML files are never modified.
+- UUID-based storage with atomic writes.
 
 Still to port from the original Survival project:
-- Full clan system and clan chat/formatting.
-- Full category shop and its item/gear catalogue.
-- Custom weapons, armor sets, damage/defense perks and gear delivery.
-- One-time import of legacy YAML data, including economy, homes, warps, kits, reports, bans and mutes.
+- Custom weapon hit effects and armor-set damage reduction.
+- Exact RGB clan-tag rendering and the original color-selection form behaviour.
+- Validate YAML field mappings against a copy of the real Nukkit plugin data folder.
 - Review command syntax and runtime behaviour on the actual MCPEHost server.
 
 The first slice is a migration milestone, not a claim that Survival is complete or game-tested.
