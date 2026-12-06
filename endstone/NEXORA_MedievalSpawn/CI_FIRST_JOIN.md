@@ -1,0 +1,1 @@
+CI checks that the saved UUID list is used to distinguish first-time joins from returning players.
