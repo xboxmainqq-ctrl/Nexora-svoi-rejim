@@ -31,6 +31,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     private long nextSpawnAt;
     private Config state;
     private int tick;
+    private String lastKiller;
 
     @Override
     public void onEnable() {
@@ -196,7 +197,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     public void onBossDamaged(EntityDamageByEntityEvent event) {
         if (boss == null || event.getEntity() != boss || !(boss instanceof EntityLiving living)) return;
         if (event.getDamager() instanceof Player player) {
-            getServer().broadcastMessage("§c" + player.getName() + " атакует Кровавого пожирателя!");
+            lastKiller = player.getName();
         }
         getServer().getScheduler().scheduleDelayedTask(this, () -> {
             if (boss == null || boss.isClosed() || !(boss instanceof EntityLiving current)) return;
@@ -209,8 +210,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     @EventHandler
     public void onBossDeath(EntityDeathEvent event) {
         if (boss == null || event.getEntity() != boss) return;
-        String killer = event.getEntity().getLastDamageCause() instanceof EntityDamageByEntityEvent hit
-            && hit.getDamager() instanceof Player player ? player.getName() : null;
+        String killer = lastKiller;
         getServer().broadcastMessage("§6Кровавый пожиратель повержен!");
         if (killer != null) {
             List<String> rewards = getConfig().getStringList("boss.rewards.commands");
@@ -221,6 +221,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
             getServer().broadcastMessage("§aНаграда за победу выдана игроку " + killer + "!");
         }
         boss = null;
+        lastKiller = null;
         scheduleNextSpawn();
     }
 
