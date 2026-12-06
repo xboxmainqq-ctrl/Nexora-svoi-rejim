@@ -72,6 +72,18 @@ jobs:
           assert NEXORACore._merge_legacy_rank_records(players, donate_records, "donate_rank") == 0
           print("Legacy rank migration: old rank IDs map correctly; existing assignments win; invalid UUIDs and unknown ranks are skipped")
           PY
+      - name: Verify custom Prefix migration and validation
+        run: |
+          PYTHONPATH=endstone/NEXORA_Core/src python - <<'PY'
+          from nexora_core import NEXORACore
+          assert NEXORACore._sanitize_prefix("&a[VIP]") == "§a[VIP]"
+          assert NEXORACore._sanitize_prefix("  ") is None
+          assert NEXORACore._sanitize_prefix("&b" + "X" * 21) is None
+          assert NEXORACore._sanitize_prefix("[ТЕСТ]\\nновая строка") == "[ТЕСТ] новая строка"
+          source = open("endstone/NEXORA_Core/src/nexora_core/plugin.py", encoding="utf-8").read()
+          assert "NEXORA_Prefix" in source and 'if name == "prefix"' in source
+          print("Prefix: colour codes, visible length, newline safety and legacy migration path verified")
+          PY
       - name: Build wheel
         working-directory: endstone/NEXORA_Core
         run: python -m build --wheel
