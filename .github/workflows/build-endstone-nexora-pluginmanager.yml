@@ -1,0 +1,38 @@
+name: Build Endstone NEXORA PluginManager
+
+on:
+  push:
+    paths:
+      - "endstone/NEXORA_PluginManager/**"
+      - ".github/workflows/build-endstone-nexora-pluginmanager.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_PluginManager/**"
+      - ".github/workflows/build-endstone-nexora-pluginmanager.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_PluginManager/src
+      - name: Verify Endstone API imports
+        run: PYTHONPATH=endstone/NEXORA_PluginManager/src python -c "from endstone.command import CommandSender; from endstone.plugin import Plugin, PluginManager; from nexora_pluginmanager import NEXORAPluginManager; assert hasattr(PluginManager, 'disable_plugin') and hasattr(PluginManager, 'enable_plugin') and hasattr(PluginManager, 'plugins') and hasattr(Plugin, 'is_enabled') and hasattr(Plugin, 'version') and hasattr(Plugin, 'data_folder'); print(NEXORAPluginManager.api_version)"
+      - name: Build wheel
+        working-directory: endstone/NEXORA_PluginManager
+        run: python -m build --wheel
+      - name: Verify entry point
+        working-directory: endstone/NEXORA_PluginManager
+        run: python -m pip install --no-deps dist/*.whl && python -c "from importlib.metadata import entry_points; assert 'nexora_pluginmanager' in {ep.name for ep in entry_points(group='endstone')}; print('wheel ready')"
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-pluginmanager-wheel
+          path: endstone/NEXORA_PluginManager/dist/*.whl
