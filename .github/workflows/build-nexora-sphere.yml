@@ -1,0 +1,33 @@
+name: Build NEXORA_Sphere
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_Sphere/**"
+      - ".github/workflows/build-nexora-sphere.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexora-sphere-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build plugin
+        run: mvn -B -f plugins/NEXORA_Sphere/pom.xml clean package
+      - name: Stage JAR
+        run: |
+          mkdir -p plugins/NEXORA_Sphere/dist
+          cp plugins/NEXORA_Sphere/target/NEXORA_Sphere.jar plugins/NEXORA_Sphere/dist/NEXORA_Sphere.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Sphere
+          path: plugins/NEXORA_Sphere/dist/NEXORA_Sphere.jar
+          if-no-files-found: error
