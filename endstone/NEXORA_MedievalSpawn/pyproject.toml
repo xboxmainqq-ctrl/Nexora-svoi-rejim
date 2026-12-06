@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "endstone-nexora-medievalspawn"
+version = "0.1.0"
+description = "NEXORA medieval town and castle spawn generator for Endstone"
+requires-python = ">=3.12"
+dependencies = ["endstone>=0.11.16,<0.12"]
+
+[project.entry-points."endstone"]
+nexora_medievalspawn = "nexora_medievalspawn:NEXORAMedievalSpawn"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nexora_medievalspawn = ["config.toml"]
