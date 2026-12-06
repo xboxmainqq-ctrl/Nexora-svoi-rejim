@@ -278,10 +278,19 @@ class NEXORARegions(Plugin):
             return True
         return self._is_trusted(owner, player_id)
 
+    def _default_flags(self) -> dict[str, str]:
+        configured = self.config.get("flags", {})
+        result = dict(self.DEFAULT_FLAGS)
+        for flag in self.FLAGS:
+            value = str(configured.get(flag.replace("-", "_"), configured.get(flag, result[flag]))).lower()
+            if value in {"allow", "deny"}:
+                result[flag] = value
+        return result
+
     def _flag_value(self, key: str, flag: str) -> str:
         region = self._claims().get(key, {})
         flags = region.get("flags", {}) if isinstance(region.get("flags", {}), dict) else {}
-        default = self.DEFAULT_FLAGS.get(flag, "deny")
+        default = self._default_flags().get(flag, "deny")
         return str(flags.get(flag, default)).lower()
 
     def _flag_denied_at(self, location: Location, flag: str) -> bool:
@@ -412,7 +421,7 @@ class NEXORARegions(Plugin):
             "min_z": min_z,
             "max_z": max_z,
             "coowners": [],
-            "flags": dict(self.DEFAULT_FLAGS),
+            "flags": self._default_flags(),
             "price_paid": price,
         }
         self.regions.save()
