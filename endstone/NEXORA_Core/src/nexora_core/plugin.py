@@ -83,22 +83,31 @@ class NEXORACore(Plugin):
     }
     # Старые внутренние ID оставлены для совместимости с уже сохранёнными данными.
     DONATE_RANKS = {
-        "aurvex": {"label": "ВИП", "homes": 4, "description": "Стартовая привилегия с дополнительными удобствами."},
-        "zyreth": {"label": "ПРЕМИУМ", "homes": 5, "description": "Расширенные возможности и больше комфорта."},
-        "veloria": {"label": "ДЕЛЮКС", "homes": 6, "description": "Повышенные лимиты и дополнительные преимущества."},
-        "kryon": {"label": "ЭЛИТА", "homes": 7, "description": "Привилегия для активных игроков."},
-        "nymeris": {"label": "ЛЕГЕНДА", "homes": 8, "description": "Особый статус и расширенные возможности."},
-        "solvex": {"label": "ТИТАН", "homes": 10, "description": "Высокий статус с увеличенными лимитами."},
-        "eclyra": {"label": "ИМПЕРАТОР", "homes": 12, "description": "Премиальный статус проекта."},
-        "nexorion": {"label": "БОГ", "homes": 16, "description": "Высшая донат-привилегия NEXORA."},
+        "aurvex": {"label": "ИСКРА", "homes": 4, "description": "Стартовая привилегия с дополнительными удобствами."},
+        "zyreth": {"label": "РУБИН", "homes": 5, "description": "Расширенные возможности и больше комфорта."},
+        "veloria": {"label": "САПФИР", "homes": 6, "description": "Повышенные лимиты и дополнительные преимущества."},
+        "kryon": {"label": "АМЕТИСТ", "homes": 7, "description": "Привилегия для активных игроков."},
+        "nymeris": {"label": "ИЗУМРУД", "homes": 8, "description": "Особый статус и расширенные возможности."},
+        "solvex": {"label": "ОБСИДИАН", "homes": 10, "description": "Высокий статус с увеличенными лимитами."},
+        "eclyra": {"label": "ТИТАН", "homes": 12, "description": "Премиальный статус проекта."},
+        "nexorion": {"label": "БЕССМЕРТНЫЙ", "homes": 16, "description": "Высшая донат-привилегия NEXORA."},
     }
     DONATE_ALIASES = {
+        # Новые названия привилегий NEXORA.
+        "iskra": "aurvex", "искра": "aurvex",
+        "ruby": "zyreth", "рубин": "zyreth",
+        "sapphire": "veloria", "сапфир": "veloria",
+        "amethyst": "kryon", "аметист": "kryon",
+        "emerald": "nymeris", "изумруд": "nymeris",
+        "obsidian": "solvex", "обсидиан": "solvex",
+        "titan": "eclyra", "титан": "eclyra",
+        "immortal": "nexorion", "бессмертный": "nexorion",
+        # Совместимость со старыми командами и названиями.
         "vip": "aurvex", "вип": "aurvex",
         "premium": "zyreth", "премиум": "zyreth",
         "deluxe": "veloria", "делюкс": "veloria",
         "elite": "kryon", "элита": "kryon",
         "legend": "nymeris", "легенда": "nymeris",
-        "titan": "solvex", "титан": "solvex",
         "emperor": "eclyra", "император": "eclyra",
         "god": "nexorion", "бог": "nexorion",
     }
