@@ -173,6 +173,8 @@ final class Buffs implements Listener {
             Integer base = sphereBaseMaxHealth.remove(uuid);
             if (base != null) {
                 player.setMaxHealth(base);
+                // Force the client health bar to refresh after the maximum-health penalty is removed.
+                player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
             }
             return;
         }
