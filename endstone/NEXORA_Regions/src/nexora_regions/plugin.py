@@ -788,23 +788,24 @@ class NEXORARegions(Plugin):
             event.is_cancelled = True
 
     def _piston_crosses_domain(self, event: Any) -> bool:
-        block = event.block
-        location = block.location
-        direction = str(getattr(event.direction, "name", event.direction)).lower()
-        vectors = {
-            "north": (0, 0, -1), "south": (0, 0, 1),
-            "east": (1, 0, 0), "west": (-1, 0, 0),
-            "up": (0, 1, 0), "down": (0, -1, 0),
-        }
-        vector = vectors.get(direction)
-        if vector is None:
-            return False
+        location = event.block.location
         origin_domain = self._domain_at(location)
-        for step in range(1, 13):
-            point = Location(location.dimension, location.x + vector[0] * step,
-                             location.y + vector[1] * step, location.z + vector[2] * step)
-            if self._domain_at(point) != origin_domain:
-                return True
+        directions = (
+            (1, 0, 0), (-1, 0, 0), (0, 0, 1),
+            (0, 0, -1), (0, 1, 0), (0, -1, 0),
+        )
+        # Endstone's piston events do not expose the facing direction. Check
+        # the 12-block movement envelope in each axis and stop boundary crossing.
+        for vector in directions:
+            for step in range(1, 13):
+                point = Location(
+                    location.dimension,
+                    location.x + vector[0] * step,
+                    location.y + vector[1] * step,
+                    location.z + vector[2] * step,
+                )
+                if self._domain_at(point) != origin_domain:
+                    return True
         return False
 
     @event_handler
