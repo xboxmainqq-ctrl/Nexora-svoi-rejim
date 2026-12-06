@@ -38,6 +38,61 @@ jobs:
           assert set(NEXORARegions.FLAGS) == {"pvp", "explosions", "fire", "mob-grief"}
           print("Region GUI: claim actions, trust/co-owner, expansion, flags and transfer menus present")
           PY
+      - name: Verify legacy claims and trust migration
+        run: |
+          PYTHONPATH=endstone/NEXORA_Regions/src python - <<'PY'
+          from nexora_regions import NEXORARegions
+          legacy = {
+              "claims": {
+                  "world_2_3": {
+                      "world": "world", "cx": 2, "cz": 3,
+                      "owner": "11111111-1111-4111-8111-111111111111",
+                      "ownerName": "Owner",
+                      "members": {
+                          "22222222-2222-4222-8222-222222222222": "CoOwner"
+                      },
+                      "flags": {"pvp": "deny"},
+                  },
+                  "rectangle": {
+                      "world": "world", "minX": -10, "maxX": 10,
+                      "minZ": -20, "maxZ": 20,
+                      "owner": "33333333-3333-4333-8333-333333333333",
+                      "ownerName": "SecondOwner",
+                  },
+              },
+              "trust": {
+                  "11111111-1111-4111-8111-111111111111": {
+                      "44444444-4444-4444-8444-444444444444": "TrustedPlayer"
+                  }
+              },
+          }
+          claims, names = NEXORARegions._convert_legacy_claims(legacy, "world")
+          assert claims["world_2_3"]["min_x"] == 32 and claims["world_2_3"]["max_x"] == 47
+          assert claims["world_2_3"]["min_z"] == 48 and claims["world_2_3"]["max_z"] == 63
+          assert claims["world_2_3"]["coowners"] == ["22222222-2222-4222-8222-222222222222"]
+          assert claims["world_2_3"]["flags"]["pvp"] == "deny"
+          assert claims["rectangle"]["min_x"] == -10 and claims["rectangle"]["max_z"] == 20
+          assert names["11111111-1111-4111-8111-111111111111"] == "Owner"
+          assert names["22222222-2222-4222-8222-222222222222"] == "CoOwner"
+          trust, trusted_names = NEXORARegions._convert_legacy_trust(legacy)
+          assert trust["11111111-1111-4111-8111-111111111111"] == ["44444444-4444-4444-8444-444444444444"]
+          assert trusted_names["44444444-4444-4444-8444-444444444444"] == "TrustedPlayer"
+
+          partial_claims = {"world_2_3": {"owner": "existing-owner", "coowners": ["old-member"], "flags": {"fire": "allow"}}}
+          changed = NEXORARegions._merge_legacy_data(partial_claims, claims)
+          assert partial_claims["world_2_3"]["owner"] == "existing-owner"
+          assert partial_claims["world_2_3"]["coowners"] == [
+              "old-member", "22222222-2222-4222-8222-222222222222"
+          ]
+          assert partial_claims["world_2_3"]["flags"] == {"fire": "allow", "pvp": "deny"}
+          assert NEXORARegions._merge_legacy_data(partial_claims, claims) == 0
+          partial_trust = {"11111111-1111-4111-8111-111111111111": ["existing-trusted"]}
+          NEXORARegions._merge_legacy_data(partial_trust, trust)
+          assert partial_trust["11111111-1111-4111-8111-111111111111"] == [
+              "existing-trusted", "44444444-4444-4444-8444-444444444444"
+          ]
+          print("Legacy region migration: chunk and rectangular claims, co-owners, flags, trust and names merge safely")
+          PY
       - name: Build wheel
         working-directory: endstone/NEXORA_Regions
         run: python -m build --wheel
