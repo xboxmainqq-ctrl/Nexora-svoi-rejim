@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from endstone import Location, Player
+from endstone import Player
+from endstone.level import Location
 from endstone.command import Command, CommandSender
 from endstone.event import PlayerChatEvent, PlayerJoinEvent, event_handler
 from endstone.inventory import ItemStack
