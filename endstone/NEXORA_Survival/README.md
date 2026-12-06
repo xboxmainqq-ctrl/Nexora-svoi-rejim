@@ -4,7 +4,7 @@ Python port of the legacy NEXORA_Survival plugin for Endstone 0.11 / Minecraft B
 
 ## Included in this first migration slice
 
-- Economy: /balance, /pay, /baltop, /eco, /sell
+- Economy: /balance, /pay, /baltop, /eco (item selling is provided by the separate NEXORA_Seller plugin)
 - Homes and teleport points: /sethome, /home, /homes, /delhome, /spawn, /setspawn, /warp, /setwarp, /delwarp
 - Player teleport requests: /tpa, /tpaccept, /tpdeny
 - Kits: /kit with the legacy start/daily/vip item lists and cooldowns
