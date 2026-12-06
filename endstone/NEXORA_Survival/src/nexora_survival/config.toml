@@ -29,48 +29,178 @@ name = "Донат-набор"
 cooldown_hours = 48
 items = ["298:0:1", "299:0:1", "300:0:1", "301:0:1", "272:0:1", "261:0:1", "262:0:32", "364:0:24", "5:0:48", "4:0:48", "50:0:16"]
 
-[economy.sell_prices]
-"263" = 2
-"265" = 6
-"266" = 8
-"264" = 50
-"388" = 30
-"331" = 1
-"296" = 1
-"391" = 1
-"392" = 1
-"338" = 1
-"287" = 2
-"289" = 3
-"352" = 1
-"260" = 2
-"297" = 3
-"320" = 5
-"363" = 2
-"364" = 6
-"349" = 2
-"350" = 4
-"393" = 3
-"400" = 7
-"1" = 1
-"4" = 1
-"5" = 1
-"12" = 1
-"13" = 1
-"17" = 2
-"45" = 4
-"49" = 8
-"82" = 2
-"87" = 1
-"121" = 4
-"295" = 1
-"360" = 1
-"361" = 1
-"362" = 1
-"86" = 3
-"103" = 4
-"288" = 2
-"334" = 3
-"341" = 4
-"367" = 1
-"375" = 3
+[economy.sell_prices."263"]
+name = "Уголь"
+price = 2
+
+[economy.sell_prices."265"]
+name = "Железный слиток"
+price = 6
+
+[economy.sell_prices."266"]
+name = "Золотой слиток"
+price = 8
+
+[economy.sell_prices."264"]
+name = "Алмаз"
+price = 50
+
+[economy.sell_prices."388"]
+name = "Изумруд"
+price = 30
+
+[economy.sell_prices."331"]
+name = "Красная пыль"
+price = 1
+
+[economy.sell_prices."296"]
+name = "Пшеница"
+price = 1
+
+[economy.sell_prices."391"]
+name = "Морковь"
+price = 1
+
+[economy.sell_prices."392"]
+name = "Картофель"
+price = 1
+
+[economy.sell_prices."338"]
+name = "Сахарный тростник"
+price = 1
+
+[economy.sell_prices."287"]
+name = "Нить"
+price = 2
+
+[economy.sell_prices."289"]
+name = "Порох"
+price = 3
+
+[economy.sell_prices."352"]
+name = "Кость"
+price = 1
+
+[economy.sell_prices."260"]
+name = "Яблоко"
+price = 2
+
+[economy.sell_prices."297"]
+name = "Хлеб"
+price = 3
+
+[economy.sell_prices."320"]
+name = "Жареная свинина"
+price = 5
+
+[economy.sell_prices."363"]
+name = "Сырая говядина"
+price = 2
+
+[economy.sell_prices."364"]
+name = "Стейк"
+price = 6
+
+[economy.sell_prices."349"]
+name = "Сырая рыба"
+price = 2
+
+[economy.sell_prices."350"]
+name = "Жареная рыба"
+price = 4
+
+[economy.sell_prices."393"]
+name = "Печёный картофель"
+price = 3
+
+[economy.sell_prices."400"]
+name = "Тыквенный пирог"
+price = 7
+
+[economy.sell_prices."1"]
+name = "Камень"
+price = 1
+
+[economy.sell_prices."4"]
+name = "Булыжник"
+price = 1
+
+[economy.sell_prices."5"]
+name = "Доски"
+price = 1
+
+[economy.sell_prices."12"]
+name = "Песок"
+price = 1
+
+[economy.sell_prices."13"]
+name = "Гравий"
+price = 1
+
+[economy.sell_prices."17"]
+name = "Бревно"
+price = 2
+
+[economy.sell_prices."45"]
+name = "Кирпичный блок"
+price = 4
+
+[economy.sell_prices."49"]
+name = "Обсидиан"
+price = 8
+
+[economy.sell_prices."82"]
+name = "Глина"
+price = 2
+
+[economy.sell_prices."87"]
+name = "Незерак"
+price = 1
+
+[economy.sell_prices."121"]
+name = "Эндерняк"
+price = 4
+
+[economy.sell_prices."295"]
+name = "Семена пшеницы"
+price = 1
+
+[economy.sell_prices."360"]
+name = "Ломтик арбуза"
+price = 1
+
+[economy.sell_prices."361"]
+name = "Семена тыквы"
+price = 1
+
+[economy.sell_prices."362"]
+name = "Семена арбуза"
+price = 1
+
+[economy.sell_prices."86"]
+name = "Тыква"
+price = 3
+
+[economy.sell_prices."103"]
+name = "Арбузный блок"
+price = 4
+
+[economy.sell_prices."288"]
+name = "Перо"
+price = 2
+
+[economy.sell_prices."334"]
+name = "Кожа"
+price = 3
+
+[economy.sell_prices."341"]
+name = "Слизь"
+price = 4
+
+[economy.sell_prices."367"]
+name = "Гнилая плоть"
+price = 1
+
+[economy.sell_prices."375"]
+name = "Паучий глаз"
+price = 3
