@@ -40,6 +40,38 @@ jobs:
               assert NEXORACore._resolve_donate_rank(label) in NEXORACore.DONATE_RANKS
           print("Donor ranks: approved Russian order only; old labels and storage IDs cannot grant privileges")
           PY
+      - name: Verify legacy rank migration and preservation
+        run: |
+          PYTHONPATH=endstone/NEXORA_Core/src python - <<'PY'
+          from nexora_core import NEXORACore
+          players = {
+              "11111111-1111-4111-8111-111111111111": {"staff_rank": "admin"},
+          }
+          staff_records = {
+              "11111111-1111-4111-8111-111111111111": "helper",
+              "22222222-2222-4222-8222-222222222222": "junior_moder",
+              "33333333-3333-4333-8333-333333333333": "chief_admin",
+              "not-a-uuid": "admin",
+              "44444444-4444-4444-8444-444444444444": "unknown_rank",
+          }
+          imported_staff = NEXORACore._merge_legacy_rank_records(players, staff_records, "staff_rank")
+          assert imported_staff == 2
+          assert players["11111111-1111-4111-8111-111111111111"]["staff_rank"] == "admin"
+          assert players["22222222-2222-4222-8222-222222222222"]["staff_rank"] == "junior_moder"
+          assert players["33333333-3333-4333-8333-333333333333"]["staff_rank"] == "staff"
+          donate_records = {
+              "55555555-5555-4555-8555-555555555555": "Nova",
+              "66666666-6666-4666-8666-666666666666": "infinity",
+              "77777777-7777-4777-8777-777777777777": "aurvex",
+          }
+          imported_donate = NEXORACore._merge_legacy_rank_records(players, donate_records, "donate_rank")
+          assert imported_donate == 3
+          assert players["55555555-5555-4555-8555-555555555555"]["donate_rank"] == "aurvex"
+          assert players["66666666-6666-4666-8666-666666666666"]["donate_rank"] == "nexorion"
+          assert players["77777777-7777-4777-8777-777777777777"]["donate_rank"] == "aurvex"
+          assert NEXORACore._merge_legacy_rank_records(players, donate_records, "donate_rank") == 0
+          print("Legacy rank migration: old rank IDs map correctly; existing assignments win; invalid UUIDs and unknown ranks are skipped")
+          PY
       - name: Build wheel
         working-directory: endstone/NEXORA_Core
         run: python -m build --wheel
