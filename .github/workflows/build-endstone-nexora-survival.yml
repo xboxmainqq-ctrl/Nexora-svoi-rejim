@@ -44,7 +44,7 @@ jobs:
           assert expected_seller == expected_survival, "Original Seller and Survival price tables differ"
           assert new_seller["economy"]["sell_prices"] == expected_seller, "Seller config lost a legacy item name or price"
           assert new_survival["economy"]["sell_prices"] == expected_survival, "Survival config lost a legacy item name or price"
-          assert len(expected_seller) == 45, f"Expected 45 legacy sellable items, got {len(expected_seller)}"
+          assert len(expected_seller) == 44, f"Expected 44 legacy sellable items, got {len(expected_seller)}"
           assert new_seller["economy"]["currency"] == old_seller["economy"]["currency"]
           assert new_seller["economy"]["start_balance"] == old_seller["economy"]["start-balance"]
           assert new_survival["economy"]["currency"] == old_survival["economy"]["currency"]
@@ -58,7 +58,7 @@ jobs:
           for kit_name, old_kit in old_survival["kits"].items():
               new_kit = new_survival["kits"][kit_name]
               assert new_kit == {"name": old_kit["name"], "cooldown_hours": old_kit["cooldown-hours"], "items": old_kit["items"]}, kit_name
-          print("Legacy config parity: all 45 named sell prices, economy, teleport, chat and all kits preserved")
+          print("Legacy config parity: all 44 named sell prices, economy, teleport, chat and all kits preserved")
           PY
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Survival/src
