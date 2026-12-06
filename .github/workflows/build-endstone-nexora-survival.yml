@@ -60,6 +60,55 @@ jobs:
               assert new_kit == {"name": old_kit["name"], "cooldown_hours": old_kit["cooldown-hours"], "items": old_kit["items"]}, kit_name
           print("Legacy config parity: all 44 named sell prices, economy, teleport, chat and all kits preserved")
           PY
+      - name: Verify legacy economy migration is loss-safe
+        run: |
+          PYTHONPATH=endstone/NEXORA_Survival/src:endstone/NEXORA_Seller/src python - <<'PY'
+          from types import SimpleNamespace
+          from nexora_survival import NEXORASurvival
+          from nexora_seller import NEXORASeller
+
+          # Nukkit EconomyModule stores UUID balances and names under two YAML maps.
+          legacy = {
+              "balances": {
+                  "uuid-existing": 999,
+                  "uuid-new": 250,
+                  "uuid-invalid": "not-a-number",
+                  "uuid-negative": -40,
+              },
+              "names": {"uuid-existing": "OldName", "uuid-new": "NewPlayer"},
+          }
+          survival = object.__new__(NEXORASurvival)
+          survival.stores = {"economy": SimpleNamespace(data={
+              "uuid-existing": 700,
+              "_names": {"uuid-existing": "CurrentName"},
+          })}
+          converted = survival._convert_legacy_store("economy", legacy)
+          changed = survival._merge_legacy_economy(converted)
+          assert survival.stores["economy"].data["uuid-existing"] == 700
+          assert survival.stores["economy"].data["uuid-new"] == 250
+          assert survival.stores["economy"].data["uuid-negative"] == 0
+          assert "uuid-invalid" not in survival.stores["economy"].data
+          assert survival.stores["economy"].data["_names"] == {
+              "uuid-existing": "CurrentName", "uuid-new": "NewPlayer"
+          }
+          assert changed == 3
+          assert survival._merge_legacy_economy(converted) == 0, "repeated import must be idempotent"
+
+          # Standalone Seller uses seller-balances.yml; preserve existing JSON balances too.
+          seller_data = {"uuid-existing": 500, "_names": {"uuid-existing": "CurrentName"}}
+          seller_legacy = {
+              "balances": {"uuid-existing": 999, "uuid-new": 125},
+              "names": {"uuid-existing": "OldName", "uuid-new": "NewPlayer"},
+          }
+          merge = NEXORASeller._merge_legacy_balance_data
+          seller_changed = merge(seller_data, seller_legacy)
+          assert seller_data["uuid-existing"] == 500
+          assert seller_data["uuid-new"] == 125
+          assert seller_data["_names"] == {"uuid-existing": "CurrentName", "uuid-new": "NewPlayer"}
+          assert seller_changed == 2
+          assert merge(seller_data, seller_legacy) == 0
+          print("Legacy economy migration: UUID balances and names merge safely; existing balances are never overwritten")
+          PY
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Survival/src
       - name: Verify Endstone API imports and used members
