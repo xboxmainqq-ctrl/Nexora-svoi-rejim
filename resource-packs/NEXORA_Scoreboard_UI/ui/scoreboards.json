@@ -5,7 +5,7 @@
     "layer": 2,
     "size": [
       "default",
-      8
+      9
     ],
     "text": "#player_score_sidebar",
     "anchor_from": "top_right",
@@ -19,7 +19,8 @@
         "binding_type": "collection",
         "binding_collection_name": "scoreboard_scores"
       }
-    ]
+    ],
+    "shadow": true
   },
   "scoreboard_sidebar_player": {
     "type": "label",
@@ -27,11 +28,11 @@
     "text": "#player_name_sidebar",
     "size": [
       "default",
-      8
+      9
     ],
     "max_size": [
-      140,
-      8
+      160,
+      9
     ],
     "locked_alpha": 1,
     "color": "$player_name_color",
@@ -42,7 +43,8 @@
         "binding_type": "collection",
         "binding_collection_name": "scoreboard_players"
       }
-    ]
+    ],
+    "shadow": true
   },
   "scoreboard_sidebar": {
     "type": "panel",
@@ -70,11 +72,11 @@
                 "type": "label",
                 "size": [
                   "default",
-                  8
+                  10
                 ],
                 "max_size": [
-                  150,
-                  8
+                  180,
+                  10
                 ],
                 "text": "#objective_sidebar_name",
                 "anchor_from": "top_middle",
@@ -82,14 +84,19 @@
                 "text_alignment": "center",
                 "locked_alpha": 1,
                 "layer": 2,
-                "color": "$objective_title_color",
+                "color": [
+                  0.35,
+                  0.9,
+                  1
+                ],
                 "localize": false,
                 "bindings": [
                   {
                     "binding_name": "#objective_sidebar_name",
                     "binding_type": "global"
                   }
-                ]
+                ],
+                "shadow": true
               }
             },
             {
@@ -100,7 +107,7 @@
                 "inherit_max_sibling_width": true,
                 "offset": [
                   0,
-                  8
+                  10
                 ],
                 "size": [
                   "100%c",
@@ -135,7 +142,7 @@
                     "horizontal_padding": {
                       "type": "panel",
                       "size": [
-                        6,
+                        8,
                         "100%c"
                       ]
                     }
