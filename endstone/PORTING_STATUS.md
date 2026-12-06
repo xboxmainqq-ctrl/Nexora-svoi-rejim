@@ -11,7 +11,8 @@ Target: Endstone 0.11.16, Python 3.12, Bedrock 1.26.65.
 - Kept the existing daily and weekly challenge pages and legacy players.yml progress/token import.
 - Added CI checks for the Endstone actor-interaction event handler annotation and synthetic trader-chain progress/unlock behavior.
 - Inspired by the quest-giver/linear unlock pattern documented for ReallyWorld and the trader progression/grind loop associated with SunRise; implementation is original NEXORA content, not copied server assets.
-- CI wheel build and API/event checks: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47629222918 (success at the time of this note for compilation, API imports, handler annotations and wheel packaging; the newest regression fixture and bundle run are still pending).
+- CI validation: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47629316790 (success; compilation, Endstone API imports, all four event-handler annotations, trader-chain objective/progression fixture, wheel build and artifact upload).
+- Full 10-plugin ZIP bundle including the redesigned Quests wheel: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47629332386 (success).
 - No in-game NPC interaction or gameplay test has been performed yet; test first on a copied world.
 
 ## Current bundle milestone — 2026-12-06
