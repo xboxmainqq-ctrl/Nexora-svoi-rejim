@@ -1471,13 +1471,22 @@ class NEXORASurvival(Plugin):
         elif isinstance(target, Player):
             self._apply_effect(target, effect, seconds)
 
-    def _rank_prefix(self, player: Player) -> str:
+    def _rank_label(self, player: Player) -> str:
         try:
             core = self.server.plugin_manager.get_plugin("nexora_core")
-            prefix = core._rank_prefix(player) if core else "§7"
+            if core:
+                staff = core._staff_rank(player)
+                if staff in core.STAFF_RANKS:
+                    return f"§c{core.STAFF_RANKS[staff]}"
+                donate = core._donate_rank(player)
+                if donate in core.DONATE_RANKS:
+                    return f"§d{core.DONATE_RANKS[donate]['label']}"
         except Exception:
-            prefix = "§7"
-        return "§8[§7Игрок§8] " if prefix == "§7" else prefix
+            pass
+        return "§7Игрок"
+
+    def _rank_prefix(self, player: Player) -> str:
+        return f"§8[{self._rank_label(player)}§8] "
 
     def _clan_tag(self, player: Player) -> str:
         clan_id = self._clan_id(self._uuid(player))
@@ -1516,7 +1525,7 @@ class NEXORASurvival(Plugin):
             self._save("moderation")
 
         prefix = self._rank_prefix(player)
-        event.join_message = f"§8[§a+§8] {prefix}§f{player.name}"
+        event.join_message = f"§8[§a+§8] {self._rank_label(player)} §f{player.name}"
         self._refresh_player_display(player)
         kit_data = self.stores["kits"].data.setdefault(player_id, {})
         first_join = "start" not in kit_data
@@ -1537,7 +1546,7 @@ class NEXORASurvival(Plugin):
     @event_handler
     def on_player_quit(self, event: PlayerQuitEvent) -> None:
         player = event.player
-        event.quit_message = f"§8[§c-§8] {self._rank_prefix(player)}§f{player.name}"
+        event.quit_message = f"§8[§c-§8] {self._rank_label(player)} §f{player.name}"
 
     @event_handler
     def on_player_chat(self, event: PlayerChatEvent) -> None:
@@ -1553,4 +1562,13 @@ class NEXORASurvival(Plugin):
             self._save("moderation")
         if self.config.get("chat", {}).get("enabled", True):
             event.message = self._clean(event.message)
-            event.format = f"{self._rank_prefix(player)}{self._clan_tag(player)}{{0}} §8» §f{{1}}"
+            template = self.config.get("chat", {}).get(
+                "format", "§8[§r{prefix}§8] {clan} §f{name}§7: §f{message}"
+            )
+            event.format = (
+                str(template)
+                .replace("{prefix}", self._rank_label(player))
+                .replace("{clan}", self._clan_tag(player))
+                .replace("{name}", "{0}")
+                .replace("{message}", "{1}")
+            )
