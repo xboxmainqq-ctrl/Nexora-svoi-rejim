@@ -93,7 +93,6 @@ class NEXORACore(Plugin):
         "nexorion": {"label": "БЕССМЕРТНЫЙ", "homes": 16, "description": "Высшая донат-привилегия NEXORA."},
     }
     DONATE_ALIASES = {
-        # Новые названия привилегий NEXORA.
         "iskra": "aurvex", "искра": "aurvex",
         "ruby": "zyreth", "рубин": "zyreth",
         "sapphire": "veloria", "сапфир": "veloria",
@@ -102,14 +101,6 @@ class NEXORACore(Plugin):
         "obsidian": "solvex", "обсидиан": "solvex",
         "titan": "eclyra", "титан": "eclyra",
         "immortal": "nexorion", "бессмертный": "nexorion",
-        # Совместимость со старыми командами и названиями.
-        "vip": "aurvex", "вип": "aurvex",
-        "premium": "zyreth", "премиум": "zyreth",
-        "deluxe": "veloria", "делюкс": "veloria",
-        "elite": "kryon", "элита": "kryon",
-        "legend": "nymeris", "легенда": "nymeris",
-        "emperor": "eclyra", "император": "eclyra",
-        "god": "nexorion", "бог": "nexorion",
     }
 
     def on_enable(self) -> None:
