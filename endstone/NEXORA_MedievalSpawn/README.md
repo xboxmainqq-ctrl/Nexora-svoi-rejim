@@ -1,0 +1,15 @@
+# NEXORA MedievalSpawn — Endstone
+
+Port of the old NEXORA MedievalSpawn generator for Endstone 0.11.16.
+
+## Included layout
+- 129×129 site, water moat, square stone fortifications, three gatehouses and corner watchtowers.
+- Central plaza, radial streets, the original 18 house locations, tavern, four market stalls, well, smithy, windmill, crop field, northern castle and surrounding trees.
+- Incremental generation (two steps per tick) with progress messages.
+- `/spawnbuild` preview and mandatory `/spawnbuild confirm` before destructive world edits.
+- Spawn location saved by world/dimension and used on join/respawn.
+
+## Endstone differences
+Endstone 0.11.16 exposes block placement through Dimension.get_block_at and Block.set_type, but its Python Level API does not expose Nukkit's Level.setSpawnLocation(). This port stores the generated spawn point and redirects join/respawn players to it instead of changing the world's global spawn setting. The layout follows the original source coordinates and feature placements; the decorative build has been translated to modern Bedrock block identifiers.
+
+No live-world build test has been performed.
