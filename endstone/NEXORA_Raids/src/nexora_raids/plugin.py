@@ -127,7 +127,7 @@ class NEXORARaids(Plugin):
                 value = raw.get(key)
                 if isinstance(value, dict) and all(field in value for field in ("x", "y", "z")):
                     self.positions.data[key] = {
-                        "world": str(value.get("world", self.server.level.name)),
+                        "world": str(value.get("world") or self.server.level.name),
                         "dimension": str(value.get("dimension", "overworld")),
                         "x": float(value["x"]),
                         "y": float(value["y"]),
