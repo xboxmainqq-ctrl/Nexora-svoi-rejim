@@ -1,0 +1,26 @@
+title_style = "text"
+title_wave_ticks = 40
+title_bold = true
+server_name = "NEXORA"
+title_wave = ["&c", "&6", "&e", "&a", "&b", "&9", "&d"]
+title_gradient = ["&b", "&3", "&9", "&d", "&5"]
+title_decor_left = "&b◆ "
+title_decor_right = " &d◆"
+divider = "&8━━━━━━━━━━━━━━"
+refresh_ticks = 20
+
+[icons]
+player = "&f☺"
+rank = "&e♛"
+coins = "&6$"
+nexcoins = "&b◆"
+kills = "&c⚔"
+deaths = "&7☠"
+combat = "&4⚡"
+online = "&a☻"
+
+[display]
+show_rank = true
+show_coins = true
+show_nexcoins = true
+show_pvp_stats = true
