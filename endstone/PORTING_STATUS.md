@@ -98,3 +98,19 @@ Ported:
 - Imports legacy `seller-balances.yml` only when the local JSON store is empty and never edits the source file.
 
 The `/sell` command was removed from NEXORA_Survival so the dedicated Seller plugin owns the command without a duplicate registration.
+
+
+## Endstone NEXORA_Regions 0.1.0 — first migration slice
+
+Added as a separate Python wheel in `endstone/NEXORA_Regions`.
+
+Ported:
+- Selection wand and manual `pos1/pos2` selection, rectangular claims, claim limits, overlap/size checks.
+- Claim creation/removal, expansion, transfer, co-owners, trusted players, and per-region flags.
+- Block break/place and block/entity interaction protection.
+- PvP, explosions, fire spread, mob explosions, liquid flow and piston-boundary protection.
+- Spawn protection centred on the Survival spawn when available.
+- Legacy `claims.yml` and `trust.yml` import, including owner/co-owner names; source files remain unchanged.
+- Shared Survival economy bridge for claim fees and refunds.
+
+Remaining refinement: visual selection borders, the full original region GUI, and validation against a real copy of the old claims/trust files. Piston protection currently checks a conservative 12-block envelope because Endstone's piston events do not expose facing direction.
