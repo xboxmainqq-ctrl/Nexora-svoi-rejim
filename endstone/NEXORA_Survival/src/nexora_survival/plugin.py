@@ -1782,7 +1782,15 @@ class NEXORASurvival(Plugin):
         return "§7Игрок"
 
     def _rank_prefix(self, player: Player) -> str:
-        return f"§8[{self._rank_label(player)}§8] "
+        custom = ""
+        try:
+            core = self._core_plugin()
+            if core:
+                custom = core.get_prefix(str(player.unique_id))
+        except Exception:
+            custom = ""
+        extra = f"{custom} " if custom else ""
+        return f"{extra}§8[{self._rank_label(player)}§8] "
 
     def _clan_tag(self, player: Player) -> str:
         clan_id = self._clan_id(self._uuid(player))

@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -38,6 +39,11 @@ class NEXORACore(Plugin):
             "aliases": ["донат", "привилегии"],
             "permissions": ["nexora.donate.view"],
         },
+        "prefix": {
+            "description": "Установить или снять дополнительный префикс игрока.",
+            "usages": ["/prefix <set|remove|list> [player: str] [prefix: message]"],
+            "permissions": ["nexora.prefix.manage"],
+        },
     }
     permissions = {
         "nexora.core.use": {
@@ -55,6 +61,10 @@ class NEXORACore(Plugin):
         "nexora.donate.view": {
             "description": "Просмотр каталога донат-привилегий.",
             "default": True,
+        },
+        "nexora.prefix.manage": {
+            "description": "Управление дополнительными префиксами игроков.",
+            "default": "op",
         },
     }
 
@@ -134,6 +144,7 @@ class NEXORACore(Plugin):
                 raise RuntimeError("NEXORA_Core остановлен, чтобы не перезаписать повреждённые данные игроков.") from exc
 
         self._import_legacy_rank_data()
+        self._import_legacy_prefix_data()
         self._canonicalize_existing_ranks()
         self.register_events(self)
         self.logger.info("NEXORA_Core 0.1.0 включён: ранги, донат-каталог и формат чата.")
@@ -173,6 +184,42 @@ class NEXORACore(Plugin):
         if imported:
             self._save()
             self.logger.info(f"Импортировано старых назначений рангов: {imported}. YAML-файлы не изменялись.")
+
+    def _import_legacy_prefix_data(self) -> None:
+        """Merge the old NEXORA_Prefix players.yml into Core without overwriting JSON values."""
+        source = self.data_folder.parent / "NEXORA_Prefix" / "players.yml"
+        if not source.is_file():
+            return
+        try:
+            payload = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
+            records = payload.get("players", {}) if isinstance(payload, dict) else {}
+            if not isinstance(records, dict):
+                raise ValueError("секция players должна быть YAML-объектом")
+            imported = 0
+            for raw_uuid, record in records.items():
+                try:
+                    player_id = str(UUID(str(raw_uuid).strip()))
+                except (ValueError, TypeError, AttributeError):
+                    self.logger.warning(f"Пропущен некорректный UUID {raw_uuid!r} в players.yml.")
+                    continue
+                if not isinstance(record, dict) or not isinstance(record.get("prefix"), str):
+                    continue
+                prefix = record["prefix"].strip().replace("&", "§").replace("\\n", " ").replace("\\r", " ")
+                prefix = prefix.replace("\n", " ").replace("\r", " ")
+                visible = re.sub(r"(?i)§[0-9a-fk-or]", "", prefix)
+                if not visible.strip() or len(visible) > 20:
+                    continue
+                current = self.players.setdefault(player_id, {})
+                if not current.get("custom_prefix"):
+                    current["custom_prefix"] = prefix
+                    if isinstance(record.get("name"), str):
+                        current.setdefault("last_name", record["name"])
+                    imported += 1
+            if imported:
+                self._save()
+                self.logger.info(f"Импортировано дополнительных префиксов: {imported}. Исходный YAML не изменён.")
+        except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
+            self.logger.warning(f"Не удалось импортировать NEXORA_Prefix/players.yml: {exc}. Исходный файл оставлен без изменений.")
 
     @classmethod
     def _resolve_legacy_rank(cls, field: str, raw_rank: Any) -> str | None:
@@ -273,14 +320,26 @@ class NEXORACore(Plugin):
             return kit in self.STAFF_KITS[staff]
         return bool(self._donate_rank(player)) and kit in {"start", "daily", "vip"}
 
+    def get_prefix(self, player_id: Any) -> str:
+        """Public custom-prefix bridge for chat, name tags and the NEXORA HUD."""
+        try:
+            key = str(UUID(str(player_id)))
+        except (ValueError, TypeError, AttributeError):
+            return ""
+        record = self.players.get(key, {})
+        value = record.get("custom_prefix", "") if isinstance(record, dict) else ""
+        return value if isinstance(value, str) else ""
+
     def _rank_prefix(self, player: Player) -> str:
+        custom = self.get_prefix(player.unique_id)
+        extra = f"{custom} " if custom else ""
         staff = self._staff_rank(player)
         if staff in self.STAFF_RANKS:
-            return f"§8[§c{self.STAFF_RANKS[staff]}§8] §r"
+            return extra + f"§8[§c{self.STAFF_RANKS[staff]}§8] §r"
         donate = self._donate_rank(player)
         if donate in self.DONATE_RANKS:
-            return f"§8[§d{self.DONATE_RANKS[donate]['label']}§8] §r"
-        return "§7"
+            return extra + f"§8[§d{self.DONATE_RANKS[donate]['label']}§8] §r"
+        return extra + "§7"
 
     @event_handler
     def on_player_chat(self, event: PlayerChatEvent) -> None:
@@ -310,7 +369,78 @@ class NEXORACore(Plugin):
             labels = {key: value["label"] for key, value in self.DONATE_RANKS.items()}
             return self._handle_rank_command(sender, args, "donate_rank", labels, self.DONATE_ALIASES, "донат-привилегию")
 
+        if name == "prefix":
+            return self._handle_prefix_command(sender, args)
+
         return False
+
+    def _handle_prefix_command(self, sender: CommandSender, args: list[str]) -> bool:
+        if not sender.is_op and not sender.has_permission("nexora.prefix.manage"):
+            sender.send_message("§cНедостаточно прав. Управлять префиксами может администрация.")
+            return True
+        if not args or args[0].lower() in {"help", "помощь"}:
+            sender.send_message("§l§6NEXORA §8| §fПРЕФИКСЫ")
+            sender.send_message("§e/prefix set <игрок> <префикс> §7— установить")
+            sender.send_message("§e/prefix remove <игрок> §7— снять")
+            sender.send_message("§e/prefix list §7— список")
+            sender.send_message("§7Цвета: &a, &b, &c, &6 и другие.")
+            return True
+        action = args[0].lower()
+        if action in {"list", "список"}:
+            entries = []
+            for player_id, record in self.players.items():
+                if isinstance(record, dict) and record.get("custom_prefix"):
+                    entries.append(f"§f{record.get('last_name', player_id)} §8» {record['custom_prefix']}")
+            sender.send_message("§l§6NEXORA §8| §fПРЕФИКСЫ")
+            if not entries:
+                sender.send_message("§7Пока нет установленных префиксов.")
+            else:
+                for entry in entries[:50]:
+                    sender.send_message(entry)
+            return True
+        if action in {"remove", "reset", "удалить", "снять"}:
+            if len(args) < 2:
+                sender.send_message("§eИспользование: /prefix remove <игрок>")
+                return True
+            target = self.server.get_player(args[1])
+            if target is None:
+                sender.send_message("§cИгрок должен быть онлайн.")
+                return True
+            self._player_data(target).pop("custom_prefix", None)
+            self._save()
+            sender.send_message(f"§aДополнительный префикс игрока §f{target.name} §aснят.")
+            target.send_message("§eТвой дополнительный префикс был снят.")
+            return True
+        if action in {"set", "установить"}:
+            if len(args) < 3:
+                sender.send_message("§eИспользование: /prefix set <игрок> <префикс>")
+                return True
+            player_name, raw = args[1], " ".join(args[2:])
+        elif len(args) >= 2:
+            player_name, raw = args[0], " ".join(args[1:])
+        else:
+            sender.send_message("§eИспользование: /prefix set <игрок> <префикс>")
+            return True
+        target = self.server.get_player(player_name)
+        if target is None:
+            sender.send_message("§cИгрок должен быть онлайн.")
+            return True
+        value = raw.strip().replace("&", "§").replace("\\n", " ").replace("\\r", " ")
+        value = value.replace("\n", " ").replace("\r", " ")
+        plain = re.sub(r"(?i)§[0-9a-fk-or]", "", value)
+        if not plain.strip():
+            sender.send_message("§cПрефикс не может быть пустым.")
+            return True
+        if len(plain) > 20:
+            sender.send_message("§cПрефикс слишком длинный. Максимум: 20 символов.")
+            return True
+        data = self._player_data(target)
+        data["custom_prefix"] = value
+        data["last_name"] = target.name
+        self._save()
+        sender.send_message(f"§aПрефикс игрока §f{target.name} §aизменён: {value}")
+        target.send_message(f"§aТебе установлен префикс: {value}")
+        return True
 
     def _can_manage_staff_rank(self, sender: CommandSender, new_rank: str, current_rank: str | None) -> bool:
         if sender.is_op:
