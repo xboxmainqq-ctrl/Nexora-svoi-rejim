@@ -12,7 +12,7 @@ import yaml
 from endstone import Player
 from endstone.level import Location
 from endstone.command import Command, CommandSender
-from endstone.event import ActorDamageEvent, PlayerChatEvent, PlayerJoinEvent, event_handler
+from endstone.event import ActorDamageEvent, PlayerChatEvent, PlayerJoinEvent, PlayerQuitEvent, event_handler
 from endstone.form import ActionForm
 from endstone.inventory import ItemStack
 from endstone.plugin import Plugin
@@ -1362,12 +1362,39 @@ class NEXORASurvival(Plugin):
         elif isinstance(target, Player):
             self._apply_effect(target, effect, seconds)
 
+    def _rank_prefix(self, player: Player) -> str:
+        try:
+            core = self.server.plugin_manager.get_plugin("nexora_core")
+            prefix = core._rank_prefix(player) if core else "§7"
+        except Exception:
+            prefix = "§7"
+        return "§8[§7Игрок§8] " if prefix == "§7" else prefix
+
+    def _clan_tag(self, player: Player) -> str:
+        clan_id = self._clan_id(self._uuid(player))
+        if not clan_id:
+            return ""
+        clan = self._clan_data()["clans"][clan_id]
+        color = clan.get("color", "§b")
+        if isinstance(color, dict):
+            if color.get("type") == "gradient":
+                color = {"sunset": "§6", "ocean": "§b", "neon": "§d", "royal": "§5"}.get(
+                    str(color.get("gradient", "ocean")).lower(), "§b"
+                )
+            else:
+                color = self._legacy_color_for_hex(str(color.get("solid", "38C9FF")))
+        return f"§8[§r{color}{clan.get('name', clan_id)}§8] "
+
+    def _refresh_player_display(self, player: Player) -> None:
+        player.name_tag = f"{self._rank_prefix(player)}{self._clan_tag(player)}§f{player.name}"
+
     @event_handler
     def on_player_join(self, event: PlayerJoinEvent) -> None:
         player = event.player
+        player_id = self._uuid(player)
         economy = self.stores["economy"].data
-        economy.setdefault("_names", {})[self._uuid(player)] = player.name
-        economy.setdefault(self._uuid(player), int(self.config.get("economy", {}).get("start_balance", 100)))
+        economy.setdefault("_names", {})[player_id] = player.name
+        economy.setdefault(player_id, int(self.config.get("economy", {}).get("start_balance", 100)))
         self._save("economy")
         name_key = player.name.casefold()
         record = self.stores["moderation"].data.setdefault("bans", {}).get(name_key)
@@ -1375,20 +1402,45 @@ class NEXORASurvival(Plugin):
             expires = float(record.get("expires", 0))
             if expires == 0 or expires > time.time():
                 player.kick(f"§cДоступ на сервер закрыт\n§7Причина: §f{record.get('reason', 'Блокировка')}")
-            else:
-                self.stores["moderation"].data["bans"].pop(name_key, None)
-                self._save("moderation")
+                return
+            self.stores["moderation"].data["bans"].pop(name_key, None)
+            self._save("moderation")
+
+        prefix = self._rank_prefix(player)
+        event.join_message = f"§8[§a+§8] {prefix}§f{player.name}"
+        self._refresh_player_display(player)
+        kit_data = self.stores["kits"].data.setdefault(player_id, {})
+        first_join = "start" not in kit_data
+        if first_join and self.config.get("start-kit-on-first-join", True):
+            start_kit = self.config.get("kits", {}).get("start", {})
+            def give_first_join_kit() -> None:
+                if self._online(player.name) is None:
+                    return
+                spawn = self._location_from_data(self.stores["warps"].data.get("spawn", {}))
+                if spawn is not None:
+                    player.teleport(spawn)
+                if self._give_items(player, list(start_kit.get("items", []))):
+                    self.stores["kits"].data.setdefault(player_id, {})["start"] = time.time()
+                    self._save("kits")
+                    player.send_message(f"{self.PREFIX}§aТы получил стартовый набор!")
+            self.server.scheduler.run_task(self, give_first_join_kit, delay=20)
+
+    @event_handler
+    def on_player_quit(self, event: PlayerQuitEvent) -> None:
+        player = event.player
+        event.quit_message = f"§8[§c-§8] {self._rank_prefix(player)}§f{player.name}"
 
     @event_handler
     def on_player_chat(self, event: PlayerChatEvent) -> None:
         player = event.player
         record = self.stores["moderation"].data.setdefault("mutes", {}).get(player.name.casefold())
-        if not record:
-            return
-        expires = float(record.get("expires", 0))
-        if expires and expires <= time.time():
+        if record:
+            expires = float(record.get("expires", 0))
+            if expires == 0 or expires > time.time():
+                event.is_cancelled = True
+                player.send_message(f"{self.PREFIX}§cТы не можешь писать в чат. Причина: §f{record.get('reason', 'Мут')}")
+                return
             self.stores["moderation"].data["mutes"].pop(player.name.casefold(), None)
             self._save("moderation")
-            return
-        event.is_cancelled = True
-        player.send_message(f"{self.PREFIX}§cТы не можешь писать в чат. Причина: §f{record.get('reason', 'Мут')}")
+        if self.config.get("chat", {}).get("enabled", True):
+            event.format = f"{self._rank_prefix(player)}{self._clan_tag(player)}{{0}} §8» §f{{1}}"
