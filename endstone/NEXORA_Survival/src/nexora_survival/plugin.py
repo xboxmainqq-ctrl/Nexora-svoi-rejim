@@ -1178,14 +1178,39 @@ class NEXORASurvival(Plugin):
         imported: list[str] = []
         for store_name, filename in mappings.items():
             source = directory / filename
-            if not source.exists() or self.stores[store_name].data:
+            if not source.exists():
+                continue
+            # Economy is merged per UUID: a partially populated JSON file must not
+            # block importing balances for players who have not migrated yet.
+            if store_name != "economy" and self.stores[store_name].data:
                 continue
             try:
                 raw = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
                 if not isinstance(raw, dict):
                     raise ValueError("YAML root must be a mapping")
                 converted = self._convert_legacy_store(store_name, raw)
-                if converted:
+                if store_name == "economy":
+                    target = self.stores[store_name].data
+                    changed = 0
+                    for player_id, balance in converted.items():
+                        if player_id == "_names":
+                            legacy_names = balance if isinstance(balance, dict) else {}
+                            current_names = target.get("_names")
+                            if current_names is None:
+                                current_names = {}
+                                target["_names"] = current_names
+                            if isinstance(current_names, dict):
+                                for key, value in legacy_names.items():
+                                    if key not in current_names:
+                                        current_names[key] = value
+                                        changed += 1
+                        elif player_id not in target:
+                            target[player_id] = balance
+                            changed += 1
+                    if changed:
+                        self._save("economy")
+                        imported.append(f"{filename} ({changed} записей)")
+                elif converted:
                     self.stores[store_name].data.update(converted)
                     self._save(store_name)
                     imported.append(filename)
