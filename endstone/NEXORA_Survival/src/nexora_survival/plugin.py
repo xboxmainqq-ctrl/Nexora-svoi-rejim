@@ -199,6 +199,18 @@ class NEXORASurvival(Plugin):
         if value > 0:
             self._set_balance(str(player_id), self._balance(str(player_id)) + value)
 
+    def withdraw(self, player_id: Any, amount: int) -> bool:
+        """Public economy bridge used by NEXORA_Regions."""
+        value = int(amount)
+        if value < 0:
+            return False
+        key = str(player_id)
+        current = self._balance(key)
+        if current < value:
+            return False
+        self._set_balance(key, current - value)
+        return True
+
     def _set_balance(self, player_id: str, amount: int) -> None:
         self.stores["economy"].data[player_id] = max(0, min(self.MAX_AMOUNT, amount))
         self._save("economy")
