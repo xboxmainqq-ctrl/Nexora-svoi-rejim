@@ -120,7 +120,7 @@ class NEXORASurvival(Plugin):
         98: "minecraft:stone_bricks", 35: "minecraft:white_wool", 168: "minecraft:prismarine",
         155: "minecraft:quartz_block", 89: "minecraft:glowstone", 41: "minecraft:gold_block",
         57: "minecraft:diamond_block", 81: "minecraft:cactus", 133: "minecraft:emerald_block", 260: "minecraft:apple",
-        357: "minecraft:cookie", 372: "minecraft:nether_wart", 366: "minecraft:cooked_chicken", 424: "minecraft:cooked_mutton",
+        357: "minecraft:cookie", 348: "minecraft:glowstone_dust", 372: "minecraft:nether_wart", 366: "minecraft:cooked_chicken", 424: "minecraft:cooked_mutton",
         412: "minecraft:cooked_rabbit", 396: "minecraft:golden_carrot", 458: "minecraft:beetroot_seeds",
         406: "minecraft:quartz", 368: "minecraft:ender_pearl", 420: "minecraft:lead",
         421: "minecraft:name_tag", 329: "minecraft:saddle", 145: "minecraft:anvil",
