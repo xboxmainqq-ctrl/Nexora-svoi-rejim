@@ -140,35 +140,6 @@ final class Catalog {
                         "§e▸ Регенерация II и защита на 3 сек.", "§e▸ Перезарядка: 10 минут"))));
 
         // ---- swords
-        GOODS.add(new Good("s_abyss", Category.SWORD, "§5§lКлинок Бездны",
-                "Пьёт жизнь врагов", List.of(
-                "§7Острота X · Добыча III · Прочность III",
-                "§5▸ Иссушение: 30% шанс наложить иссушение",
-                "§5▸ Вампиризм: 15% урона возвращается тебе"), 2200,
-                () -> List.of(sword("minecraft:netherite_sword", 743, "§5§lКлинок Бездны", "s_abyss",
-                        new String[]{"§7Острота X · Добыча III · Прочность III",
-                                "§5▸ Иссушение: 30% шанс наложить иссушение",
-                                "§5▸ Вампиризм: 15% урона возвращается тебе"},
-                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
-        GOODS.add(new Good("s_storm", Category.SWORD, "§e§lГромовой Раскол",
-                "Удар, после которого гремит небо", List.of(
-                "§7Острота IX · Возгорание I · Отдача II · Прочность III",
-                "§e▸ Раскат: 20% шанс +4 урона и замедление врага"), 1800,
-                () -> List.of(sword("minecraft:netherite_sword", 743, "§e§lГромовой Раскол", "s_storm",
-                        new String[]{"§7Острота IX · Возгорание I · Отдача II · Прочность III",
-                                "§e▸ Раскат: 20% шанс +4 урона и замедление врага"},
-                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_FIRE_ASPECT, 1},
-                                {Enchantment.ID_KNOCKBACK, 2}, {Enchantment.ID_DURABILITY, 3}}))));
-        GOODS.add(new Good("s_frost", Category.SWORD, "§b§lЛедяной Клык",
-                "Враг не уйдёт от холодной стали", List.of(
-                "§7Острота VIII · Добыча III · Прочность III",
-                "§b▸ Обморожение: каждый удар замедляет врага",
-                "§b▸ Ледяной плен: 25% шанс сильного замедления"), 1500,
-                () -> List.of(sword("minecraft:netherite_sword", 743, "§b§lЛедяной Клык", "s_frost",
-                        new String[]{"§7Острота VIII · Добыча III · Прочность III",
-                                "§b▸ Обморожение: каждый удар замедляет врага",
-                                "§b▸ Ледяной плен: 25% шанс сильного замедления"},
-                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
         GOODS.add(new Good("s_dawn", Category.SWORD, "§6§lКлинок Рассвета",
                 "Каждый удар лечит хозяина", List.of(
                 "§7Острота VI · Добыча III · Починка · Прочность III",
@@ -193,31 +164,60 @@ final class Catalog {
                         new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_LOOTING, 3},
                                 {Enchantment.ID_DURABILITY, 3}}))));
 
+        GOODS.add(new Good("s_frost", Category.SWORD, "§b§lЛедяной Клык",
+                "Враг не уйдёт от холодной стали", List.of(
+                "§7Острота VIII · Добыча III · Прочность III",
+                "§b▸ Обморожение: каждый удар замедляет врага",
+                "§b▸ Ледяной плен: 25% шанс сильного замедления"), 1500,
+                () -> List.of(sword("minecraft:netherite_sword", 743, "§b§lЛедяной Клык", "s_frost",
+                        new String[]{"§7Острота VIII · Добыча III · Прочность III",
+                                "§b▸ Обморожение: каждый удар замедляет врага",
+                                "§b▸ Ледяной плен: 25% шанс сильного замедления"},
+                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
+        GOODS.add(new Good("s_storm", Category.SWORD, "§e§lГромовой Раскол",
+                "Удар, после которого гремит небо", List.of(
+                "§7Острота IX · Возгорание I · Отдача II · Прочность III",
+                "§e▸ Раскат: 20% шанс +4 урона и замедление врага"), 1800,
+                () -> List.of(sword("minecraft:netherite_sword", 743, "§e§lГромовой Раскол", "s_storm",
+                        new String[]{"§7Острота IX · Возгорание I · Отдача II · Прочность III",
+                                "§e▸ Раскат: 20% шанс +4 урона и замедление врага"},
+                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_FIRE_ASPECT, 1},
+                                {Enchantment.ID_KNOCKBACK, 2}, {Enchantment.ID_DURABILITY, 3}}))));
+        GOODS.add(new Good("s_abyss", Category.SWORD, "§5§lКлинок Бездны",
+                "Пьёт жизнь врагов", List.of(
+                "§7Острота X · Добыча III · Прочность III",
+                "§5▸ Иссушение: 30% шанс наложить иссушение",
+                "§5▸ Вампиризм: 15% урона возвращается тебе"), 2200,
+                () -> List.of(sword("minecraft:netherite_sword", 743, "§5§lКлинок Бездны", "s_abyss",
+                        new String[]{"§7Острота X · Добыча III · Прочность III",
+                                "§5▸ Иссушение: 30% шанс наложить иссушение",
+                                "§5▸ Вампиризм: 15% урона возвращается тебе"},
+                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
         // ---- armor sets
-        GOODS.add(new Good("a_dragon", Category.ARMOR, "§5§lДоспех Дракона",
-                "Чешуя, которую не берёт огонь", List.of(
-                "§7Защита IV · Починка · Прочность III на каждой части",
-                "§6Бонус полного комплекта:", "§e▸ Урон по тебе −12%", "§e▸ Огнестойкость",
-                "§e▸ Прилив здоровья I §7(+2 сердца)"), 4500,
-                () -> armorSet("a_dragon", "minecraft:netherite_", 748, "Дракона", "§5§l",
-                        new String[]{"§6Бонус полного комплекта:", "§e▸ Урон по тебе −12%", "§e▸ Огнестойкость",
-                                "§e▸ Прилив здоровья I §7(+2 сердца)"},
-                        new int[][]{{Enchantment.ID_PROTECTION_ALL, 4}, {Enchantment.ID_MENDING, 1}, {Enchantment.ID_DURABILITY, 3}})));
         GOODS.add(new Good("a_shadow", Category.ARMOR, "§8§lТеневая Кольчуга",
                 "Тише тени, быстрее ветра", List.of(
-                "§7Защита III · Прочность III на каждой части",
+                "§7Кастомная защита VI · Прочность III на каждой части",
                 "§6Бонус полного комплекта:", "§e▸ Скорость II", "§e▸ Прыгучесть I", "§e▸ Урон по тебе −8%"), 3000,
                 () -> armorSet("a_shadow", "minecraft:netherite_", 748, "Тени", "§8§l",
                         new String[]{"§6Бонус полного комплекта:", "§e▸ Скорость II", "§e▸ Прыгучесть I", "§e▸ Урон по тебе −8%"},
                         new int[][]{{Enchantment.ID_PROTECTION_ALL, 3}, {Enchantment.ID_DURABILITY, 3}})));
         GOODS.add(new Good("a_titan", Category.ARMOR, "§b§lБроня Титана",
                 "Тяжёлая, прочная, колючая", List.of(
-                "§7Защита IV · Шипы III · Прочность III на каждой части",
+                "§7Кастомная защита VIII · Шипы III · Прочность III на каждой части",
                 "§6Бонус полного комплекта:", "§e▸ Прилив здоровья II §7(+4 сердца)", "§e▸ Урон по тебе −10%"), 3800,
                 () -> armorSet("a_titan", "minecraft:netherite_", 748, "Титана", "§b§l",
                         new String[]{"§6Бонус полного комплекта:", "§e▸ Прилив здоровья II §7(+4 сердца)", "§e▸ Урон по тебе −10%"},
                         new int[][]{{Enchantment.ID_PROTECTION_ALL, 4}, {Enchantment.ID_THORNS, 3}, {Enchantment.ID_DURABILITY, 3}})));
 
+        GOODS.add(new Good("a_dragon", Category.ARMOR, "§5§lДоспех Дракона",
+                "Чешуя, которую не берёт огонь", List.of(
+                "§7Кастомная защита X · Починка · Прочность III на каждой части",
+                "§6Бонус полного комплекта:", "§e▸ Урон по тебе −12%", "§e▸ Огнестойкость",
+                "§e▸ Прилив здоровья I §7(+2 сердца)"), 4500,
+                () -> armorSet("a_dragon", "minecraft:netherite_", 748, "Дракона", "§5§l",
+                        new String[]{"§6Бонус полного комплекта:", "§e▸ Урон по тебе −12%", "§e▸ Огнестойкость",
+                                "§e▸ Прилив здоровья I §7(+2 сердца)"},
+                        new int[][]{{Enchantment.ID_PROTECTION_ALL, 4}, {Enchantment.ID_MENDING, 1}, {Enchantment.ID_DURABILITY, 3}})));
         // ---- orbs
         GOODS.add(new Good("o_life", Category.ORB, "§c§lСфера Жизни",
                 "Бьётся, как живое сердце", List.of("§e▸ Регенерация I"), 600,
@@ -394,6 +394,12 @@ final class Catalog {
 
     private static List<Item> armorSet(String id, String prefix, int firstLegacyId, String owner, String color,
                                        String[] bonus, int[][] enchants) {
+        int protectionLevel = switch (id) {
+            case "a_shadow" -> 6;
+            case "a_titan" -> 8;
+            case "a_dragon" -> 10;
+            default -> 0;
+        };
         String[] kinds = {"helmet", "chestplate", "leggings", "boots"};
         String[] names = {"Шлем ", "Нагрудник ", "Поножи ", "Сапоги "};
         List<Item> pieces = new ArrayList<>();
@@ -404,6 +410,14 @@ final class Catalog {
             lines.addAll(List.of(bonus));
             item.setLore(lines.toArray(new String[0]));
             enchant(item, enchants);
+            if (protectionLevel > 0) {
+                CompoundTag tag = item.hasCompoundTag() ? item.getNamedTag() : new CompoundTag();
+                tag.putInt("nexora_ce_protection", protectionLevel);
+                item.setNamedTag(tag);
+                List<String> customLore = new ArrayList<>(List.of(item.getLore()));
+                customLore.add("§b✦ Кастомная защита " + protectionLevel);
+                item.setLore(customLore.toArray(new String[0]));
+            }
             pieces.add(finish(item, id));
         }
         return pieces;
