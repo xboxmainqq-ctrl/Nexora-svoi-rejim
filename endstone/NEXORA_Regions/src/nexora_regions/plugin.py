@@ -122,83 +122,130 @@ class NEXORARegions(Plugin):
         return self.trust.data.setdefault("trust", {})
 
     def _legacy_dirs(self) -> tuple[Path, ...]:
-        return (self.data_folder / "legacy", self.data_folder, self.data_folder.parent / "NEXORA_Regions")
+        # The original RegionsModule stored claims and trust together in
+        # plugins/NEXORA_Survival/claims.yml.
+        return (
+            self.data_folder / "legacy",
+            self.data_folder,
+            self.data_folder.parent / "NEXORA_Regions",
+            self.data_folder.parent / "NEXORA_Survival",
+        )
+
+    @staticmethod
+    def _merge_legacy_data(target: dict[str, Any], converted: dict[str, Any]) -> int:
+        """Fill missing legacy values and union membership lists without overwriting JSON."""
+        changed = 0
+        for key, value in converted.items():
+            if key not in target:
+                target[key] = value
+                changed += 1
+            elif isinstance(target[key], dict) and isinstance(value, dict):
+                changed += NEXORARegions._merge_legacy_data(target[key], value)
+            elif isinstance(target[key], list) and isinstance(value, list):
+                for item in value:
+                    if item not in target[key]:
+                        target[key].append(item)
+                        changed += 1
+        return changed
+
+    @staticmethod
+    def _convert_legacy_claims(raw: dict[str, Any], default_world: str) -> tuple[dict[str, Any], dict[str, str]]:
+        source = raw.get("claims", {})
+        converted: dict[str, Any] = {}
+        names: dict[str, str] = {}
+        if not isinstance(source, dict):
+            return converted, names
+        for key, region in source.items():
+            if not isinstance(region, dict):
+                continue
+            item = dict(region)
+            for old, new in (("minX", "min_x"), ("maxX", "max_x"),
+                             ("minZ", "min_z"), ("maxZ", "max_z")):
+                if old in item:
+                    item[new] = int(item.pop(old))
+            if "ownerName" in item:
+                item["owner_name"] = item.pop("ownerName")
+            owner = str(item.get("owner", ""))
+            owner_name = item.get("owner_name")
+            if owner and owner_name:
+                names[owner] = str(owner_name)
+            members = item.pop("members", {})
+            if isinstance(members, dict):
+                item["coowners"] = [str(member_id) for member_id in members]
+                names.update({str(member_id): str(member_name) for member_id, member_name in members.items()})
+            elif isinstance(members, list):
+                item["coowners"] = [str(member_id) for member_id in members]
+            if "cx" in item and "cz" in item:
+                cx, cz = int(item.pop("cx")), int(item.pop("cz"))
+                item.setdefault("min_x", cx * 16)
+                item.setdefault("max_x", cx * 16 + 15)
+                item.setdefault("min_z", cz * 16)
+                item.setdefault("max_z", cz * 16 + 15)
+            item.setdefault("coowners", [])
+            item.setdefault("flags", {})
+            item.setdefault("world", default_world)
+            converted[str(key)] = item
+        return converted, names
+
+    @staticmethod
+    def _convert_legacy_trust(raw: dict[str, Any]) -> tuple[dict[str, list[str]], dict[str, str]]:
+        source = raw.get("trust", {})
+        converted: dict[str, list[str]] = {}
+        names: dict[str, str] = {}
+        if not isinstance(source, dict):
+            return converted, names
+        for owner, values in source.items():
+            if isinstance(values, dict):
+                converted[str(owner)] = [str(player_id) for player_id in values]
+                names.update({str(player_id): str(player_name) for player_id, player_name in values.items()})
+            elif isinstance(values, (list, tuple, set)):
+                converted[str(owner)] = [str(player_id) for player_id in values]
+        return converted, names
 
     def _import_legacy_data(self) -> None:
-        if not self._claims():
-            for folder in self._legacy_dirs():
-                source = folder / "claims.yml"
-                if not source.exists():
-                    continue
+        regions_changed = 0
+        trust_changed = 0
+        processed: set[Path] = set()
+        for folder in self._legacy_dirs():
+            claims_source = folder / "claims.yml"
+            if claims_source.is_file() and claims_source not in processed:
+                processed.add(claims_source)
                 try:
-                    raw = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
-                    claims = raw.get("claims", raw) if isinstance(raw, dict) else {}
-                    if isinstance(claims, dict):
-                        converted = {}
-                        for key, region in claims.items():
-                            if not isinstance(region, dict):
-                                continue
-                            item = dict(region)
-                            if "minX" in item:
-                                item["min_x"] = int(item.pop("minX"))
-                            if "maxX" in item:
-                                item["max_x"] = int(item.pop("maxX"))
-                            if "minZ" in item:
-                                item["min_z"] = int(item.pop("minZ"))
-                            if "maxZ" in item:
-                                item["max_z"] = int(item.pop("maxZ"))
-                            if "ownerName" in item:
-                                item["owner_name"] = item.pop("ownerName")
-                            names = self.regions.data.setdefault("names", {})
-                            if item.get("owner") and item.get("owner_name"):
-                                names[str(item["owner"])] = str(item["owner_name"])
-                            members = item.pop("members", {})
-                            if isinstance(members, dict):
-                                item["coowners"] = [str(member_id) for member_id in members]
-                                names.update({str(member_id): str(member_name) for member_id, member_name in members.items()})
-                            elif isinstance(members, list):
-                                item["coowners"] = [str(member_id) for member_id in members]
-                            if "cx" in item and "cz" in item:
-                                cx, cz = int(item.pop("cx")), int(item.pop("cz"))
-                                item.setdefault("min_x", cx * 16)
-                                item.setdefault("max_x", cx * 16 + 15)
-                                item.setdefault("min_z", cz * 16)
-                                item.setdefault("max_z", cz * 16 + 15)
-                            item.setdefault("coowners", [])
-                            item.setdefault("flags", {})
-                            item.setdefault("world", self.server.level.name)
-                            converted[str(key)] = item
-                        if converted:
-                            self.regions.data["claims"] = converted
-                            self.regions.save()
-                            self.logger.info(f"Импортировано старых приватов: {len(converted)}. claims.yml оставлен без изменений.")
-                            break
+                    raw = yaml.safe_load(claims_source.read_text(encoding="utf-8")) or {}
+                    if not isinstance(raw, dict):
+                        raise ValueError("YAML root must be a mapping")
+                    claims, names = self._convert_legacy_claims(raw, self.server.level.name)
+                    regions_changed += self._merge_legacy_data(self.regions.data.setdefault("claims", {}), claims)
+                    regions_changed += self._merge_legacy_data(self.regions.data.setdefault("names", {}), names)
+                    # The old RegionsModule kept trust.<owner>.<player> in this same file.
+                    trust, trust_names = self._convert_legacy_trust(raw)
+                    trust_changed += self._merge_legacy_data(self.trust.data.setdefault("trust", {}), trust)
+                    regions_changed += self._merge_legacy_data(self.regions.data.setdefault("names", {}), trust_names)
                 except (OSError, UnicodeError, yaml.YAMLError, ValueError, TypeError) as exc:
-                    self.logger.error(f"Не удалось импортировать {source}: {exc}")
-        if not self._trust_data():
-            for folder in self._legacy_dirs():
-                source = folder / "trust.yml"
-                if not source.exists():
-                    continue
+                    self.logger.error(f"Не удалось импортировать {claims_source}: {exc}. Старый файл оставлен без изменений.")
+
+            trust_source = folder / "trust.yml"
+            if trust_source.is_file() and trust_source not in processed:
+                processed.add(trust_source)
                 try:
-                    raw = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
-                    trust = raw.get("trust", raw) if isinstance(raw, dict) else {}
-                    if isinstance(trust, dict):
-                        converted_trust = {}
-                        names = self.regions.data.setdefault("names", {})
-                        for owner, values in trust.items():
-                            if isinstance(values, dict):
-                                converted_trust[str(owner)] = [str(value) for value in values]
-                                names.update({str(player_id): str(player_name) for player_id, player_name in values.items()})
-                            elif isinstance(values, (list, tuple, set)):
-                                converted_trust[str(owner)] = [str(value) for value in values]
-                        self.trust.data["trust"] = converted_trust
-                        self.trust.save()
-                        self.regions.save()
-                        self.logger.info("Импортирован trust.yml; исходный файл оставлен без изменений.")
-                        break
+                    raw = yaml.safe_load(trust_source.read_text(encoding="utf-8")) or {}
+                    if not isinstance(raw, dict):
+                        raise ValueError("YAML root must be a mapping")
+                    trust, names = self._convert_legacy_trust(raw if "trust" in raw else {"trust": raw})
+                    trust_changed += self._merge_legacy_data(self.trust.data.setdefault("trust", {}), trust)
+                    regions_changed += self._merge_legacy_data(self.regions.data.setdefault("names", {}), names)
                 except (OSError, UnicodeError, yaml.YAMLError, ValueError, TypeError) as exc:
-                    self.logger.error(f"Не удалось импортировать {source}: {exc}")
+                    self.logger.error(f"Не удалось импортировать {trust_source}: {exc}. Старый файл оставлен без изменений.")
+
+        if regions_changed:
+            self.regions.save()
+        if trust_changed:
+            self.trust.save()
+        if regions_changed or trust_changed:
+            self.logger.info(
+                f"Импорт старых данных регионов завершён: изменено записей регионов/имён {regions_changed}, "
+                f"списков доверия {trust_changed}. Исходные YAML оставлены без изменений."
+            )
 
     def _spawn_center(self, world: str) -> tuple[float, float] | None:
         if self.survival is not None:
