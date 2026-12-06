@@ -71,8 +71,19 @@ public final class NEXORADonate extends PluginBase {
                 getConfig().set(base + ".homes", homes[i]);
                 changed = true;
             }
-            if (!getConfig().exists(base + ".kits")) {
-                getConfig().set(base + ".kits", List.of("start", "daily", "vip"));
+            List<List<String>> kitAccess = List.of(
+                List.of("start", "daily", "nova"),
+                List.of("start", "daily", "nova", "pulse"),
+                List.of("start", "daily", "nova", "pulse", "vortex"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity")
+            );
+            List<String> currentKits = getConfig().getStringList(base + ".kits");
+            if (currentKits.isEmpty() || currentKits.contains("vip") || currentKits.equals(List.of("start", "daily"))) {
+                getConfig().set(base + ".kits", kitAccess.get(i));
                 changed = true;
             }
         }
@@ -81,8 +92,8 @@ public final class NEXORADonate extends PluginBase {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
-        if (getConfig().getInt("config-version", 0) < 6) {
-            getConfig().set("config-version", 6);
+        if (getConfig().getInt("config-version", 0) < 7) {
+            getConfig().set("config-version", 7);
             changed = true;
         }
         if (changed) {
