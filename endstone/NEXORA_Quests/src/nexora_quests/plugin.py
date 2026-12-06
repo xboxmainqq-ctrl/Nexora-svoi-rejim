@@ -55,7 +55,7 @@ class NEXORAQuests(Plugin):
     LOG_BLOCKS = {
         "minecraft:oak_log", "minecraft:spruce_log", "minecraft:birch_log",
         "minecraft:jungle_log", "minecraft:acacia_log", "minecraft:dark_oak_log",
-        "minecraft:mangrove_log", "minecraft:cherry_log",
+        "minecraft:mangrove_log", "minecraft:cherry_log", "minecraft:log", "minecraft:log2",
     }
     TARGETS = {
         "stone": 32, "wood": 16, "hunt": 5, "play": 30,
@@ -287,15 +287,18 @@ class NEXORAQuests(Plugin):
                "§7Продолжай, у тебя всё получится!")
             + "\n§8━━━━━━━━━━━━━━━━━━━━"
         )
-        form = ActionForm(title="§l§0✦ КАРТОЧКА ЗАДАНИЯ", content=content)
-        if complete and not is_claimed:
-            form.add_button("§l§a✦ ЗАБРАТЬ НАГРАДУ")
-        form.add_button("§7← НАЗАД")
         def submit(selected: Player, index: int) -> None:
             if complete and not is_claimed and index == 0:
                 self._claim(selected, period, quest_id)
             self._open_list(selected, period)
-        form.on_submit = submit
+        form = ActionForm(
+            title="§l§0✦ КАРТОЧКА ЗАДАНИЯ",
+            content=content,
+            on_submit=submit,
+        )
+        if complete and not is_claimed:
+            form.add_button("§l§a✦ ЗАБРАТЬ НАГРАДУ")
+        form.add_button("§7← НАЗАД")
         player.send_form(form)
 
     def _open_tokens(self, player: Player) -> None:
