@@ -60,8 +60,8 @@ jobs:
           plugin._add_trader_progress(player, "minecraft:stone")
           record = plugin.data.data["players"]["test-player"]
           assert record["traders"]["miner"]["progress"]["miner_1"]["stone"] == 1
-          assert record["traders"]["lumberjack"]["progress"] == {}
-          assert record["traders"]["hunter"]["progress"] == {}
+          assert record["traders"]["lumberjack"]["progress"]["wood_1"] == {}
+          assert record["traders"]["hunter"]["progress"]["hunt_1"] == {}
 
           record["traders"]["miner"]["claimed"].append("miner_1")
           plugin._add_trader_progress(player, "minecraft:coal_ore")
