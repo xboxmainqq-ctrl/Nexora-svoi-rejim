@@ -24,6 +24,7 @@ class NEXORADonShop(Plugin):
     """Endstone port of the newer 22-item NEXORA donor shop."""
 
     api_version = "0.11"
+    soft_depend = ["inventoryui"]
     commands = {
         "donshop": {
             "description": "Открыть новый магазин особых предметов NEXORA.",
