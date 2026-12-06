@@ -115,6 +115,12 @@ class NEXORADonShop(Plugin):
         self.logger.info(f"NEXORA_DonShop 0.1.0 включён: /donshop, {len(self.GOODS)} товаров, валюта NEXCoins, меню 54 слота: {self.inventoryui_available}.")
 
     def on_disable(self) -> None:
+        for menu in list(getattr(self, "open_menus", {}).values()):
+            try:
+                menu.close_all()
+            except Exception:
+                pass
+        self.open_menus.clear()
         self._save_wallet()
 
     def _import_legacy_wallet(self) -> None:
@@ -196,7 +202,7 @@ class NEXORADonShop(Plugin):
         if self.inventoryui_available:
             self._show_chest(player, "good", good_id=good_id)
         else:
-            self._open_good(player, good_id)
+            self._open_shop_good(player, good_id)
 
     @staticmethod
     def _menu_item(type_id: str, title: str, lore: list[str] | None = None) -> ItemStack:
@@ -641,3 +647,4 @@ class NEXORADonShop(Plugin):
         key = self._uuid(event.player)
         self.cooldowns.pop(key, None)
         self.seal_cooldowns.pop(key, None)
+        self.open_menus.pop(key, None)
