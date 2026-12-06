@@ -39,6 +39,7 @@ jobs:
             NEXORA_PluginManager
             NEXORA_DonShop
             NEXORA_Scoreboard
+            NEXORA_PvP
           )
           for project in "${projects[@]}"; do
             echo "=== Building ${project} ==="
@@ -57,10 +58,10 @@ jobs:
           1. Остановите тестовый сервер Endstone.
           2. Скопируйте все .whl из папки wheels в отдельную папку, например plugins/wheels.
           3. Установите каждый пакет в окружение Python сервера:
-             python -m pip install --no-index --find-links plugins/wheels endstone-nexora-core endstone-nexora-survival endstone-nexora-seller endstone-nexora-regions endstone-nexora-quests endstone-nexora-mapbuilder endstone-nexora-pluginmanager endstone-nexora-donshop endstone-nexora-scoreboard
+             python -m pip install --no-index --find-links plugins/wheels endstone-nexora-core endstone-nexora-survival endstone-nexora-seller endstone-nexora-regions endstone-nexora-quests endstone-nexora-mapbuilder endstone-nexora-pluginmanager endstone-nexora-donshop endstone-nexora-scoreboard endstone-nexora-pvp
           4. Запустите сервер и проверьте журнал загрузки. Перед production сначала используйте копию мира и папки данных.
 
-          В комплекте 9 отдельных Endstone wheel-пакетов: Core, Survival, Seller, Regions, Quests, MapBuilder, PluginManager, DonShop и Scoreboard. Raids и Dungeons временно исключены по просьбе владельца; исходные проекты остаются в репозитории и не удаляются. Core и Survival являются общими зависимостями игровых систем; Seller использует экономику Survival при его наличии. AdminRanks и Donate объединены в Core.
+          В комплекте 10 отдельных Endstone wheel-пакетов: Core, Survival, Seller, Regions, Quests, MapBuilder, PluginManager, DonShop, Scoreboard и PvP. Raids и Dungeons временно исключены по просьбе владельца; исходные проекты остаются в репозитории и не удаляются. Core и Survival являются общими зависимостями игровых систем; Seller использует экономику Survival при его наличии. AdminRanks и Donate объединены в Core.
 
           НЕ ВКЛЮЧЕНО:
           - NEXORA_Beasts — исключён по просьбе владельца.
