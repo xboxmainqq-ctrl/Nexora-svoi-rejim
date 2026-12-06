@@ -26,11 +26,13 @@ final class EnchantmentModule implements Listener {
     private static String color(String text) { return text == null ? "" : text.replace('&', '§'); }
 
     void sendList(CommandSender sender) {
-        sender.sendMessage(prefix() + "§l§bКАСТОМНЫЕ ЗАЧАРОВАНИЯ");
+        sender.sendMessage(prefix() + "§l§bРАСШИРЕННЫЕ ЗАЧАРОВАНИЯ");
         sender.sendMessage("§cСила §8(power) §7— дополнительный урон");
         sender.sendMessage("§dВампиризм §8(vampirism) §7— восстанавливает здоровье");
         sender.sendMessage("§6Казнь §8(execution) §7— шанс нанести усиленный удар");
         sender.sendMessage("§eОгненный клинок §8(flame) §7— шанс поджечь цель");
+        sender.sendMessage("§bОстрота §8(sharpness) §7— дополнительный урон выше V");
+        sender.sendMessage("§7Максимальный уровень задаётся в config.yml (по умолчанию 255).");
         sender.sendMessage("§7Выдать на предмет в руке: §f/ce enchant <id> <уровень>");
     }
 
@@ -40,7 +42,7 @@ final class EnchantmentModule implements Listener {
             player.sendMessage(prefix() + "§cНеизвестное или отключённое зачарование.");
             return;
         }
-        int max = Math.max(1, plugin.getConfig().getInt("settings.max-level", 5));
+        int max = Math.max(1, Math.min(255, plugin.getConfig().getInt("settings.max-level", 255)));
         int level = Math.max(1, Math.min(max, requestedLevel));
         Item item = player.getInventory().getItemInHand();
         if (item == null || item.getId() == 0) {
@@ -88,9 +90,12 @@ final class EnchantmentModule implements Listener {
         int sharpness = enchants.getOrDefault("sharpness", 0);
 
         double damage = event.getDamage();
-        // Vanilla Nukkit caps Sharpness at V. The extra levels are stored in NBT and
-        // converted into real bonus damage here: +1.25 damage for each level above V.
-        if (sharpness > 5) damage += (sharpness - 5) * 1.25;
+        // Vanilla Nukkit-MOT limits the normal enchantment level. NEXORA stores
+        // the requested level in its own NBT and applies the excess as real damage.
+        if (sharpness > 5) {
+            double extraPerLevel = plugin.getConfig().getDouble("enchantments.sharpness.extra-damage-per-level", 1.25);
+            damage += (sharpness - 5) * Math.max(0.0, extraPerLevel);
+        }
         if (power > 0) damage += plugin.getConfig().getDouble("enchantments.power.damage-per-level", 1.0) * power;
         if (execution > 0) {
             double chance = plugin.getConfig().getDouble("enchantments.execution.chance-per-level", 0.04) * execution;
@@ -116,7 +121,7 @@ final class EnchantmentModule implements Listener {
         }
     }
 
-    /** Reads NBT first, so shop swords work without depending on their visible lore. */
+    /** Reads NBT first, so shop items keep their levels even if vanilla enchantments are capped. */
     private Map<String, Integer> read(Item item) {
         Map<String, Integer> result = new LinkedHashMap<>();
         if (item == null || item.isNull()) return result;
@@ -170,6 +175,7 @@ final class EnchantmentModule implements Listener {
             case "vampirism", "вампиризм" -> "vampirism";
             case "execution", "казнь" -> "execution";
             case "flame", "огонь", "огненный_клинок" -> "flame";
+            case "sharpness", "острота", "урон" -> "sharpness";
             default -> null;
         };
     }
