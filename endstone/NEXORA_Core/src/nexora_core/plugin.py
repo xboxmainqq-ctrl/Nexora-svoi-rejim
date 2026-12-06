@@ -185,6 +185,13 @@ class NEXORACore(Plugin):
             self._save()
             self.logger.info(f"Импортировано старых назначений рангов: {imported}. YAML-файлы не изменялись.")
 
+    @staticmethod
+    def _sanitize_prefix(raw_prefix: str) -> str | None:
+        value = raw_prefix.strip().replace("&", "§").replace("\\n", " ").replace("\\r", " ")
+        value = value.replace("\n", " ").replace("\r", " ")
+        visible = re.sub(r"(?i)§[0-9a-fk-or]", "", value)
+        return value if visible.strip() and len(visible) <= 20 else None
+
     def _import_legacy_prefix_data(self) -> None:
         """Merge the old NEXORA_Prefix players.yml into Core without overwriting JSON values."""
         source = self.data_folder.parent / "NEXORA_Prefix" / "players.yml"
@@ -204,10 +211,8 @@ class NEXORACore(Plugin):
                     continue
                 if not isinstance(record, dict) or not isinstance(record.get("prefix"), str):
                     continue
-                prefix = record["prefix"].strip().replace("&", "§").replace("\\n", " ").replace("\\r", " ")
-                prefix = prefix.replace("\n", " ").replace("\r", " ")
-                visible = re.sub(r"(?i)§[0-9a-fk-or]", "", prefix)
-                if not visible.strip() or len(visible) > 20:
+                prefix = self._sanitize_prefix(record["prefix"])
+                if prefix is None:
                     continue
                 current = self.players.setdefault(player_id, {})
                 if not current.get("custom_prefix"):
@@ -425,14 +430,9 @@ class NEXORACore(Plugin):
         if target is None:
             sender.send_message("§cИгрок должен быть онлайн.")
             return True
-        value = raw.strip().replace("&", "§").replace("\\n", " ").replace("\\r", " ")
-        value = value.replace("\n", " ").replace("\r", " ")
-        plain = re.sub(r"(?i)§[0-9a-fk-or]", "", value)
-        if not plain.strip():
-            sender.send_message("§cПрефикс не может быть пустым.")
-            return True
-        if len(plain) > 20:
-            sender.send_message("§cПрефикс слишком длинный. Максимум: 20 символов.")
+        value = self._sanitize_prefix(raw)
+        if value is None:
+            sender.send_message("§cПрефикс пустой или слишком длинный. Максимум: 20 символов.")
             return True
         data = self._player_data(target)
         data["custom_prefix"] = value
