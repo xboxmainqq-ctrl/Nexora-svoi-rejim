@@ -17,7 +17,7 @@ Endstone-native port of the legacy NEXORA_Seller plugin.
 - Uses the shared NEXORA_Survival economy when that plugin is installed.
 - The default TOML keeps every original sell-price entry as a named `{name, price}` record, so the seller's item labels and exact per-item prices survive the YAML-to-TOML migration.
 - The standalone balance fallback retains the original 100-coin starting balance.
-- If Survival is absent, uses its own UUID-based JSON balance store and can import the old `seller-balances.yml` without modifying it.
+- If Survival is absent, uses its own UUID-based JSON balance store and imports old `seller-balances.yml` by UUID. The import merges missing balances and names, never overwrites existing JSON values, and leaves the YAML unchanged.
 
 ## Build
 ```bash
