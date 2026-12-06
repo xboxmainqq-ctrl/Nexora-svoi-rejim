@@ -1,0 +1,67 @@
+name: Build NEXORA Arena for Endstone
+
+on:
+  push:
+    branches:
+      - endstone-port
+    paths:
+      - "endstone/NEXORA_Arena/**"
+      - ".github/workflows/build-endstone-nexora-arena.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Arena/**"
+      - ".github/workflows/build-endstone-nexora-arena.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: endstone-port
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Arena/src
+      - name: Verify block, dimension and boundary APIs
+        env:
+          PYTHONPATH: endstone/NEXORA_Arena/src
+        run: |
+          python - <<'PY'
+          from endstone.event import BlockBreakEvent, BlockPlaceEvent, PlayerMoveEvent, PlayerTeleportEvent
+          from endstone.level import Dimension, Location
+          from nexora_arena import NEXORAArena
+          assert NEXORAArena.FLOOR_R == 50.5
+          assert NEXORAArena.STANDS_R == 62.5
+          assert NEXORAArena.WALL_R == 67.5
+          assert NEXORAArena.BARRIER_R == 68
+          assert NEXORAArena.OUTER_R == 73.5
+          assert NEXORAArena.HALF == 74 and NEXORAArena.CLEAR_H == 62
+          assert NEXORAArena._rotate(2, 5, 0) == (2, 5)
+          assert NEXORAArena._rotate(2, 5, 1) == (-5, 2)
+          assert callable(Dimension.get_block_at)
+          assert callable(Dimension.get_highest_block_y_at)
+          assert Location is not None
+          assert BlockBreakEvent is not None and BlockPlaceEvent is not None
+          assert PlayerMoveEvent is not None and PlayerTeleportEvent is not None
+          source = open("endstone/NEXORA_Arena/src/nexora_arena/plugin.py", encoding="utf-8").read()
+          assert "/arena build confirm" in source
+          assert "self.server.scheduler.run_task(self, self._build_step" in source
+          print("Arena: original dimensions, incremental build, block API and barrier events verified")
+          PY
+      - name: Build wheel
+        run: python -m build --wheel endstone/NEXORA_Arena --outdir dist
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-arena-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
