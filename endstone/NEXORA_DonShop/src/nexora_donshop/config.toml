@@ -22,3 +22,7 @@ p_phoenix = 700
 p_miner = 300
 p_dragon = 800
 p_ghost = 550
+
+[menu]
+# Leave false on the production server until a compatible, non-yanked InventoryUI release is validated.
+use_inventoryui = false
