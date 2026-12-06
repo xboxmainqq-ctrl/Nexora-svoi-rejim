@@ -1,5 +1,43 @@
 # NEXORA → Endstone migration status
 
+## Owner-confirmed legacy plugin set — 17 items
+
+The server owner's complete original list is the source of truth for migration scope (this is broader than the 12 plugin archive folders found in the initial repository intake audit):
+
+| Old plugin | Endstone implementation |
+|---|---|
+| Survival | Separate NEXORA_Survival wheel |
+| PvP | Separate NEXORA_PvP wheel; command is `/pvpkit` to avoid Survival's `/kit` |
+| Seller | Separate NEXORA_Seller wheel |
+| DonShop | Separate NEXORA_DonShop wheel |
+| RealisticWorldGen | On hold: no supported pre-chunk-generation hook in Endstone 0.11.x |
+| Donate | Consolidated into NEXORA_Core; new Russian donor-rank labels and legacy wallet/rank migration |
+| AdminRank | Consolidated into NEXORA_Core; legacy staff-rank migration |
+| Cases | Separate NEXORA_Cases wheel; weighted rewards, four key types, chest binding and history |
+| Prefix | Consolidated into NEXORA_Core; custom prefix commands, legacy import and chat/name-tag display |
+| FloatingText | Separate NEXORA_FloatingText wheel; welcome text, four leaderboards and case labels |
+| Regions | Separate NEXORA_Regions wheel |
+| Scoreboard | Separate NEXORA_Scoreboard wheel |
+| PluginManager | Separate NEXORA_PluginManager wheel |
+| Quest | Separate NEXORA_Quests wheel |
+| Arena | Separate NEXORA_Arena wheel; incremental round-coliseum build and barrier |
+| Menus | Separate NEXORA_Menus wheel; unified native-form hub |
+| MedievalSpawn | Separate NEXORA_MedievalSpawn wheel; incremental town/castle generator |
+
+Donate, AdminRank and Prefix share Core rather than registering three overlapping rank/chat plugins. MapBuilder is an additional previously ported module in the bundle; it is not counted among the owner's 17. Beasts remains excluded, and Raids/Dungeons remain out of the install bundle as previously requested.
+
+## Latest migration progress — 2026-12-06
+
+- PvP port: combat tag/boss bar, pearl cooldown, kill/death persistence, legacy kit data import and all 10 old kit reward lists. Survival retains `/kit`; PvP uses `/pvpkit`.
+- Cases port: original four weighted reward pools, independent keys, NEXCoins/rank/DonShop rewards, rare announcements, opening history, physical chest binding and legacy YAML import.
+- Menus port: 14 sections using native ActionForms. Nukkit's fake chest packet UI is not available in Endstone's supported Python API.
+- FloatingText port: welcome, coins/playtime/kills/clans leaderboards, legacy import and case labels. The original Nukkit FloatingTextParticle is not exposed by Endstone; this port uses armor-stand name-tag markers and needs visual validation on a copied world.
+- Arena port: round arena generator, gate tunnels, watchtowers, center plinth, join/leave, movement/teleport barrier and block protection. Build is destructive and requires `/arena build confirm`.
+- MedievalSpawn port: incremental 129×129 medieval settlement with moat, walls, gates, towers, plaza, houses, tavern, market, well, smithy, windmill, field and castle. Build is destructive and requires `/spawnbuild confirm`. The plugin stores its spawn and redirects join/respawn players because Endstone's Python Level API does not expose the old Nukkit global spawn setter.
+- Core now also owns the NexCoins wallet bridge used by Scoreboard and Cases; imports the old Donate `nexcoins.yml` by UUID without overwriting existing Core JSON balances.
+- Per-plugin CI has passed for PvP, Cases, Menus, FloatingText, Arena and MedievalSpawn. These runs verify compilation, pinned Endstone API imports, selected migration/config invariants and wheel builds—not live gameplay.
+- No production world has been opened or modified. Arena and MedievalSpawn must only be generated on a copied world after a backup.
+
 Working branch: endstone-port
 Target: Endstone 0.11.16, Python 3.12, Bedrock 1.26.65.
 
@@ -20,8 +58,7 @@ Target: Endstone 0.11.16, Python 3.12, Bedrock 1.26.65.
 The supported first-port scope is packaged as one GitHub Actions artifact:
 - Artifact: **NEXORA-Endstone-All-Plugins**
 - Workflow run: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47627266268
-- Result: success; the earlier 10-wheel bundle compiled and uploaded. The current install bundle is being rebuilt with Raids and Dungeons omitted at the owner's request.
-- The new archive will include 8 wheels: Core, Survival, Seller, Regions, Quests, MapBuilder, PluginManager and DonShop, plus the PyYAML wheel needed for offline installation. Raids and Dungeons remain in the source tree but are omitted from this bundle.
+- Result: the latest bundle run is being rebuilt after adding the newly ported modules. The current target is 15 wheels: Core, Survival, Seller, Regions, Quests, MapBuilder, PluginManager, DonShop, Scoreboard, PvP, Cases, Menus, FloatingText, Arena and MedievalSpawn, plus the PyYAML wheel needed for offline installation. Donate, AdminRank and Prefix are consolidated into Core. RealisticWorldGen remains on hold; Raids and Dungeons are omitted from this install bundle.
 - This is a build/package milestone, not proof of in-game compatibility. No production server or live world was opened.
 - NEXORA_Beasts remains excluded at the user's request. NEXORA_RealisticWorldGen remains blocked by the lack of a supported custom chunk-generation API in Endstone 0.11.x.
 - Continue to keep all work on endstone-port; do not modify main.
@@ -38,7 +75,7 @@ The supported first-port scope is packaged as one GitHub Actions artifact:
 
 ## Existing repository inventory
 
-The repository currently contains these 12 Nukkit-MOT plugin projects/artifact folders:
+The initial intake audit found these 12 Nukkit-MOT plugin projects/artifact folders. The owner's confirmed legacy list contains 17 items and is documented above:
 
 | Old plugin | Existing reference material | Endstone status |
 |---|---|---|
