@@ -228,4 +228,4 @@ Source: `feature/nexora-menus-v2`, `plugins/NEXORA_Survival/runtime/shop.yml` an
 
 Endstone UI note: the source Nukkit shop uses a fake 54-slot double-chest built from Nukkit packets and fake block entities. That packet/window API is not supported by Endstone's public Python API. This migration therefore uses native ActionForms, retaining the catalog and purchase logic without injecting protocol packets or depending on an unverified chest library. `/donshop` remains a separate NEXCoins shop.
 
-Test status: awaiting the Survival build workflow with v3 catalog parse/package assertions. No server/game testing performed.
+Test status: Survival CI succeeded in run 47623858359: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47623858359. It verified all 7 sections, 128 goods, every gear/item mapping, Python compilation and wheel packaging. DonShop CI also succeeded in run 47623072700: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47623072700. These are build/API/catalog checks only; no server/game testing performed.
