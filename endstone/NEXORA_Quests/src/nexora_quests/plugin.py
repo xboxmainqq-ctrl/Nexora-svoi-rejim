@@ -430,27 +430,6 @@ class NEXORAQuests(Plugin):
             player.send_message(f"{self.PREFIX}§6Ты достиг максимального ранга: §f{trader['ranks'][-1]}§6!")
         self._open_trader_menu(player, trader_id)
 
-        record = self._prepare(player)
-        daily_done = sum(1 for quest_id in self.DAILY if quest_id in record["daily"]["claimed"])
-        form = ActionForm(
-            title="§l§0✦ NEXORA · ЖУРНАЛ ЗАДАНИЙ",
-            content=(
-                "§8━━━━━━━━━━━━━━━━━━━━\n§bПУТЬ ПРИКЛЮЧЕНИЙ\n"
-                "§7Ежедневные и недельные испытания\n\n"
-                f"§e✦ Жетоны: §f{record.get('tokens', 0)}    §a✔ Сегодня: §f{daily_done}/4\n"
-                "§8Обновление ежедневных заданий: §f00:00\n"
-                "§8━━━━━━━━━━━━━━━━━━━━\n§7Выбери раздел:"
-            ),
-            on_submit=lambda selected, index: self._open_list(selected, "daily")
-            if index == 0 else self._open_list(selected, "weekly")
-            if index == 1 else self._open_tokens(selected) if index == 2 else None,
-        )
-        form.add_button("§l§e☀ ЕЖЕДНЕВНЫЕ ЗАДАНИЯ\n§8Новые испытания каждый день")
-        form.add_button("§l§6♛ НЕДЕЛЬНЫЕ ИСПЫТАНИЯ\n§8Большие цели и награды")
-        form.add_button("§l§b✦ МОИ ЖЕТОНЫ\n§8Баланс и информация")
-        form.add_button("§l§7✕ ЗАКРЫТЬ")
-        player.send_form(form)
-
     def _open_list(self, player: Player, period: str) -> None:
         self._prepare(player)
         quest_ids = self.DAILY if period == "daily" else self.WEEKLY
