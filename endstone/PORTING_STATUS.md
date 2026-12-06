@@ -26,7 +26,6 @@ The repository currently contains these 12 Nukkit-MOT plugin projects/artifact f
 | NEXORA_Quests | JAR, plugin.yml, decompiled Java | Endstone 1.0.0 first port committed; CI build passed, not game-tested |
 | NEXORA_Raids | JAR, plugin.yml, decompiled Java | Endstone 1.0.0 first port committed; CI build passed, not game-tested |
 | NEXORA_Dungeons | JAR, plugin.yml, decompiled Java | Endstone 1.0.0 first port committed; CI build passed, not game-tested |
-| NEXORA_Beasts | JAR, config.yml, plugin.yml, decompiled Java/entities | Endstone 0.1.0 first slice committed; vanilla companions, collection and GUI; advanced capture/combat/assets remain |
 | NEXORA_MapBuilder | Maven Java project and decompiled reference | Endstone first port committed; CI build passed, not game-tested |
 | NEXORA_PluginManager | Maven Java project and decompiled reference | Endstone 1.0.0 first port committed; CI build passed, not game-tested |
 | NEXORA_RealisticWorldGen | Maven Java project and decompiled reference | Not ported; requires custom chunk-generator capability assessment |
@@ -74,8 +73,7 @@ The first slice is a migration milestone, not a claim that Survival is complete 
 ## Next migration order
 
 1. Finish Core/Survival/Seller/Regions data compatibility and visual/runtime refinements.
-2. Port NEXORA_Beasts advanced systems: capture sphere, egg hatching, combat AI, species skills/ultimates, rarity aura and NEXORA resource-pack assets.
-3. Port NEXORA_RealisticWorldGen after confirming Endstone exposes a supported custom chunk-generation API; do not simulate terrain by unsafe mass block edits.
+2. Port NEXORA_RealisticWorldGen after confirming Endstone exposes a supported custom chunk-generation API; do not simulate terrain by unsafe mass block edits.
 4. Validate all first-port plugins together on a copied Endstone world before production.
 
 ## Test status
@@ -170,24 +168,3 @@ Ported:
 - Protects the manager itself from reload.
 
 As on Nukkit-MOT, this is a lifecycle restart only; it does not replace a loaded Python module or install a new wheel without a full server restart.
-
-
-## Endstone NEXORA_Beasts 0.1.0 — first migration slice
-
-Added as a separate Python wheel in `endstone/NEXORA_Beasts`.
-
-Ported in this slice:
-- UUID-based creature collection with atomic JSON persistence.
-- Fourteen vanilla Bedrock companion species and all ten legacy rarity tiers with original weighted rarity table.
-- Three active team slots, summon/recall, follow-owner behavior and join/quit cleanup.
-- Collection, team and creature-stat ActionForms.
-- Aura enable/disable preference.
-- Legacy `players.yml` record import without modifying the source.
-
-Not yet ported:
-- Original custom entity models and rarity looks from the NEXORA resource pack.
-- Capture sphere interaction and wild-taming flow.
-- Egg items, delayed hatching and admin egg catalogue/give commands.
-- Companion combat AI, species skills, ultimates, stat progression and full particle aura rendering.
-
-The first slice intentionally uses vanilla Bedrock actors; the Ender Dragon is excluded from companion spawning because it is a destructive boss actor. The wheel build remains a packaging/API-import check, not an in-game validation.
