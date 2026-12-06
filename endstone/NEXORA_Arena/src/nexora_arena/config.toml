@@ -1,0 +1,16 @@
+world = ""
+dimension = "overworld"
+center_x = 0
+center_y = 0
+center_z = 0
+radius = 68
+ceiling = 50
+active = false
+spawn_set = false
+spawn_world = ""
+spawn_dimension = "overworld"
+spawn_x = 0.0
+spawn_y = 0.0
+spawn_z = 0.0
+spawn_yaw = 0.0
+spawn_pitch = 0.0
