@@ -43,6 +43,37 @@ jobs:
               assert actual is event_type, (method_name, actual, event_type)
           print("All Quests event handler annotations resolve to Endstone event classes")
           PY
+      - name: Verify trader quest chains and objective progress
+        run: |
+          PYTHONPATH=endstone/NEXORA_Quests/src python - <<'PY'
+          from types import SimpleNamespace
+          from nexora_quests import NEXORAQuests
+
+          plugin = object.__new__(NEXORAQuests)
+          plugin.data = SimpleNamespace(data={})
+          plugin.dirty = False
+          player = SimpleNamespace(unique_id="test-player")
+
+          assert set(plugin.TRADERS) == {"miner", "lumberjack", "hunter"}
+          assert all(len(trader["quests"]) == 5 for trader in plugin.TRADERS.values())
+
+          plugin._add_trader_progress(player, "minecraft:stone")
+          record = plugin.data.data["players"]["test-player"]
+          assert record["traders"]["miner"]["progress"]["miner_1"]["stone"] == 1
+          assert record["traders"]["lumberjack"]["progress"] == {}
+          assert record["traders"]["hunter"]["progress"] == {}
+
+          record["traders"]["miner"]["claimed"].append("miner_1")
+          plugin._add_trader_progress(player, "minecraft:coal_ore")
+          assert record["traders"]["miner"]["progress"]["miner_2"]["coal_ore"] == 1
+
+          plugin._add_trader_progress(player, "minecraft:oak_log")
+          assert record["traders"]["lumberjack"]["progress"]["wood_1"]["logs"] == 1
+
+          plugin._add_trader_progress(player, "mobs")
+          assert record["traders"]["hunter"]["progress"]["hunt_1"]["mobs"] == 1
+          print("Trader quest chains and progress checks passed")
+          PY
       - name: Build wheel
         working-directory: endstone/NEXORA_Quests
         run: python -m build --wheel
