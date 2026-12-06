@@ -1,0 +1,9 @@
+[companions]
+max_team_size = 3
+follow_distance = 3.0
+teleport_distance = 18.0
+update_period_ticks = 10
+
+[collection]
+wild_capture_enabled = false
+egg_hatch_delay_ticks = 100
