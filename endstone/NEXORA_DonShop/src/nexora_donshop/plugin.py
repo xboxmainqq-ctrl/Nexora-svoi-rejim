@@ -399,7 +399,7 @@ class NEXORADonShop(Plugin):
         attacker = source.damaging_actor
 
         if isinstance(victim, Player):
-            if source_type == "fall" and self._has_item(victim, "t_wind"):
+            if source_type.endswith("fall") and self._has_item(victim, "t_wind"):
                 event.is_cancelled = True
                 return
 
@@ -411,7 +411,7 @@ class NEXORADonShop(Plugin):
                     event.damage = max(0.0, event.damage * (1.0 - reduction))
                     break
 
-            if (source_type not in {"void", "suicide"} and self._has_item(victim, "t_immortal")
+            if (not source_type.endswith(("void", "suicide")) and self._has_item(victim, "t_immortal")
                     and event.damage >= victim.health):
                 key = self._uuid(victim)
                 now = time.monotonic()
