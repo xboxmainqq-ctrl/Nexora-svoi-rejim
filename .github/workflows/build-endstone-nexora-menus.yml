@@ -1,0 +1,58 @@
+name: Build NEXORA Menus for Endstone
+
+on:
+  push:
+    branches:
+      - endstone-port
+    paths:
+      - "endstone/NEXORA_Menus/**"
+      - ".github/workflows/build-endstone-nexora-menus.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Menus/**"
+      - ".github/workflows/build-endstone-nexora-menus.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: endstone-port
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Menus/src
+      - name: Verify native menu API and sections
+        env:
+          PYTHONPATH: endstone/NEXORA_Menus/src
+        run: |
+          python - <<'PY'
+          from endstone.form import ActionForm
+          from endstone import Player
+          from nexora_menus import NEXORAMenus
+          expected = {"kits", "shop", "balance", "homes", "warps", "tp", "players", "utilities", "clans", "donate", "cases", "quests", "pvp", "regions"}
+          assert set(NEXORAMenus.SECTION_LABELS) == expected
+          assert NEXORAMenus.ALIASES["кейсы"] == "cases"
+          assert NEXORAMenus.ALIASES["пвп"] == "pvp"
+          assert "menu" in NEXORAMenus.commands
+          assert callable(Player.perform_command) and ActionForm is not None
+          assert "kit" not in NEXORAMenus.commands
+          print("Menus: 14 sections, aliases, native ActionForm and player command bridge verified")
+          PY
+      - name: Build wheel
+        run: python -m build --wheel endstone/NEXORA_Menus --outdir dist
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-menus-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 30
