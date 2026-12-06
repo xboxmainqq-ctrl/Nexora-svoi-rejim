@@ -116,6 +116,38 @@ class NEXORASurvival(Plugin):
         367: "minecraft:rotten_flesh", 375: "minecraft:spider_eye",
         388: "minecraft:emerald", 391: "minecraft:carrot", 392: "minecraft:potato",
         393: "minecraft:baked_potato", 400: "minecraft:pumpkin_pie",
+        3: "minecraft:dirt", 24: "minecraft:sandstone", 48: "minecraft:mossy_cobblestone",
+        98: "minecraft:stone_bricks", 35: "minecraft:white_wool", 168: "minecraft:prismarine",
+        155: "minecraft:quartz_block", 89: "minecraft:glowstone", 41: "minecraft:gold_block",
+        57: "minecraft:diamond_block", 133: "minecraft:emerald_block", 260: "minecraft:apple",
+        357: "minecraft:cookie", 366: "minecraft:cooked_chicken", 424: "minecraft:cooked_mutton",
+        412: "minecraft:cooked_rabbit", 396: "minecraft:golden_carrot", 458: "minecraft:beetroot_seeds",
+        406: "minecraft:quartz", 368: "minecraft:ender_pearl", 420: "minecraft:lead",
+        421: "minecraft:name_tag", 329: "minecraft:saddle", 145: "minecraft:anvil",
+        130: "minecraft:ender_chest", 116: "minecraft:enchanting_table", 384: "minecraft:experience_bottle",
+        355: "minecraft:bed", 324: "minecraft:oak_door", 65: "minecraft:ladder", 66: "minecraft:rail",
+        328: "minecraft:minecart", 333: "minecraft:oak_boat", 47: "minecraft:bookshelf",
+        58: "minecraft:crafting_table", 61: "minecraft:furnace", 54: "minecraft:chest",
+        279: "minecraft:diamond_axe", 277: "minecraft:diamond_shovel", 256: "minecraft:iron_shovel",
+        292: "minecraft:iron_hoe", 293: "minecraft:diamond_hoe", 259: "minecraft:flint_and_steel",
+        283: "minecraft:golden_sword", 276: "minecraft:diamond_sword",
+    }
+
+    LEGACY_ITEM_VARIANTS = {
+        (5, 0): "minecraft:oak_planks", (5, 1): "minecraft:spruce_planks",
+        (5, 2): "minecraft:birch_planks", (5, 3): "minecraft:jungle_planks",
+        (5, 4): "minecraft:acacia_planks", (5, 5): "minecraft:dark_oak_planks",
+        (17, 0): "minecraft:oak_log", (17, 1): "minecraft:spruce_log",
+        (17, 2): "minecraft:birch_log", (17, 3): "minecraft:jungle_log",
+        (162, 0): "minecraft:acacia_log", (162, 1): "minecraft:dark_oak_log",
+        (35, 0): "minecraft:white_wool", (351, 1): "minecraft:charcoal",
+        (263, 1): "minecraft:charcoal", (351, 3): "minecraft:cocoa_beans",
+        (351, 4): "minecraft:lapis_lazuli", (351, 15): "minecraft:bone_meal",
+        (6, 0): "minecraft:oak_sapling", (6, 1): "minecraft:spruce_sapling",
+        (6, 2): "minecraft:birch_sapling", (6, 3): "minecraft:jungle_sapling",
+        (325, 0): "minecraft:bucket", (325, 8): "minecraft:water_bucket",
+        (325, 10): "minecraft:lava_bucket", (350, 0): "minecraft:cooked_cod",
+        (350, 1): "minecraft:cooked_salmon",
     }
 
     def on_enable(self) -> None:
