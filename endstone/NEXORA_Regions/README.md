@@ -17,7 +17,7 @@ Endstone-native port of the legacy NEXORA_Regions plugin.
 ## Protection
 - Block breaking, placing and block/entity interaction.
 - PvP, explosion block damage, fire spread, mob explosions and liquid flow.
-- Piston movement is stopped at claim/spawn protection boundaries.
+- Piston movement is conservatively stopped near claim/spawn boundaries. Endstone's piston events do not expose facing direction, so the first port checks a 12-block envelope; this can be made more precise after server testing.
 - Spawn protection is centred on the NEXORA_Survival spawn when available, otherwise on the configured spawn coordinates.
 - Default limits: 3 claims per player, 100 for administrators; 256×256 maximum claim bounds.
 
