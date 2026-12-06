@@ -9,7 +9,7 @@ description = "NEXORA Survival systems for Endstone"
 requires-python = ">=3.12"
 
 [project.entry-points."endstone"]
-nexora-survival = "nexora_survival:NEXORASurvival"
+nexora_survival = "nexora_survival:NEXORASurvival"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nexora_survival"]
