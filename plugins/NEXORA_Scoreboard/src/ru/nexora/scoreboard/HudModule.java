@@ -85,7 +85,7 @@ final class HudModule implements Listener {
         lines.add("§r" + icon("player") + " §7Ник §f" + player.getName());
         lines.add("§r" + icon("rank") + " §7Ранг " + rank);
         lines.add("§r" + icon("coins") + " §7Монеты §6" + formatCompact(coins));
-        lines.add("§r" + icon("nexcoins") + " §7NexCoins §b" + nexCoins);
+        lines.add("§r" + icon("nexcoins") + " §7NexCoin §b" + nexCoins);
         lines.add("§r" + icon("kills") + " §7Убийства §c" + kills);
         lines.add("§r" + icon("deaths") + " §7Смерти §7" + deaths);
         if (combatSeconds > 0) {
@@ -192,7 +192,7 @@ final class HudModule implements Listener {
     private String readNexCoins(UUID id) {
         // NEXCoins wallet is hosted by NEXORA_Donate, not a separate plugin.
         Object value = callPlugin("NEXORA_Donate", "getNexCoins", id);
-        return value instanceof Number number ? formatCompact(number.longValue()) : "—";
+        return value instanceof Number number ? String.valueOf(number.longValue()) : "—";
     }
 
     private Object callPlugin(String pluginName, String methodName, UUID id) {
