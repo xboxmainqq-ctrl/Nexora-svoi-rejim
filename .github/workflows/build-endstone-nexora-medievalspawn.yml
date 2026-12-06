@@ -54,6 +54,7 @@ jobs:
               assert f"def {feature}" in source, feature
           assert "/spawnbuild confirm" in source
           assert "_read_seen_players" in source and "if player_id in self.seen_players" in source
+          assert "_teleport_online_player" in source
           print("MedievalSpawn: original site dimensions, medieval feature modules and Endstone block API verified")
           PY
       - name: Build wheel
