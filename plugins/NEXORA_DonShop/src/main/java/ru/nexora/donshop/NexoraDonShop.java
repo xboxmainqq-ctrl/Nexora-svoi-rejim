@@ -229,7 +229,6 @@ public final class NexoraDonShop extends PluginBase {
     private void drawCategory(Player player, ChestWindow window, Catalog.Category category) {
         window.set(4, balanceItem(player), null);
         List<Catalog.Good> goods = Catalog.of(category);
-        goods.sort((a, b) -> Integer.compare(priceOf(a), priceOf(b)));
         long balance = wallet.available() ? wallet.balance(player.getUniqueId()) : 0L;
         int first = 9 + (9 - goods.size()) / 2;
         for (int i = 0; i < goods.size() && i < 9; i++) {
