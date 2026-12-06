@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "endstone/NEXORA_Survival/**"
+      - "plugins/NEXORA_Seller/runtime/config.yml"
+      - "plugins/NEXORA_Survival/runtime/config.yml"
       - ".github/workflows/build-endstone-nexora-survival.yml"
   pull_request:
     paths:
@@ -21,6 +23,43 @@ jobs:
           python-version: "3.12"
       - name: Install build tools and Endstone API
         run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compare Endstone defaults with original Nukkit configs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import tomllib
+          import yaml
+
+          old_seller = yaml.safe_load(Path("plugins/NEXORA_Seller/runtime/config.yml").read_text(encoding="utf-8"))
+          old_survival = yaml.safe_load(Path("plugins/NEXORA_Survival/runtime/config.yml").read_text(encoding="utf-8"))
+          new_seller = tomllib.loads(Path("endstone/NEXORA_Seller/src/nexora_seller/config.toml").read_text(encoding="utf-8"))
+          new_survival = tomllib.loads(Path("endstone/NEXORA_Survival/src/nexora_survival/config.toml").read_text(encoding="utf-8"))
+
+          def prices(config):
+              return {str(key): {"name": str(value["name"]), "price": int(value["price"])}
+                      for key, value in config["economy"]["sell-prices"].items()}
+
+          expected_seller = prices(old_seller)
+          expected_survival = prices(old_survival)
+          assert expected_seller == expected_survival, "Original Seller and Survival price tables differ"
+          assert new_seller["economy"]["sell_prices"] == expected_seller, "Seller config lost a legacy item name or price"
+          assert new_survival["economy"]["sell_prices"] == expected_survival, "Survival config lost a legacy item name or price"
+          assert len(expected_seller) == 45, f"Expected 45 legacy sellable items, got {len(expected_seller)}"
+          assert new_seller["economy"]["currency"] == old_seller["economy"]["currency"]
+          assert new_seller["economy"]["start_balance"] == old_seller["economy"]["start-balance"]
+          assert new_survival["economy"]["currency"] == old_survival["economy"]["currency"]
+          assert new_survival["economy"]["start_balance"] == old_survival["economy"]["start-balance"]
+          assert new_survival["teleport"] == {"warmup_seconds": old_survival["teleport"]["warmup-seconds"],
+              "cooldown_seconds": old_survival["teleport"]["cooldown-seconds"],
+              "tpa_timeout_seconds": old_survival["teleport"]["tpa-timeout-seconds"],
+              "spawn_protect_radius": old_survival["teleport"]["spawn-protect-radius"]}
+          assert new_survival["chat"] == old_survival["chat"]
+          assert new_survival["start-kit-on-first-join"] == old_survival["start-kit-on-first-join"]
+          for kit_name, old_kit in old_survival["kits"].items():
+              new_kit = new_survival["kits"][kit_name]
+              assert new_kit == {"name": old_kit["name"], "cooldown_hours": old_kit["cooldown-hours"], "items": old_kit["items"]}, kit_name
+          print("Legacy config parity: all 45 named sell prices, economy, teleport, chat and all kits preserved")
+          PY
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Survival/src
       - name: Verify Endstone API imports and used members
