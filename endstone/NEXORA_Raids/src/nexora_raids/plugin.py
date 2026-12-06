@@ -198,20 +198,23 @@ class NEXORARaids(Plugin):
         location = player.location
         dimension = location.dimension
         cx, cy, cz = location.block_x, location.block_y, location.block_z
-        rng = random.Random(int(self.config.get("arena", {}).get("build_seed", 44221)))
+        arena_settings = self.config.get("arena", {})
+        rng = random.Random(int(arena_settings.get("build_seed", 44221)))
+        radius = max(8, min(36, int(arena_settings.get("radius", 18))))
+        clear_height = max(4, min(16, int(arena_settings.get("clear_height", 8))))
         player.send_message(f"{self.PREFIX}§eСоздаю Зал древнего стража...")
-        for dx in range(-18, 19):
-            for dz in range(-18, 19):
+        for dx in range(-radius, radius + 1):
+            for dz in range(-radius, radius + 1):
                 distance = math.sqrt(dx * dx + dz * dz)
-                if distance > 18:
+                if distance > radius:
                     continue
                 self._put(dimension, cx + dx, cy - 1, cz + dz, 4 if rng.randrange(5) == 0 else 1)
-                for height in range(8):
+                for height in range(clear_height):
                     self._put(dimension, cx + dx, cy + height, cz + dz, 0)
-                if distance > 15.5:
+                if distance > radius - 2.5:
                     for height in range(7 + rng.randrange(3)):
                         self._put(dimension, cx + dx, cy + height, cz + dz, 48 if rng.randrange(4) == 0 else 1)
-                if distance > 15.5 and rng.randrange(100) < 28:
+                if distance > radius - 2.5 and rng.randrange(100) < 28:
                     self._put(dimension, cx + dx, cy + 7, cz + dz, 4)
 
         for px, pz in ((-11, -11), (-11, 11), (11, -11), (11, 11)):
