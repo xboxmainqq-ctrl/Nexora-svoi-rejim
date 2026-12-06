@@ -73,7 +73,7 @@ class NEXORASurvival(Plugin):
         "unban": {"description": "Снять бан.", "usages": ["/unban <player: string>"], "permissions": ["nexora.survival.staff"]},
         "unmute": {"description": "Снять мут.", "usages": ["/unmute <player: string>"], "permissions": ["nexora.survival.staff"]},
         "shop": {"description": "Открыть магазин NEXORA.", "usages": ["/shop"]},
-        "clan": {"description": "Управление кланом.", "usages": ["/clan [action: string] [target: string]"]},
+        "clan": {"description": "Управление кланом.", "usages": ["/clan <action: string> [arguments: message]"]},
         "cc": {"description": "Чат клана.", "usages": ["/cc <message: message>"]},
         "gear": {"description": "Выдать особую экипировку.", "usages": ["/gear give <player: target> <id: string>"], "permissions": ["nexora.survival.admin"]},
     }
@@ -328,19 +328,41 @@ class NEXORASurvival(Plugin):
         if name == "sell":
             if not isinstance(sender, Player):
                 return True
+            player_id = self._uuid(sender)
+            prices = self.config.get("economy", {}).get("sell_prices", {})
+            if args and args[0].lower() == "all":
+                total = 0
+                sold = 0
+                for slot, item in enumerate(sender.inventory.contents):
+                    if item is None:
+                        continue
+                    legacy_id = next((key for key, value in self.LEGACY_ITEMS.items() if value == item.type.id), None)
+                    entry = prices.get(str(legacy_id), 0) if legacy_id is not None else 0
+                    unit_price = int(entry.get("price", 0) if isinstance(entry, dict) else entry)
+                    if unit_price <= 0:
+                        continue
+                    total += unit_price * item.amount
+                    sold += item.amount
+                    sender.inventory.set_item(slot, None)
+                if total <= 0:
+                    sender.send_message(f"{self.PREFIX}§cВ инвентаре нет предметов для продажи.")
+                    return True
+                self._set_balance(player_id, self._balance(player_id) + total)
+                sender.send_message(f"{self.PREFIX}§aПродано предметов: {sold} §8| §e+{self._money(total)}")
+                return True
             held = sender.inventory.item_in_main_hand
             if held is None:
-                sender.send_message(f"{self.PREFIX}§cВозьми предмет в руку.")
+                sender.send_message(f"{self.PREFIX}§cВозьми предмет в руку или используй /sell all.")
                 return True
             legacy_id = next((key for key, value in self.LEGACY_ITEMS.items() if value == held.type.id), None)
-            prices = self.config.get("economy", {}).get("sell_prices", {})
-            price = int(prices.get(str(legacy_id), 0)) if legacy_id is not None else 0
+            entry = prices.get(str(legacy_id), 0) if legacy_id is not None else 0
+            price = int(entry.get("price", 0) if isinstance(entry, dict) else entry)
             if price <= 0:
                 sender.send_message(f"{self.PREFIX}§cЭтот предмет нельзя продать.")
                 return True
             count = held.amount
             sender.inventory.set_item(sender.inventory.held_item_slot, None)
-            self._set_balance(self._uuid(sender), self._balance(self._uuid(sender)) + price * count)
+            self._set_balance(player_id, self._balance(player_id) + price * count)
             sender.send_message(f"{self.PREFIX}§aПродано {count} шт. за {self._money(price * count)}")
             return True
         return False
@@ -361,6 +383,9 @@ class NEXORASurvival(Plugin):
             return True
         if name in {"setspawn", "setwarp", "delwarp"} and not self._is_admin(sender):
             sender.send_message(f"{self.PREFIX}§cНедостаточно прав.")
+            return True
+        if name in {"setspawn", "setwarp"} and not isinstance(sender, Player):
+            sender.send_message(f"{self.PREFIX}§cЭту команду можно выполнить только в игре.")
             return True
         if name == "setspawn":
             self.stores["warps"].data["spawn"] = self._location_data(sender.location)
