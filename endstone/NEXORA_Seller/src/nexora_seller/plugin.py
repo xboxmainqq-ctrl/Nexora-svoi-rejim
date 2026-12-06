@@ -38,9 +38,14 @@ class NEXORASeller(Plugin):
         "sell": {
             "description": "Продать предметы через скупщика.",
             "usages": ["/sell", "/sell all", "/sell hand [amount: int]"],
+            "permissions": ["nexora.seller.use"],
         },
-        "seller": {"description": "Открыть меню скупщика.", "usages": ["/seller"]},
-        "prices": {"description": "Посмотреть цены скупки.", "usages": ["/prices"]},
+        "seller": {"description": "Открыть меню скупщика.", "usages": ["/seller"], "permissions": ["nexora.seller.use"]},
+        "prices": {"description": "Посмотреть цены скупки.", "usages": ["/prices"], "permissions": ["nexora.seller.use"]},
+    }
+
+    permissions = {
+        "nexora.seller.use": {"description": "Использовать меню скупщика.", "default": True},
     }
 
     PREFIX = "§6✦ NEXORA §8» "
