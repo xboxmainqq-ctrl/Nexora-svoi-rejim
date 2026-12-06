@@ -221,6 +221,17 @@ class NEXORARegions(Plugin):
             return False
         return abs(location.x - center[0]) <= radius and abs(location.z - center[1]) <= radius
 
+    def _overlaps_spawn(self, world: str, bounds: tuple[int, int, int, int]) -> bool:
+        center = self._spawn_center(world)
+        if center is None:
+            return False
+        radius = int(self.config.get("regions", {}).get("spawn_protect_radius", 16))
+        min_x, max_x, min_z, max_z = bounds
+        return (
+            min_x <= center[0] + radius and max_x >= center[0] - radius
+            and min_z <= center[1] + radius and max_z >= center[1] - radius
+        )
+
     @staticmethod
     def _location_world(location: Location) -> str:
         return location.dimension.level.name
@@ -374,8 +385,11 @@ class NEXORARegions(Plugin):
             return
         world = pos1[2]
         bounds = (min_x, max_x, min_z, max_z)
+        if self._overlaps_spawn(world, bounds):
+            player.send_message(f"{self.PREFIX}§cНельзя создать приват в защищённой зоне спавна.")
+            return
         if self._overlaps(world, bounds):
-            player.send_message(f"{self.PREFIX}§cЭтот участок пересекается с другим приватoм.")
+            player.send_message(f"{self.PREFIX}§cЭтот участок пересекается с другим приватом.")
             return
         clean_name = self._clean(name)[:24] or f"region-{self._claim_count(player_id) + 1}"
         key = f"{player_id}:{clean_name.casefold().replace(' ', '_')}"
@@ -453,7 +467,11 @@ class NEXORARegions(Plugin):
             player.send_message(f"{self.PREFIX}§cПосле расширения участок станет слишком большим.")
             return
         world = str(region.get("world", self.server.level.name))
-        if self._overlaps(world, (bounds["min_x"], bounds["max_x"], bounds["min_z"], bounds["max_z"]), ignore=key):
+        new_bounds = (bounds["min_x"], bounds["max_x"], bounds["min_z"], bounds["max_z"])
+        if self._overlaps_spawn(world, new_bounds):
+            player.send_message(f"{self.PREFIX}§cНельзя расширить приват в защищённую зону спавна.")
+            return
+        if self._overlaps(world, new_bounds, ignore=key):
             player.send_message(f"{self.PREFIX}§cРасширение пересекает другой приват.")
             return
         old_area = (int(region.get("max_x", 0)) - int(region.get("min_x", 0)) + 1) * (int(region.get("max_z", 0)) - int(region.get("min_z", 0)) + 1)
