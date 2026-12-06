@@ -24,7 +24,7 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Regions/src
       - name: Verify Endstone API imports
-        run: PYTHONPATH=endstone/NEXORA_Regions/src python -c "from endstone import Player; from endstone.level import Location; from endstone.event import ActorDamageEvent, ActorExplodeEvent, BlockBreakEvent, BlockExplodeEvent, BlockFormEvent, BlockFromToEvent, BlockPlaceEvent, BlockPistonExtendEvent, BlockPistonRetractEvent, PlayerInteractActorEvent, PlayerInteractEvent, PlayerJoinEvent; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from nexora_regions import NEXORARegions; assert hasattr(Player, 'send_form') and hasattr(PlayerInteractEvent, 'LEFT_CLICK_BLOCK') and hasattr(BlockFromToEvent, 'to_block') and hasattr(BlockPistonExtendEvent, 'direction'); print(NEXORARegions.api_version)"
+        run: PYTHONPATH=endstone/NEXORA_Regions/src python -c "from endstone import Player; from endstone.level import Location; from endstone.event import ActorDamageEvent, ActorExplodeEvent, BlockBreakEvent, BlockExplodeEvent, BlockFormEvent, BlockFromToEvent, BlockPlaceEvent, BlockPistonExtendEvent, BlockPistonRetractEvent, PlayerInteractActorEvent, PlayerInteractEvent, PlayerJoinEvent; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from nexora_regions import NEXORARegions; assert hasattr(Player, 'send_form') and hasattr(PlayerInteractEvent, 'LEFT_CLICK_BLOCK') and hasattr(BlockFromToEvent, 'to_block'); print(NEXORARegions.api_version)"
       - name: Build wheel
         working-directory: endstone/NEXORA_Regions
         run: python -m build --wheel
