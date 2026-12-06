@@ -220,3 +220,12 @@ The original Nukkit custom item registration and client texture pack remain unav
 ## DonShop chest dependency safety correction
 
 The optional 54-slot DOUBLE_CHEST adapter remains in the source, but it is now disabled by default via [menu].use_inventoryui=false. The currently available non-yanked InventoryUI 2.0.5 predates Bedrock 26.50 support; InventoryUI 2.0.6 adds 26.50 support but is yanked upstream for an item-duplication issue. Since this server target is Endstone 0.11.16 / Bedrock 1.26.65, the DonShop wheel no longer auto-installs InventoryUI and uses ActionForms by default. Do not enable the optional chest mode on the production world until a compatible, non-yanked release is validated on a copied world. The 54-slot layout code is retained for that future adapter. The original custom item textures remain unavailable through the supported Endstone Python API.
+
+
+## Ordinary /shop — latest version 3 catalogue port
+
+Source: `feature/nexora-menus-v2`, `plugins/NEXORA_Survival/runtime/shop.yml` and the decompiled `ShopModule.java` / `GearModule.java`. Added the complete v3 shop.yml to the Endstone Survival wheel and replaced the earlier short hard-coded shop catalogue with a data-driven loader. It contains the seven sections food, blocks, farm, resources, tools, weapons and misc, with 100+ goods, original pack counts and prices. Added detail pages and ×1/×5/×10 purchases for stackable goods, single-purchase special gear, UUID economy withdrawals, inventory slot prechecks, and refund if item delivery unexpectedly returns leftovers. The v3 loader backs up an older shop.yml before replacing it and preserves the previous file. Legacy numeric item variants are mapped to Bedrock item identifiers. New source weapon gear IDs and prices are included.
+
+Endstone UI note: the source Nukkit shop uses a fake 54-slot double-chest built from Nukkit packets and fake block entities. That packet/window API is not supported by Endstone's public Python API. This migration therefore uses native ActionForms, retaining the catalog and purchase logic without injecting protocol packets or depending on an unverified chest library. `/donshop` remains a separate NEXCoins shop.
+
+Test status: awaiting the Survival build workflow with v3 catalog parse/package assertions. No server/game testing performed.
