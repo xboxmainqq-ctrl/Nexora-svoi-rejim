@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "endstone-nexora-mapbuilder"
+version = "1.0.0"
+description = "NEXORA Arden map builder for Endstone"
+requires-python = ">=3.12"
+
+[project.entry-points."endstone"]
+nexora_mapbuilder = "nexora_mapbuilder:NEXORAMapBuilder"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nexora_mapbuilder"]
