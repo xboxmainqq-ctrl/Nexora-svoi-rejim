@@ -56,9 +56,11 @@ class NEXORARegions(Plugin):
             "description": "Управление приватами NEXORA.",
             "usages": ["/rg", "/rg <action: string> [arguments: message]"],
             "aliases": ["region", "regions"],
+            "permissions": ["nexora.regions.use"],
         },
     }
     permissions = {
+        "nexora.regions.use": {"description": "Использовать команды регионов.", "default": True},
         "nexora.regions.admin": {
             "description": "Администраторский обход защиты и управление регионами.",
             "default": "op",
