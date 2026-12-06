@@ -113,6 +113,35 @@ class NEXORASeller(Plugin):
         if self.balances is not None:
             self.balances.save()
 
+    @staticmethod
+    def _merge_legacy_balance_data(data: dict[str, Any], raw: dict[str, Any]) -> int:
+        """Merge seller-balances.yml records without replacing existing JSON values."""
+        changed = 0
+        balances = raw.get("balances", {})
+        names = raw.get("names", {})
+        if isinstance(balances, dict):
+            for player_id, value in balances.items():
+                key = str(player_id)
+                if key in data:
+                    continue
+                try:
+                    data[key] = max(0, int(value))
+                    changed += 1
+                except (TypeError, ValueError, OverflowError):
+                    continue
+        if isinstance(names, dict):
+            existing_names = data.get("_names")
+            if existing_names is None:
+                existing_names = {}
+                data["_names"] = existing_names
+            if isinstance(existing_names, dict):
+                for key, value in names.items():
+                    player_id = str(key)
+                    if player_id not in existing_names:
+                        existing_names[player_id] = str(value)
+                        changed += 1
+        return changed
+
     def _import_legacy_balances(self) -> None:
         if self.balances is None:
             return
@@ -124,32 +153,7 @@ class NEXORASeller(Plugin):
             raw = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
             if not isinstance(raw, dict):
                 raise ValueError("YAML root must be a mapping")
-            changed = 0
-            balances = raw.get("balances", {})
-            names = raw.get("names", {})
-            if isinstance(balances, dict):
-                for player_id, value in balances.items():
-                    key = str(player_id)
-                    if key in self.balances.data:
-                        continue
-                    try:
-                        self.balances.data[key] = max(0, int(value))
-                        changed += 1
-                    except (TypeError, ValueError, OverflowError):
-                        continue
-            if isinstance(names, dict):
-                existing_names = self.balances.data.get("_names")
-                if not isinstance(existing_names, dict):
-                    if existing_names is None:
-                        existing_names = {}
-                        self.balances.data["_names"] = existing_names
-                    else:
-                        existing_names = {}
-                for key, value in names.items():
-                    player_id = str(key)
-                    if player_id not in existing_names:
-                        existing_names[player_id] = str(value)
-                        changed += 1
+            changed = self._merge_legacy_balance_data(self.balances.data, raw)
             if changed:
                 self.balances.save()
                 self.logger.info(
