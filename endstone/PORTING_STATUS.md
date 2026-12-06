@@ -28,7 +28,7 @@ The repository currently contains these 12 Nukkit-MOT plugin projects/artifact f
 | NEXORA_Dungeons | JAR, plugin.yml, decompiled Java | Endstone 1.0.0 first port committed; CI build passed, not game-tested |
 | NEXORA_MapBuilder | Maven Java project and decompiled reference | Endstone first port committed; CI build passed, not game-tested |
 | NEXORA_PluginManager | Maven Java project and decompiled reference | Endstone 1.0.0 first port committed; CI build passed, not game-tested |
-| NEXORA_RealisticWorldGen | Maven Java project and decompiled reference | Not ported; requires custom chunk-generator capability assessment |
+| NEXORA_RealisticWorldGen | Maven Java project and decompiled reference | Blocked: Endstone 0.11.x Python API has no supported custom chunk-generator registration or chunk block-buffer API; no unsafe post-generation mass edits will be used |
 
 Some folders contain decompiled Java rather than original authoring source. Those files are behavioural references; they must be reviewed and rewritten in Python, not mechanically translated.
 
@@ -73,8 +73,8 @@ The first slice is a migration milestone, not a claim that Survival is complete 
 ## Next migration order
 
 1. Finish Core/Survival/Seller/Regions data compatibility and visual/runtime refinements.
-2. Port NEXORA_RealisticWorldGen after confirming Endstone exposes a supported custom chunk-generation API; do not simulate terrain by unsafe mass block edits.
-4. Validate all first-port plugins together on a copied Endstone world before production.
+2. Keep NEXORA_RealisticWorldGen on hold until Endstone exposes a supported native chunk-generator extension point; the original Java generator remains untouched on `main`.
+3. Validate all first-port plugins together on a copied Endstone world before production.
 
 ## Test status
 
@@ -168,3 +168,16 @@ Ported:
 - Protects the manager itself from reload.
 
 As on Nukkit-MOT, this is a lifecycle restart only; it does not replace a loaded Python module or install a new wheel without a full server restart.
+
+
+## NEXORA_RealisticWorldGen compatibility assessment
+
+The legacy generator is a real chunk generator: it invokes the native Nukkit generator first, then reshapes each generated chunk using a deterministic seed/coordinate terrain model (continents, ocean basins, mountain ridges, valleys, rivers, lakes, surface materials and biome selection).
+
+The Endstone 0.11.x Python API does not expose an equivalent generator registry or a mutable chunk block-buffer interface. Its public Chunk wrapper exposes chunk coordinates and owning level/dimension, while block access is exposed separately through Dimension. Chunk load events are notifications, not a supported generation hook. Rewriting terrain by scheduling thousands of ordinary block edits after chunks load would be unsafe, expensive, and would not preserve the old generator's semantics.
+
+Decision:
+- Do not publish a fake Python world generator or run mass block edits on live chunks.
+- Keep the original Nukkit-MOT generator and its source/JAR untouched on `main`.
+- Revisit this port only with a supported Endstone native extension/generator API or a server-side engine hook that can safely populate chunk data before it is exposed to players.
+- The old deterministic terrain algorithm remains the reference for that future native implementation.
