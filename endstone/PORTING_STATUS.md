@@ -115,7 +115,7 @@ Ported:
 - Legacy `claims.yml` and `trust.yml` import, including owner/co-owner names; source files remain unchanged.
 - Shared Survival economy bridge for claim fees and refunds.
 
-Remaining refinement: visual selection borders, the full original region GUI, and validation against a real copy of the old claims/trust files. Piston protection currently checks a conservative 12-block envelope because Endstone's piston events do not expose facing direction.
+Remaining refinement: visual selection borders and validation against a real copy of the old claims/trust files. The root menu now includes ActionForms for trust, co-owners, expansion, flags and transfer. Piston protection currently checks a conservative 12-block envelope because Endstone's piston events do not expose facing direction.
 
 
 ## Endstone NEXORA_Quests 1.0.0 — first migration slice
@@ -240,3 +240,13 @@ Test status: Survival CI succeeded in run 47623858359: https://github.com/xboxma
 - Added CI assertions for all 16 solid presets, all four gradients, exact RGB formatting and per-character gradient output.
 
 This is source-level and CI validation only. Client rendering and the clan menu still require a copied-world in-game check; no live server was tested.
+
+
+## Regions management GUI refinement — 2026-12-06
+
+- Expanded /rg from the basic eight-button menu into a full management hub: selection wand, pos1/pos2, create, info, list, unclaim, trusted players, co-owners, expansion, protection flags and transfer.
+- Added separate ActionForms for trust add/remove, co-owner add/remove/list, expansion presets (5/10/20 blocks in each direction), per-claim flag toggles, and online-player transfer.
+- Existing command handlers remain the source of permission and ownership checks; the forms only collect the user's selection and route to those handlers.
+- Added CI checks that the new menu handlers and all four supported region flags are present.
+
+This change is source/CI validation only. Selection visuals, precise piston-boundary checks, and imported data still need copied-world validation; no live server was tested.
