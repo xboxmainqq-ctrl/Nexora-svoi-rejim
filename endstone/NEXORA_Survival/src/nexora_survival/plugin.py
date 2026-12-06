@@ -637,8 +637,10 @@ class NEXORASurvival(Plugin):
         self.report_cooldowns[player_id] = now
         cooldowns[player_id] = now
         self._save("reports")
-        self.server.broadcast(f"{self.PREFIX}§cНовая жалоба #{report_id} §8| §f{args[0]} §8| §7от §f{sender.name} §8— §7/reports",
-                              "nexora.survival.staff")
+        staff_message = f"{self.PREFIX}§cНовая жалоба #{report_id} §8| §f{args[0]} §8| §7от §f{sender.name} §8— §7/reports"
+        for online in self.server.online_players:
+            if self._is_staff(online):
+                online.send_message(staff_message)
         sender.send_message(f"{self.PREFIX}§aЖалоба отправлена администрации.")
         return True
 
