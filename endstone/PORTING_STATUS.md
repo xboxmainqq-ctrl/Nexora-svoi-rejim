@@ -20,8 +20,8 @@ The repository currently contains these 12 Nukkit-MOT plugin projects/artifact f
 |---|---|---|
 | NEXORA_AdminRanks | JAR, plugin.yml, config.yml, decompiled Java | Partially consolidated into NEXORA_Core 0.1.0 |
 | NEXORA_Donate | JAR, plugin.yml, config.yml, decompiled Java | Partially consolidated into NEXORA_Core 0.1.0 |
-| NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | In progress: Endstone 0.1.0 first slice committed |
-| NEXORA_Seller | JAR, config.yml, plugin.yml, decompiled Java | Not ported |
+| NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | Endstone 0.1.0 first port committed; CI build passed, not game-tested |
+| NEXORA_Seller | JAR, config.yml, decompiled Java | Endstone 0.1.0 first port committed; CI build pending |
 | NEXORA_Regions | JAR, config.yml, plugin.yml, decompiled Java modules | Not ported |
 | NEXORA_Quests | JAR, plugin.yml, decompiled Java | Not ported |
 | NEXORA_Raids | JAR, plugin.yml, decompiled Java | Not ported |
@@ -53,7 +53,7 @@ Commands:
 Added as a separate Python wheel project in `endstone/NEXORA_Survival`.
 
 Ported in this slice:
-- Economy: balance, transfers, baltop, admin balance changes, selling held items.
+- Economy: balance, transfers, baltop and admin balance changes; item selling is handled by the separate NEXORA_Seller plugin.
 - Homes, spawn, warps and player-to-player teleport requests.
 - Starter, daily and donor kits with the legacy item lists and cooldowns.
 - Reports with a one-minute player cooldown and staff visibility.
@@ -65,7 +65,6 @@ Ported in this slice:
 - UUID-based storage with atomic writes.
 
 Still to port from the original Survival project:
-- Custom weapon hit effects and armor-set damage reduction.
 - Exact RGB clan-tag rendering and the original color-selection form behaviour.
 - Validate YAML field mappings against a copy of the real Nukkit plugin data folder.
 - Review command syntax and runtime behaviour on the actual MCPEHost server.
@@ -76,7 +75,7 @@ The first slice is a migration milestone, not a claim that Survival is complete 
 
 1. Complete Core: permissions, staff rank integration, legacy data import.
 2. NEXORA_Survival: economy, homes/warps/spawn, TPA, kits, chat/clans, moderation, reports, shop and custom gear.
-3. NEXORA_Seller and NEXORA_Regions.
+3. Finish NEXORA_Seller and port NEXORA_Regions.
 4. NEXORA_Quests, NEXORA_Raids and NEXORA_Dungeons.
 5. NEXORA_Beasts.
 6. NEXORA_MapBuilder, NEXORA_PluginManager and NEXORA_RealisticWorldGen.
