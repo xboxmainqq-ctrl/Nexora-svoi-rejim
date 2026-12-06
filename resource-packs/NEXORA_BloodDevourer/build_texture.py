@@ -1,85 +1,134 @@
 from PIL import Image, ImageDraw, ImageFilter
 import math, random, os
 
-random.seed(731904)
+random.seed(902641)
 SIZE = 256
 out = "resource-packs/NEXORA_BloodDevourer/textures/entity/blood_devourer.png"
 os.makedirs(os.path.dirname(out), exist_ok=True)
 
-# Deep layered crimson hide: noisy stone, dark marbling and hot inner glow.
-im = Image.new("RGBA", (SIZE, SIZE), (24, 3, 9, 255))
-pix = im.load()
+# Layered volcanic hide: crimson, wine-purple shadows and hot orange fissures.
+im = Image.new("RGBA", (SIZE, SIZE), (18, 3, 12, 255))
+p = im.load()
 for y in range(SIZE):
     for x in range(SIZE):
-        n = random.randint(-13, 13)
-        wave = (math.sin(x * 0.105 + math.sin(y * 0.07) * 2.4) +
-                math.sin(y * 0.14 - x * 0.035)) * 0.5
-        ridge = max(0, 1.0 - abs(wave - 0.45) * 5.5)
-        r = int(66 + 34 * wave + 23 * ridge + n)
-        g = int(5 + 7 * ridge + n * 0.18)
-        b = int(13 + 8 * ridge + n * 0.25)
-        # Scattered ember pores and cooled black-red scars.
-        if random.random() < 0.035:
-            r, g, b = 22 + n, 2, 8
-        if random.random() < 0.009:
-            r, g, b = 178 + n, 22 + n // 2, 27 + n // 3
-        pix[x, y] = (max(0,r), max(0,g), max(0,b), 255)
+        n = random.randint(-15, 15)
+        a = math.sin(x * .075 + math.sin(y * .043) * 2.8)
+        b = math.sin(y * .11 - x * .027)
+        c = math.sin((x + y) * .19)
+        ridge = max(0, 1 - abs(a - b * .35) * 2.8)
+        r = int(42 + 34 * ridge + 16 * a + n)
+        g = int(5 + 9 * max(0, c) + n * .12)
+        bl = int(17 + 20 * max(0, -a) + n * .35)
+        if random.random() < .045:
+            r, g, bl = 12 + n, 2, 10 + n
+        if random.random() < .012:
+            r, g, bl = 150 + n, 18 + n // 2, 35 + n
+        p[x, y] = (max(0,min(255,r)), max(0,min(255,g)),
+                   max(0,min(255,bl)), 255)
 
 d = ImageDraw.Draw(im, "RGBA")
 
-# Organic branching magma fissures, with a dark rim and a hot red core.
-for _ in range(44):
-    x = random.randint(0, SIZE - 1)
-    y = random.randint(0, SIZE - 1)
-    points = [(x, y)]
-    angle = random.uniform(0, math.tau)
-    for step in range(random.randint(5, 15)):
-        angle += random.uniform(-0.75, 0.75)
-        x = max(0, min(SIZE - 1, x + math.cos(angle) * random.randint(3, 8)))
-        y = max(0, min(SIZE - 1, y + math.sin(angle) * random.randint(3, 8)))
-        points.append((int(x), int(y)))
-    d.line(points, fill=(20, 1, 7, 230), width=random.randint(3, 5))
-    d.line(points, fill=(174, 13, 27, 245), width=2)
-    d.line(points, fill=(255, 67, 37, 235), width=1)
+# Organic branching lava veins with layered glow.
+for _ in range(72):
+    x, y = random.randrange(SIZE), random.randrange(SIZE)
+    pts = [(x,y)]
+    ang = random.random() * math.tau
+    for _ in range(random.randint(4, 13)):
+        ang += random.uniform(-.8, .8)
+        x = max(0,min(255,x + math.cos(ang)*random.randint(2,7)))
+        y = max(0,min(255,y + math.sin(ang)*random.randint(2,7)))
+        pts.append((int(x),int(y)))
+    d.line(pts, fill=(8,0,9,230), width=4)
+    d.line(pts, fill=(126,5,34,255), width=3)
+    d.line(pts, fill=(244,35,27,255), width=1)
+    if len(pts) > 5 and random.random() < .55:
+        k = random.randint(2,len(pts)-2)
+        q = pts[k]
+        d.line([q,(q[0]+random.randint(-8,8),q[1]+random.randint(-9,9))],
+               fill=(255,116,39,230), width=1)
 
-# Hard overlapping obsidian plates with bevels, chips and glowing seams.
-tiles = [(0,0),(64,0),(128,0),(192,0),(0,64),(64,64),
-         (128,64),(192,64),(0,128),(64,128),(128,128),(192,128)]
-for tx, ty in tiles:
-    inset = random.randint(2, 5)
-    poly = [(tx+inset,ty+3),(tx+45,ty+inset),(tx+60,ty+13),
-            (tx+57,ty+54),(tx+35,ty+61),(tx+5,ty+52)]
-    d.polygon(poly, fill=(35, 4, 12, 245), outline=(119, 12, 27, 255))
-    d.line(poly + [poly[0]], fill=(208, 29, 38, 210), width=2)
-    # Scratches and tiny hot seams across each plate.
-    for _ in range(7):
-        sx = tx + random.randint(8, 54)
-        sy = ty + random.randint(8, 54)
-        d.line((sx, sy, sx + random.randint(-8, 8), sy + random.randint(3, 13)),
-               fill=(145, 17, 29, 190), width=1)
-    d.polygon([(tx+12,ty+18),(tx+22,ty+11),(tx+18,ty+28)],
-              fill=(255, 54, 29, 150))
+# Twelve individually faceted obsidian armor plates, each with metal trim,
+# scratches, rivets and small glowing runes.
+for tx, ty in [(0,0),(64,0),(128,0),(192,0),(0,64),(64,64),
+               (128,64),(192,64),(0,128),(64,128),(128,128),(192,128)]:
+    cx, cy = tx+32, ty+32
+    poly = [(tx+5,ty+13),(tx+19,ty+4),(tx+49,ty+7),
+            (tx+60,ty+23),(tx+54,ty+53),(tx+32,ty+61),
+            (tx+8,ty+49),(tx+2,ty+29)]
+    d.polygon(poly, fill=(28,5,17,255), outline=(159,26,43,255))
+    d.line(poly+[poly[0]], fill=(226,77,39,230), width=2)
+    d.line([(tx+10,ty+17),(tx+23,ty+10),(tx+47,ty+13)],
+           fill=(255,163,66,210), width=1)
+    # layered scales
+    for row in range(3):
+        for col in range(3):
+            sx, sy = tx+13+col*13, ty+23+row*11
+            d.polygon([(sx,sy),(sx+6,sy-3),(sx+11,sy+2),
+                       (sx+7,sy+8),(sx+1,sy+6)],
+                      fill=(65+row*8,8,25,245), outline=(120,20,39,220))
+    # etched runic marks and rivets
+    d.line([(cx-3,cy-8),(cx+2,cy-2),(cx-2,cy+4),(cx+4,cy+10)],
+           fill=(255,106,38,235), width=2)
+    for rx, ry in [(tx+10,ty+20),(tx+51,ty+24),(tx+31,ty+53)]:
+        d.ellipse((rx-2,ry-2,rx+2,ry+2), fill=(255,178,86,255),
+                  outline=(76,13,22,255))
+    for _ in range(9):
+        sx, sy = tx+random.randint(8,55), ty+random.randint(12,55)
+        d.line((sx,sy,sx+random.randint(-7,7),sy+random.randint(2,9)),
+               fill=(190,40,47,190), width=1)
 
-# Face tile: glowing eyes, angular brow and a furnace-like mouth.
-d.rectangle((2, 194, 61, 253), fill=(19, 2, 8, 255))
-d.polygon([(7,211),(24,199),(29,215),(18,223)], fill=(68,5,14,255))
-d.polygon([(34,215),(42,199),(58,211),(47,223)], fill=(68,5,14,255))
-for ex in (10, 36):
-    d.polygon([(ex,218),(ex+8,211),(ex+17,218),(ex+8,224)],
-              fill=(255, 44, 13, 255))
-    d.line((ex+3,218,ex+14,218), fill=(255, 190, 74, 255), width=2)
-d.polygon([(17,232),(46,232),(40,246),(23,246)], fill=(5,1,5,255))
-for tx in range(20, 45, 6):
-    d.polygon([(tx,233),(tx+3,233),(tx+2,239)], fill=(220,184,143,255))
+# Face panel: layered brow, molten eyes, cheek armor and jagged teeth.
+d.rectangle((2,194,61,253), fill=(15,2,11,255))
+d.polygon([(5,211),(18,198),(30,207),(27,220),(13,224)],
+          fill=(58,7,23,255), outline=(190,39,44,255))
+d.polygon([(33,207),(47,198),(60,211),(52,224),(36,220)],
+          fill=(58,7,23,255), outline=(190,39,44,255))
+for ex in (9,35):
+    d.polygon([(ex,217),(ex+8,210),(ex+18,217),(ex+9,225)],
+              fill=(255,52,16,255))
+    d.line((ex+3,217,ex+15,217), fill=(255,220,117,255), width=2)
+d.polygon([(15,231),(48,231),(43,248),(21,248)],
+          fill=(4,1,7,255), outline=(220,43,32,255))
+for tx in range(18,47,5):
+    d.polygon([(tx,232),(tx+3,232),(tx+2,241)], fill=(235,207,166,255))
+d.line((18,250,45,250), fill=(255,92,28,255), width=2)
 
-# Horns and claws: aged bone, dark roots and warm ivory tips.
-d.rectangle((66, 194, 125, 253), fill=(25, 3, 9, 255))
-for hx in (70, 88, 106):
-    d.polygon([(hx,249),(hx+5,204),(hx+13,249)], fill=(53,34,32,255))
-    d.polygon([(hx+4,242),(hx+6,211),(hx+10,242)], fill=(190,157,126,255))
-    d.line((hx+5,238,hx+7,215), fill=(238,211,172,255), width=2)
+# Horn / claw tile: ivory gradients, dark keratin roots and gold bands.
+d.rectangle((66,194,125,253), fill=(22,4,13,255))
+for hx in (69,87,105):
+    d.polygon([(hx,250),(hx+5,202),(hx+14,250)],
+              fill=(57,34,34,255), outline=(181,119,76,255))
+    d.polygon([(hx+4,244),(hx+7,211),(hx+11,244)],
+              fill=(211,183,143,255))
+    d.line((hx+6,239,hx+8,214), fill=(255,230,184,255), width=2)
+    d.line((hx+3,231,hx+10,231), fill=(177,91,51,255), width=2)
 
-# Fine grain and edge darkening make the texture read as rugged armor.
-im = im.filter(ImageFilter.GaussianBlur(0.18))
+# Chest-core / sigil tile: bright orange heart surrounded by purple-black ribs.
+d.rectangle((130,194,189,253), fill=(18,2,13,255))
+d.polygon([(160,201),(179,220),(171,243),(160,250),(149,243),(141,220)],
+          fill=(73,5,31,255), outline=(196,27,48,255))
+d.polygon([(160,207),(172,222),(166,239),(160,245),(154,239),(148,222)],
+          fill=(255,54,18,255), outline=(255,167,51,255))
+d.ellipse((154,216,166,232), fill=(255,221,111,255))
+for i in range(4):
+    d.line((144+i*3,211,151+i*2,220), fill=(239,69,44,230), width=2)
+    d.line((176-i*3,211,169-i*2,220), fill=(239,69,44,230), width=2)
+
+# Extra accents: bronze chains, bone fragments and violet shadow markings.
+d.rectangle((194,194,253,253), fill=(17,3,14,255))
+for x in (202,218,234,248):
+    d.line((x,199,x-5,215,x+3,229,x-4,246),
+           fill=(190,111,49,255), width=3)
+    d.line((x-1,199,x-6,215,x+2,229,x-5,246),
+           fill=(255,194,94,180), width=1)
+for _ in range(28):
+    x,y=random.randint(195,252),random.randint(195,252)
+    r=random.randint(1,3)
+    d.ellipse((x-r,y-r,x+r,y+r),
+              fill=random.choice([(255,74,28,230),(126,25,91,220),
+                                  (235,169,86,230),(232,44,52,230)]))
+
+# Fine grain preserves a rugged, hand-painted look without blurring the runes.
+im = im.filter(ImageFilter.GaussianBlur(0.10))
 im.save(out, optimize=True)
 print(out)
