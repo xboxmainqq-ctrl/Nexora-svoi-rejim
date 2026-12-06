@@ -261,3 +261,14 @@ This change is source/CI validation only. Selection visuals, precise piston-boun
 - Core CI passed in run 47624753514: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47624753514.
 
 This confirms the Python import, rank validation and wheel build only; no live server was tested.
+
+
+## Seller/Survival configuration parity — 2026-12-06
+
+- Compared the original Nukkit `plugins/NEXORA_Seller/runtime/config.yml` and `plugins/NEXORA_Survival/runtime/config.yml` against both Endstone TOML defaults.
+- Restored the original item display names alongside exact prices for all 45 sellable legacy item IDs in both Endstone configs. TOML uses nested `[economy.sell_prices."<id>"]` records with `name` and `price`, which both Seller and Survival price readers already support.
+- Preserved Seller's 100-coin standalone starting balance, shared currency and prices; preserved Survival's 100-coin starting balance, currency, teleport warmup/cooldown/TPA timeout/spawn-protection settings, chat enabled/format, first-join kit toggle, and exact start/daily/donate kit item lists and cooldowns.
+- The `vip` kit key is intentionally retained as an internal compatibility key for the existing Core `has_kit` bridge and imported cooldown records; its user-facing label is `Донат-набор`, not a VIP rank.
+- Added CI parity checks that parse the original YAML and new TOML, compare every name and price, and validate all other migrated Survival settings. Both Seller and Survival workflows now run these checks and trigger when either original source config changes.
+
+No live server or in-game testing was performed; this is configuration-source parity validation plus the normal wheel build.
