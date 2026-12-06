@@ -148,6 +148,64 @@ def paint_tile(rect, bone, face, cube_index):
             d.line((x0+2,y0+h//2,cx,y0+2,x0+w-3,y0+h//2),
                    fill=(255,107,43,210),width=1)
 
+    # Part-specific heraldry: each major body section gets its own visual identity.
+    if w >= 14 and h >= 14:
+        bone_key = bone.lower()
+        bronze = (224, 153, 77, 245)
+        pale = (255, 202, 132, 235)
+        blood = (146, 12, 42, 245)
+        if "shoulder" in bone_key:
+            # Heavy shoulder plates: layered rim + a prominent blood crest.
+            d.rounded_rectangle((x0+2,y0+2,x0+w-3,y0+h-3),
+                                radius=max(2,min(w,h)//7), outline=bronze, width=2)
+            d.polygon([(cx, y0+h//5),(cx+w//5,cy),(cx, y0+4*h//5),
+                       (cx-w//5,cy)], fill=(56,5,25,220), outline=pale)
+            d.line((cx, y0+h//4, cx, y0+3*h//4), fill=(255,79,43,255), width=2)
+            d.ellipse((cx-2,cy-2,cx+2,cy+2), fill=(255,220,135,255))
+        elif "head" in bone_key:
+            # Fine brow engraving and cheek scars frame the face.
+            d.line((x0+3,y0+h//4,cx, y0+2), fill=bronze, width=2)
+            d.line((cx,y0+2,x0+w-4,y0+h//4), fill=bronze, width=2)
+            d.line((x0+3,y0+h//2,x0+w//5,y0+3*h//4,x0+w//3,y0+h-3),
+                   fill=blood,width=2)
+            d.line((x0+w-4,y0+h//2,x0+4*w//5,y0+3*h//4,x0+2*w//3,y0+h-3),
+                   fill=blood,width=2)
+        elif "arm" in bone_key:
+            # Bracer-like bands and claw-side studs.
+            for band_y in (y0+h//4, y0+h//2, y0+3*h//4):
+                d.line((x0+2,band_y,x0+w-3,band_y-1),fill=(34,3,20,255),width=3)
+                d.line((x0+2,band_y-1,x0+w-3,band_y-2),fill=bronze,width=1)
+            for stud_y in (y0+h//5,y0+4*h//5):
+                d.polygon([(cx,stud_y-3),(cx+3,stud_y),(cx,stud_y+3),(cx-3,stud_y)],
+                          fill=pale)
+        elif "leg" in bone_key:
+            # Greaves with a central raised ridge.
+            d.line((cx,y0+3,cx,y0+h-4),fill=(27,2,17,255),width=4)
+            d.line((cx-1,y0+3,cx-1,y0+h-4),fill=bronze,width=1)
+            for band_y in (y0+h//3,y0+2*h//3):
+                d.line((x0+3,band_y,x0+w-4,band_y),fill=blood,width=2)
+                d.line((x0+4,band_y-2,x0+w-5,band_y-2),fill=bronze,width=1)
+        elif "tail" in bone_key:
+            # Alternating segmented rings lead to a brighter stinger.
+            for band_x in (x0+w//4,x0+w//2,x0+3*w//4):
+                d.line((band_x,y0+2,band_x+1,y0+h-3),fill=(27,2,16,255),width=3)
+                d.line((band_x-1,y0+3,band_x,y0+h-4),fill=bronze,width=1)
+            d.polygon([(cx,y0+2),(cx+3,cy),(cx,y0+h-3),(cx-3,cy)],
+                      outline=(255,92,42,255))
+        elif "waist" in bone_key:
+            # Tattered royal sash, hem stitching and a central clasp.
+            d.line((x0+2,y0+h-5,x0+w-3,y0+h-5),fill=bronze,width=2)
+            for stitch_x in range(x0+4,x0+w-3,5):
+                d.line((stitch_x,y0+h-8,stitch_x+2,y0+h-5),fill=pale,width=1)
+            d.polygon([(cx,cy-5),(cx+5,cy),(cx,cy+5),(cx-5,cy)],
+                      fill=(65,4,25,255),outline=bronze)
+        elif "horn" in bone_key or "crown" in bone_key:
+            # Crown etching: thin gold runes along the bone.
+            for rune_x in (x0+w//3,x0+2*w//3):
+                d.line((rune_x,y0+3,rune_x-2,cy,rune_x+2,y0+h-4),
+                       fill=bronze,width=1)
+                d.point((rune_x,cy),fill=pale)
+
     # Main head's front face: eyes and a jagged furnace mouth, only once.
     if bone == "head" and cube_index == 0 and face == "north" and w >= 20 and h >= 18:
         d.rectangle((x0,y0,x0+w-1,y0+h-1), fill=(29,3,20,255))
