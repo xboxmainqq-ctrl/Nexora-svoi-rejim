@@ -16,6 +16,8 @@ Python port of the legacy NEXORA_Survival plugin for Endstone 0.11 / Minecraft B
 - Special gear from the new catalogue, including the weapon effects and armor-set bonuses; item prices follow the newer source GearModule
 - Old `shop.yml` is backed up as `shop-old.yml` before the v3 catalogue is installed; the old file is not silently discarded
 - UUID-based JSON persistence, atomic writes and guarded legacy YAML import
+- Exact parity with the original Survival YAML config: teleport timings, spawn-protection radius, chat format, first-join kit toggle, all three kit definitions and the full 45-entry named sell-price table
+- `vip` remains only the internal legacy kit key for cooldown/data compatibility; its displayed name remains `Донат-набор`.
 
 ## Shop UI compatibility
 
