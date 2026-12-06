@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 final class EnchantmentModule implements Listener {
-    private static final String[] IDS = {"power", "vampirism", "execution", "flame"};
+    private static final String[] IDS = {"power", "vampirism", "execution", "flame", "sharpness"};
     private final NEXORACustomEnchantments plugin;
 
     EnchantmentModule(NEXORACustomEnchantments plugin) { this.plugin = plugin; }
@@ -85,8 +85,12 @@ final class EnchantmentModule implements Listener {
         int execution = enchants.getOrDefault("execution", 0);
         int vampirism = enchants.getOrDefault("vampirism", 0);
         int flame = enchants.getOrDefault("flame", 0);
+        int sharpness = enchants.getOrDefault("sharpness", 0);
 
         double damage = event.getDamage();
+        // Vanilla Nukkit caps Sharpness at V. The extra levels are stored in NBT and
+        // converted into real bonus damage here: +1.25 damage for each level above V.
+        if (sharpness > 5) damage += (sharpness - 5) * 1.25;
         if (power > 0) damage += plugin.getConfig().getDouble("enchantments.power.damage-per-level", 1.0) * power;
         if (execution > 0) {
             double chance = plugin.getConfig().getDouble("enchantments.execution.chance-per-level", 0.04) * execution;
