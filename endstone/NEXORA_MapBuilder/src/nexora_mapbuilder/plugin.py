@@ -55,10 +55,11 @@ class NEXORAMapBuilder(Plugin):
                 "/mapbuilder build arden",
             ],
             "aliases": ["mb", "nexoramb"],
-            "permissions": ["nexora.mapbuilder.admin"],
+            "permissions": ["nexora.mapbuilder.use"],
         },
     }
     permissions = {
+        "nexora.mapbuilder.use": {"description": "Использовать команды MapBuilder.", "default": True},
         "nexora.mapbuilder.admin": {
             "description": "Управление точками и генератором карты NEXORA.",
             "default": "op",
