@@ -30,6 +30,7 @@ jobs:
           python - <<'PY'
           import yaml
           from pathlib import Path
+          from nexora_survival import NEXORASurvival
           path = Path("endstone/NEXORA_Survival/src/nexora_survival/shop.yml")
           catalog = yaml.safe_load(path.read_text(encoding="utf-8"))
           sections = catalog["sections"]
@@ -38,7 +39,15 @@ jobs:
           assert set(sections) == {"food", "blocks", "farm", "resources", "tools", "weapons", "misc"}
           assert total >= 100, f"expected full shop catalogue, got {total}"
           assert all("price" in good or "gear" in good for section in sections.values() for good in section["goods"].values())
-          print(f"Shop catalogue v3: {len(sections)} sections, {total} goods")
+          for section in sections.values():
+              for good in section["goods"].values():
+                  if "gear" in good:
+                      assert good["gear"] in NEXORASurvival.GEAR_CATALOG, f"missing gear: {good['gear']}"
+                  else:
+                      parts = [int(value) for value in str(good["item"]).split(":")]
+                      legacy_id, meta = parts[0], parts[1] if len(parts) > 1 else 0
+                      assert (legacy_id, meta) in NEXORASurvival.LEGACY_ITEM_VARIANTS or legacy_id in NEXORASurvival.LEGACY_ITEMS, f"missing item mapping: {good['item']}"
+          print(f"Shop catalogue v3: {len(sections)} sections, {total} goods; all gear and legacy item IDs mapped")
           PY
       - name: Build wheel
         working-directory: endstone/NEXORA_Survival
