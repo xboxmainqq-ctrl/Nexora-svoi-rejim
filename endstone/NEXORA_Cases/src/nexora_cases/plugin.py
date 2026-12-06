@@ -187,18 +187,27 @@ class NEXORACases(Plugin):
                 removed = self.blocks.setdefault("locations", {}).pop(location_key, None)
                 if removed:
                     self._atomic_save(self.blocks_path, self.blocks)
+                    self._refresh_floating_text()
                     player.send_message("§aПривязка кейса к сундуку снята.")
                 else:
                     player.send_message("§cНа этом сундуке кейс не установлен.")
             else:
                 self.blocks.setdefault("locations", {})[location_key] = pending
                 self._atomic_save(self.blocks_path, self.blocks)
+                self._refresh_floating_text()
                 player.send_message(f"§aСундук стал кейсом: {self.TITLES[pending]}§a.")
             return
         case_id = self.blocks.setdefault("locations", {}).get(location_key)
         if case_id:
             event.is_cancelled = True
             self._open_case(player, case_id)
+
+    def _refresh_floating_text(self) -> None:
+        floating = self.server.plugin_manager.get_plugin("nexora_floatingtext")
+        if floating is not None:
+            refresh = getattr(floating, "refresh_case_holograms", None)
+            if callable(refresh):
+                refresh()
 
     @event_handler
     def on_player_quit(self, event: PlayerQuitEvent) -> None:

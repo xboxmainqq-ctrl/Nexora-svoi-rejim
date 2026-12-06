@@ -55,6 +55,7 @@ class NEXORAFloatingText(Plugin):
         self.actors: dict[str, list[Any]] = {}
         self._import_legacy_data()
         self._ensure_spawn_text()
+        self._remove_all_actors()
         self.register_events(self)
         for player in self.server.online_players:
             self._start_session(player)
@@ -294,7 +295,7 @@ class NEXORAFloatingText(Plugin):
         return Location(dimension, float(data.get("x", 0)), float(data.get("y", 0)), float(data.get("z", 0)))
 
     def _refresh_hologram(self, key: str, location, title: str, body: list[str]) -> None:
-        lines = [title] + body if location else []
+        lines = ([title] if title else []) + body if location else []
         current = self.actors.get(key, [])
         if len(current) != len(lines) or any(not actor.is_valid for actor in current):
             for actor in current:
