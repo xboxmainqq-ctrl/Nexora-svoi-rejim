@@ -9,11 +9,16 @@ Python port of the legacy NEXORA_Survival plugin for Endstone 0.11 / Minecraft B
 - Player teleport requests: /tpa, /tpaccept, /tpdeny
 - Kits: /kit with the legacy start/daily/vip item lists and cooldowns
 - Reports: /report and /reports
-- Moderation: /kick, /ban, /mute, /unban, /unmute
+- Moderation: /nexorakick (/nkick), /nexoraban (/nban), /mute, /nexoraunban (/nunban), /unmute. Vanilla /kick, /ban and /unban are left to the server to avoid command-name collisions.
 - Clans: create/invite/accept/deny/leave/disband/kick/promote/demote/transfer/info/list, clan chat, solid colors and preset styles
 - Category shop UI: food, blocks, farming, resources, weapons, armor and tools
 - Legacy custom gear catalogue and item delivery, with original item IDs, labels, prices and descriptions
 - UUID-based JSON persistence, atomic writes and guarded legacy YAML import
+
+## Runtime compatibility fixes
+
+- Event-handler annotations are evaluated at runtime, as required by Endstone 0.11.16; chat, damage, join and quit listeners can now be registered.
+- Custom moderation commands use NEXORA-specific names and no longer collide with Bedrock/Endstone built-in `/kick`, `/ban` and `/unban`.
 
 ## Still being ported
 
