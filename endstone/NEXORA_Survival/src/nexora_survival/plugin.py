@@ -198,8 +198,8 @@ class NEXORASurvival(Plugin):
         }
 
     def _location_from_data(self, data: dict[str, Any]) -> Location | None:
-        level = self.server.get_level(str(data.get("world", "")))
-        if level is None:
+        level = self.server.level
+        if level is None or level.name != str(data.get("world", "")):
             return None
         try:
             dimension = level.get_dimension(str(data.get("dimension", "overworld")))
@@ -551,8 +551,8 @@ class NEXORASurvival(Plugin):
         self.report_cooldowns[player_id] = now
         cooldowns[player_id] = now
         self._save("reports")
-        self.server.broadcast_message(f"{self.PREFIX}§cНовая жалоба #{report_id} §8| §f{args[0]} §8| §7от §f{sender.name} §8— §7/reports",
-                                      "nexora.survival.staff")
+        self.server.broadcast(f"{self.PREFIX}§cНовая жалоба #{report_id} §8| §f{args[0]} §8| §7от §f{sender.name} §8— §7/reports",
+                              "nexora.survival.staff")
         sender.send_message(f"{self.PREFIX}§aЖалоба отправлена администрации.")
         return True
 
