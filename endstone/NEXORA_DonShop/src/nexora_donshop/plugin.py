@@ -504,7 +504,7 @@ class NEXORADonShop(Plugin):
     def _has_item(self, player: Player, good_id: str) -> bool:
         marker = "NEXORA_DON:" + good_id
         for item in player.inventory.contents:
-            if item is not None and marker in (item.item_meta.lore or []):
+            if item is not None and any(marker in line for line in (item.item_meta.lore or [])):
                 return True
         return False
 
@@ -527,7 +527,8 @@ class NEXORADonShop(Plugin):
                 if offhand is not None:
                     lore = offhand.item_meta.lore or []
                     for good_id, good in self.GOODS.items():
-                        if good["cat"] == "orb" and "NEXORA_DON:" + good_id in lore:
+                        marker = "NEXORA_DON:" + good_id
+                        if good["cat"] == "orb" and any(marker in line for line in lore):
                             merge(good_id)
 
                 armor = [player.inventory.helmet, player.inventory.chestplate,
@@ -535,7 +536,7 @@ class NEXORADonShop(Plugin):
                 for good_id, good in self.GOODS.items():
                     if good["cat"] == "armor" and good.get("set"):
                         marker = "NEXORA_DON:" + good_id
-                        if all(piece is not None and marker in (piece.item_meta.lore or []) for piece in armor):
+                        if all(piece is not None and any(marker in line for line in (piece.item_meta.lore or [])) for piece in armor):
                             merge(good_id)
 
                 for effect, level in levels.items():
@@ -554,7 +555,8 @@ class NEXORADonShop(Plugin):
         if item is None:
             return
         lore = item.item_meta.lore or []
-        good_id = next((gid for gid in self.GOODS if "NEXORA_DON:" + gid in lore), None)
+        good_id = next((gid for gid in self.GOODS
+                        if any(("NEXORA_DON:" + gid) in line for line in lore)), None)
         if good_id is None or self.GOODS[good_id]["cat"] != "potion":
             return
         now = time.monotonic()
@@ -614,7 +616,7 @@ class NEXORADonShop(Plugin):
             return
         lore = held.item_meta.lore or []
         sword_id = next((gid for gid in ("s_abyss", "s_storm", "s_frost", "s_dawn")
-                         if "NEXORA_DON:" + gid in lore), None)
+                         if any(("NEXORA_DON:" + gid) in line for line in lore)), None)
         if sword_id is None:
             return
         if sword_id == "s_abyss":
