@@ -65,6 +65,9 @@ public final class NexoraDonShop extends PluginBase {
         if (service != null) {
             service.shutdown();
         }
+        if (buffs != null) {
+            buffs.shutdown();
+        }
     }
 
     // ------------------------------------------------------------------ commands
@@ -231,8 +234,10 @@ public final class NexoraDonShop extends PluginBase {
         List<Catalog.Good> goods = Catalog.of(category);
         long balance = wallet.available() ? wallet.balance(player.getUniqueId()) : 0L;
         int first = 9 + (9 - goods.size()) / 2;
+        int[] sphereSlots = {10, 13, 16, 19, 22, 25, 28, 31, 34};
         for (int i = 0; i < goods.size() && i < 9; i++) {
             Catalog.Good good = goods.get(i);
+            int slot = category == Catalog.Category.ORB ? sphereSlots[i] : first + i;
             int price = priceOf(good);
             boolean afford = balance >= price;
             List<String> lore = new ArrayList<>();
@@ -242,7 +247,7 @@ public final class NexoraDonShop extends PluginBase {
             lore.add("");
             lore.add("§7Цена: " + (afford ? "§b" : "§c") + price + " §3" + CURRENCY);
             lore.add("§e▶ Нажми, чтобы посмотреть");
-            window.set(first + i, ChestIcons.make(good.icon(), good.name(), lore.toArray(new String[0])), p -> go(p, category, good));
+            window.set(slot, ChestIcons.make(good.icon(), good.name(), lore.toArray(new String[0])), p -> go(p, category, good));
         }
         window.set(45, ChestIcons.make(ChestIcons.arrow(), "§e← В магазин"), p -> go(p, null, null));
         window.set(49, ChestIcons.make(category.icon(), category.title, "§7" + category.hint), null);
