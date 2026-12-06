@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import json
 import re
 import time
@@ -66,10 +64,10 @@ class NEXORASurvival(Plugin):
         "kit": {"description": "Открыть список наборов.", "usages": ["/kit [name: string]"], "permissions": ["nexora.survival.use"]},
         "report": {"description": "Отправить жалобу.", "usages": ["/report <player: string> <reason: message>"], "permissions": ["nexora.survival.use"]},
         "reports": {"description": "Просмотр жалоб.", "usages": ["/reports"], "permissions": ["nexora.survival.staff"]},
-        "kick": {"description": "Кикнуть игрока.", "usages": ["/kick <player: target> <reason: message>"], "permissions": ["nexora.survival.staff"]},
-        "ban": {"description": "Заблокировать игрока.", "usages": ["/ban <player: string> [duration: string] <reason: message>"], "permissions": ["nexora.survival.staff"]},
+        "nexorakick": {"description": "Исключить игрока средствами NEXORA.", "usages": ["/nexorakick <player: string> [reason: message]"], "aliases": ["nkick"], "permissions": ["nexora.survival.staff"]},
+        "nexoraban": {"description": "Заблокировать игрока средствами NEXORA.", "usages": ["/nexoraban <player: string> [duration: string] <reason: message>"], "aliases": ["nban"], "permissions": ["nexora.survival.staff"]},
         "mute": {"description": "Выдать мут.", "usages": ["/mute <player: string> [duration: string] <reason: message>"], "permissions": ["nexora.survival.staff"]},
-        "unban": {"description": "Снять бан.", "usages": ["/unban <player: string>"], "permissions": ["nexora.survival.staff"]},
+        "nexoraunban": {"description": "Снять бан NEXORA.", "usages": ["/nexoraunban <player: string>"], "aliases": ["nunban"], "permissions": ["nexora.survival.staff"]},
         "unmute": {"description": "Снять мут.", "usages": ["/unmute <player: string>"], "permissions": ["nexora.survival.staff"]},
         "shop": {"description": "Открыть магазин NEXORA.", "usages": ["/shop"], "permissions": ["nexora.survival.use"]},
         "clan": {"description": "Управление кланом.", "usages": ["/clan <action: string> [arguments: message]"], "permissions": ["nexora.survival.use"]},
@@ -324,7 +322,7 @@ class NEXORASurvival(Plugin):
             return self._kit_command(sender, args)
         if name in {"report", "reports"}:
             return self._report_command(sender, name, args)
-        if name in {"kick", "ban", "mute", "unban", "unmute"}:
+        if name in {"nexorakick", "nexoraban", "mute", "nexoraunban", "unmute"}:
             return self._moderation_command(sender, name, args)
         if name == "shop":
             return self._shop_command(sender)
@@ -659,7 +657,7 @@ class NEXORASurvival(Plugin):
             sender.send_message(f"{self.PREFIX}§e/{name} <игрок> [время] <причина>")
             return True
         target_name = self._clean(args[0])
-        if name == "kick":
+        if name == "nexorakick":
             target = self._online(target_name)
             if target is None:
                 sender.send_message(f"{self.PREFIX}§cИгрок не найден.")
@@ -668,8 +666,8 @@ class NEXORASurvival(Plugin):
             target.kick(f"§cВы исключены с сервера NEXORA\n§7Причина: §f{reason}")
             sender.send_message(f"{self.PREFIX}§aИгрок {target_name} кикнут.")
             return True
-        if name in {"unban", "unmute"}:
-            bucket = "bans" if name == "unban" else "mutes"
+        if name in {"nexoraunban", "unmute"}:
+            bucket = "bans" if name == "nexoraunban" else "mutes"
             if self.stores["moderation"].data.setdefault(bucket, {}).pop(target_name.casefold(), None) is None:
                 sender.send_message(f"{self.PREFIX}§cЗапись не найдена.")
             else:
@@ -685,14 +683,14 @@ class NEXORASurvival(Plugin):
                 reason_index = 2
         reason = " ".join(args[reason_index:]) or "Нарушение правил"
         expires = time.time() + duration if duration > 0 else 0
-        bucket = "bans" if name == "ban" else "mutes"
+        bucket = "bans" if name == "nexoraban" else "mutes"
         self.stores["moderation"].data.setdefault(bucket, {})[target_name.casefold()] = {
             "reason": reason, "expires": expires, "by": sender.name if isinstance(sender, Player) else "Console"
         }
         self._save("moderation")
         target = self._online(target_name)
         if target:
-            if name == "ban":
+            if name == "nexoraban":
                 target.kick(f"§cДоступ на сервер закрыт\n§7Причина: §f{reason}")
             else:
                 target.send_message(f"{self.PREFIX}§cТебе выдан мут. Причина: §f{reason}")
