@@ -11,9 +11,15 @@ Python port of the legacy NEXORA_Survival plugin for Endstone 0.11 / Minecraft B
 - Reports: /report and /reports
 - Moderation: /nexorakick (/nkick), /nexoraban (/nban), /mute, /nexoraunban (/nunban), /unmute. Vanilla /kick, /ban and /unban are left to the server to avoid command-name collisions.
 - Clans: create/invite/accept/deny/leave/disband/kick/promote/demote/transfer/info/list, clan chat, solid colors and preset styles
-- Category shop UI: food, blocks, farming, resources, weapons, armor and tools
-- Legacy custom gear catalogue and item delivery, with original item IDs, labels, prices and descriptions
+- New version 3 `/shop` catalogue from `feature/nexora-menus-v2`: food, blocks, farm, resources, tools, weapons and miscellaneous goods; 100+ entries with the original names, pack sizes and prices
+- Shop detail and purchase screens with ×1/×5/×10 packs, live balance, inventory-space checks, full refund if delivery unexpectedly fails, and configurable `shop.yml`
+- Special gear from the new catalogue, including the weapon effects and armor-set bonuses; item prices follow the newer source GearModule
+- Old `shop.yml` is backed up as `shop-old.yml` before the v3 catalogue is installed; the old file is not silently discarded
 - UUID-based JSON persistence, atomic writes and guarded legacy YAML import
+
+## Shop UI compatibility
+
+The source Nukkit shop uses a custom 54-slot fake-chest window. Endstone 0.11.16 does not expose a supported public API for opening that Nukkit-style virtual chest, so the migrated `/shop` keeps the full catalogue and purchase flow in native ActionForms. It does not use packet injection or an unverified inventory library. `/donshop` remains a separate premium shop and is not merged into `/shop`.
 
 ## Runtime compatibility fixes
 
