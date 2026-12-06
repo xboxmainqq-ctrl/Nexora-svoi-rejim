@@ -45,8 +45,17 @@ class NEXORAFloatingText(Plugin):
 
     def on_enable(self) -> None:
         self.data_folder.mkdir(parents=True, exist_ok=True)
-        self.save_resources("config.yml")
-        self.config = yaml.safe_load((self.data_folder / "config.yml").read_text(encoding="utf-8")) or {}
+        config_path = self.data_folder / "config.yml"
+        if not config_path.is_file():
+            self.save_resources("config.yml")
+        try:
+            loaded_config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+        except (OSError, UnicodeError, yaml.YAMLError) as exc:
+            self.logger.error(f"Не удалось прочитать config.yml: {exc}")
+            raise RuntimeError("FloatingText остановлен: config.yml недоступен или повреждён.") from exc
+        if not isinstance(loaded_config, dict):
+            raise RuntimeError("FloatingText остановлен: config.yml должен содержать YAML-объект.")
+        self.settings = loaded_config
         self.stats_path = self.data_folder / "stats.json"
         self.holograms_path = self.data_folder / "holograms.json"
         self.stats = self._read_json(self.stats_path, {"players": {}})
@@ -60,7 +69,7 @@ class NEXORAFloatingText(Plugin):
         for player in self.server.online_players:
             self._start_session(player)
         self.refresh_all()
-        interval = max(15, int(self.config.get("spawn", {}).get("update-seconds", 60)))
+        interval = max(15, int(self.settings.get("spawn", {}).get("update-seconds", 60)))
         self.server.scheduler.run_task(self, self.refresh_all, delay=interval * 20, period=interval * 20)
         self.logger.info("NEXORA FloatingText включён: приветствие, кейсы и 4 таблицы лидеров.")
 
@@ -147,7 +156,7 @@ class NEXORAFloatingText(Plugin):
         return self.server.plugin_manager.get_plugin("nexora_survival")
 
     def _ensure_spawn_text(self) -> None:
-        spawn_cfg = self.config.get("spawn", {})
+        spawn_cfg = self.settings.get("spawn", {})
         if not spawn_cfg.get("enabled", True):
             return
         survival = self._survival()
@@ -226,7 +235,7 @@ class NEXORAFloatingText(Plugin):
         action = args[0].lower()
         if action == "welcome":
             self._save_location("welcome", sender)
-            self.holograms.setdefault("texts", {})["welcome"] = self.config.get("spawn", {}).get("welcome", "§fДобро пожаловать!")
+            self.holograms.setdefault("texts", {})["welcome"] = self.settings.get("spawn", {}).get("welcome", "§fДобро пожаловать!")
             self._save_holograms()
             self.refresh_all()
             sender.send_message("§aПриветствие установлено в твоей точке.")
@@ -278,7 +287,7 @@ class NEXORAFloatingText(Plugin):
     def refresh_all(self) -> None:
         welcome = self._location("welcome")
         if welcome:
-            body = str(self.holograms.get("texts", {}).get("welcome", self.config.get("spawn", {}).get("welcome", "§fДобро пожаловать!")))
+            body = str(self.holograms.get("texts", {}).get("welcome", self.settings.get("spawn", {}).get("welcome", "§fДобро пожаловать!")))
             self._refresh_hologram("welcome", welcome, "§l§6✦ NEXORA ✦", body.splitlines())
         else:
             self._refresh_hologram("welcome", None, "", [])

@@ -51,6 +51,11 @@ jobs:
           assert callable(Player.send_title) and Location is not None
           assert PlayerJoinEvent is not None and PlayerQuitEvent is not None
           assert callable(NEXORAFloatingText.get_playtime)
+          import inspect
+          source = inspect.getsource(NEXORAFloatingText.on_enable)
+          assert "self.config =" not in source
+          assert "if not config_path.is_file()" in source
+          assert "self.settings = loaded_config" in source
           print("FloatingText: supported actor labels, locations, player sessions and four boards verified")
           PY
       - name: Build wheel
