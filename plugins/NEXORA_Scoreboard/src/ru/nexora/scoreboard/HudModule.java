@@ -125,7 +125,7 @@ final class HudModule implements Listener {
         return color(cfg().getString("icons." + key, DEFAULT_ICONS.getOrDefault(key, "&7•")));
     }
 
-    /** Fixed-colour NEXORA title. No wave, gradient, or animation. */
+    /** Fixed-colour NEXORA title. No wave, gradient, or animation; polished by the Bedrock UI resource pack. */
     private String buildTitle() {
         String bold = cfg().getBoolean("title-bold", true) ? "§l" : "";
         String name = cfg().getString("server-name", "ɴᴇxᴏʀᴀ");
