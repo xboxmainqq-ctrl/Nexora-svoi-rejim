@@ -144,3 +144,17 @@ Ported:
 - Legacy `config.yml` start/exit coordinates import into JSON without modifying the source.
 
 The arena block layout is a first Endstone translation; block-state variants such as torch facing and leaf species still need visual comparison in-game.
+
+
+## Endstone NEXORA_Dungeons 1.0.0 — first migration slice
+
+Added as a separate Python wheel in `endstone/NEXORA_Dungeons`.
+
+Ported:
+- Easy, Normal and Challenge modes with 3, 5 and 7 waves.
+- Zombie, skeleton and spider waves, followed by the Dungeon Lord iron-golem boss.
+- Original XP and gold rewards, boss health scaling and delayed wave transitions.
+- Per-player run tracking, mob cleanup on leave/disconnect/plugin disable, and exit teleport.
+- Mine arena construction, saved entrance/exit positions, and legacy `config.yml` coordinate import.
+
+The arena block layout is an Endstone translation; legacy block metadata (for example rail, torch and plant variants) still needs visual comparison in-game.
