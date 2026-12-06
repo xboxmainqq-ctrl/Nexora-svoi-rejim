@@ -219,6 +219,14 @@ class NEXORACore(Plugin):
     def _normalize(value: str) -> str:
         return value.strip().lower().replace("-", "_").replace(" ", "_")
 
+    def _resolve_donate_rank(self, value: str) -> str | None:
+        normalized = self._normalize(value)
+        # Internal storage IDs must never be accepted as player-facing grant names.
+        if normalized in self.DONATE_RANKS:
+            return None
+        resolved = self.DONATE_ALIASES.get(normalized, normalized)
+        return resolved if resolved in self.DONATE_RANKS else None
+
     def _staff_rank(self, player: Player) -> str:
         return self._player_data(player).get("staff_rank", "")
 
@@ -316,7 +324,15 @@ class NEXORACore(Plugin):
             sender.send_message("§cИгрок должен быть онлайн.")
             return True
 
-        rank = aliases.get(self._normalize(args[1]), self._normalize(args[1]))
+        normalized_rank = self._normalize(args[1])
+        if field == "donate_rank" and normalized_rank not in {"remove", "none"}:
+            rank = self._resolve_donate_rank(args[1])
+            if rank is None:
+                available = [value["label"] for value in self.DONATE_RANKS.values()]
+                sender.send_message("§cНеизвестная привилегия. Используй одно из новых названий: §f" + ", ".join(available))
+                return True
+        else:
+            rank = aliases.get(normalized_rank, normalized_rank)
         data = self._player_data(target)
         if field == "staff_rank":
             current_rank = data.get("staff_rank")
