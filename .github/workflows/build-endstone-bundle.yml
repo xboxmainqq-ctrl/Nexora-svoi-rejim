@@ -46,7 +46,8 @@ jobs:
             python -m compileall -q "endstone/${project}/src"
             python -m build --wheel "endstone/${project}" --outdir bundle/wheels
           done
-          test "$(find bundle/wheels -maxdepth 1 -name '*.whl' | wc -l)" -eq "${#projects[@]}"
+          test "$(find bundle/wheels -maxdepth 1 -name 'endstone_nexora_*.whl' | wc -l)" -eq "${#projects[@]}"
+          python -m pip download --only-binary=:all: --dest bundle/wheels "PyYAML>=6.0"
       - name: Create Russian installation guide and checksums
         run: |
           cat > bundle/ИНСТРУКЦИЯ.txt <<'EOF'
