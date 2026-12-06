@@ -18,14 +18,7 @@ install-pack: true
 # Цены в NEXCoins. Любую можно поменять, перезапуск сервера применит. Список id: /donshop list.
 prices:
   # Талисманы (работают в инвентаре)
-  t_phoenix: 700
-  t_wind: 600
-  t_titan: 900
-  t_deep: 500
   t_immortal: 2500
-  t_guardian: 950
-  t_hunter: 750
-  t_sage: 1100
   # Мечи
   s_abyss: 2200
   s_storm: 1800
@@ -37,12 +30,18 @@ prices:
   a_shadow: 3000
   a_titan: 3800
   # Сферы (работают в левой руке)
-  o_life: 600
-  o_storm: 700
-  o_fury: 900
-  o_abyss: 500
-  o_miner: 650
-  o_ember: 550
+  # I уровень
+  o_power_1: 600
+  o_guard_1: 650
+  o_vital_1: 700
+  # II уровень
+  o_power_2: 1200
+  o_guard_2: 1300
+  o_vital_2: 1400
+  # III уровень
+  o_power_3: 2200
+  o_guard_3: 2400
+  o_vital_3: 2600
 
 # Улучшение предмета в руке: /donshop upgrade
 # Мечи улучшаются по кастомной остроте до X, части брони — по кастомной защите до X.
