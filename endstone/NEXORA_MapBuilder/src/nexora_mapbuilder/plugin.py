@@ -126,10 +126,6 @@ class NEXORAMapBuilder(Plugin):
 
     def on_disable(self) -> None:
         self._stop_generation()
-        if self.active_player is not None:
-            marker = self._build_marker(self.active_dimension.dimension.level.name) if self.active_dimension else None
-            if marker is not None:
-                marker["active"] = False
         self.store.save()
 
     def _get_plugin(self, name: str):
@@ -367,6 +363,8 @@ class NEXORAMapBuilder(Plugin):
         return any(str(online.unique_id) == key for online in self.server.online_players)
 
     def _stop_generation(self) -> None:
+        if self.active_dimension is not None:
+            self._build_marker(self.active_dimension.level.name)["active"] = False
         if self.task is not None:
             self.task.cancel()
         self.task = None
