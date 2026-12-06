@@ -1,0 +1,1 @@
+The menu's utilities are now backed by real commands: ping, rules (configurable in config.toml), near, playtime and manual AFK toggle. Unimplemented placeholders such as RTP, trash and ender-chest buttons were removed.
