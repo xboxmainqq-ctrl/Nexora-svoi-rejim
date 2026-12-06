@@ -1,0 +1,1 @@
+Cases now verifies Core/DonShop and each configured reward command before consuming a key; unknown or unavailable commands no longer silently eat a key.
