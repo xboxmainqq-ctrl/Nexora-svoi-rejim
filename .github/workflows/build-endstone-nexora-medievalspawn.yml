@@ -53,6 +53,7 @@ jobs:
           for feature in ("_walls", "_corner_towers", "_gates", "_houses", "_tavern", "_market_stalls", "_well", "_smithy", "_windmill", "_field", "_castle", "_decorate"):
               assert f"def {feature}" in source, feature
           assert "/spawnbuild confirm" in source
+          assert "_read_seen_players" in source and "if player_id in self.seen_players" in source
           print("MedievalSpawn: original site dimensions, medieval feature modules and Endstone block API verified")
           PY
       - name: Build wheel
