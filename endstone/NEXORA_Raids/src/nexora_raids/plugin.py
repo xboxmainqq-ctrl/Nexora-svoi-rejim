@@ -186,7 +186,7 @@ class NEXORARaids(Plugin):
         if block_type is None:
             return
         block = dimension.get_block_at(x, y, z)
-        if block.type != block_type:
+        if block.type.id != block_type:
             block.set_type(block_type, apply_physics=False)
 
     def _build_raid(self, player: Player) -> None:
