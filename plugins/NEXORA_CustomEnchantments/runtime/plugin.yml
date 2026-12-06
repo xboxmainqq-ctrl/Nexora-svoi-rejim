@@ -1,0 +1,15 @@
+name: NEXORA_CustomEnchantments
+main: ru.nexora.customenchantments.NEXORACustomEnchantments
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Custom weapon enchantments for Nukkit-MOT"
+commands:
+  ce:
+    description: Управление кастомными зачарованиями NEXORA
+    usage: "/ce <list|enchant|remove>"
+    aliases: ["enchantments", "зачарования"]
+permissions:
+  nexora.customenchantments.admin:
+    description: Управление кастомными зачарованиями
+    default: op
