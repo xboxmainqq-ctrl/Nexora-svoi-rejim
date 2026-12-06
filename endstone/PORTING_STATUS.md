@@ -20,7 +20,7 @@ The repository currently contains these 12 Nukkit-MOT plugin projects/artifact f
 |---|---|---|
 | NEXORA_AdminRanks | JAR, plugin.yml, config.yml, decompiled Java | Partially consolidated into NEXORA_Core 0.1.0 |
 | NEXORA_Donate | JAR, plugin.yml, config.yml, decompiled Java | Partially consolidated into NEXORA_Core 0.1.0 |
-| NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | Not ported |
+| NEXORA_Survival | JAR, config.yml, plugin.yml, decompiled Java modules | In progress: Endstone 0.1.0 first slice committed |
 | NEXORA_Seller | JAR, config.yml, plugin.yml, decompiled Java | Not ported |
 | NEXORA_Regions | JAR, config.yml, plugin.yml, decompiled Java modules | Not ported |
 | NEXORA_Quests | JAR, plugin.yml, decompiled Java | Not ported |
@@ -47,6 +47,27 @@ Commands:
 - /donaterank <player> <rank>
 - /donate
 - /nexora
+
+## Endstone NEXORA_Survival 0.1.0 — first migration slice
+
+Added as a separate Python wheel project in `endstone/NEXORA_Survival`.
+
+Ported in this slice:
+- Economy: balance, transfers, baltop, admin balance changes, selling held items.
+- Homes, spawn, warps and player-to-player teleport requests.
+- Starter, daily and donor kits with the legacy item lists and cooldowns.
+- Reports with a one-minute player cooldown and staff visibility.
+- Kick, ban, mute, unban and unmute with persistent JSON records.
+- UUID-based storage with atomic writes; original Nukkit files remain untouched.
+
+Still to port from the original Survival project:
+- Full clan system and clan chat/formatting.
+- Full category shop and its item/gear catalogue.
+- Custom weapons, armor sets, damage/defense perks and gear delivery.
+- One-time import of legacy YAML data, including economy, homes, warps, kits, reports, bans and mutes.
+- Review command syntax and runtime behaviour on the actual MCPEHost server.
+
+The first slice is a migration milestone, not a claim that Survival is complete or game-tested.
 
 ## Next migration order
 
