@@ -37,7 +37,9 @@ class NEXORAMedievalSpawn(Plugin):
     def on_enable(self) -> None:
         self.save_default_config()
         self.spawn_path = self.data_folder / "spawn.json"
+        self.seen_path = self.data_folder / "seen_players.json"
         self.spawn = self._read_spawn()
+        self.seen_players = self._read_seen_players()
         self.building = False
         self.steps = []
         self.step_index = 0
@@ -60,6 +62,20 @@ class NEXORAMedievalSpawn(Plugin):
             return value if isinstance(value, dict) and value.get("world") else None
         except (OSError, UnicodeError, json.JSONDecodeError):
             return None
+
+    def _read_seen_players(self) -> set[str]:
+        if not self.seen_path.is_file():
+            return set()
+        try:
+            payload = json.loads(self.seen_path.read_text(encoding="utf-8"))
+            return {str(UUID(str(value))) for value in payload if value}
+        except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError):
+            return set()
+
+    def _save_seen_players(self) -> None:
+        temporary = self.seen_path.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(sorted(self.seen_players), ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(self.seen_path)
 
     def _save_spawn(self) -> None:
         temporary = self.spawn_path.with_suffix(".json.tmp")
@@ -580,6 +596,11 @@ class NEXORAMedievalSpawn(Plugin):
 
     @event_handler
     def on_player_join(self, event: PlayerJoinEvent) -> None:
+        player_id = str(event.player.unique_id)
+        if player_id in self.seen_players:
+            return
+        self.seen_players.add(player_id)
+        self._save_seen_players()
         if self.spawn and self.config.get("force_spawn", True):
             self.server.scheduler.run_task(self, lambda: self._teleport_to_spawn(event.player), delay=20)
 
