@@ -15,9 +15,22 @@ public final class NEXORACustomEnchantments extends PluginBase {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        migrateConfig();
         module = new EnchantmentModule(this);
         getServer().getPluginManager().registerEvents((Listener) module, (Plugin) this);
-        getLogger().info("NEXORA_CustomEnchantments включён: Сила, Вампиризм, Казнь, Огненный клинок.");
+        getLogger().info("NEXORA_CustomEnchantments 1.1.0 включён: расширенные уровни до 255.");
+    }
+
+    private void migrateConfig() {
+        int configVersion = getConfig().getInt("settings.config-version", 0);
+        if (configVersion < 2) {
+            // Previous releases shipped with max-level: 5. Upgrade existing server
+            // configs once, otherwise saveDefaultConfig would leave that old cap active.
+            getConfig().set("settings.max-level", 255);
+            getConfig().set("settings.config-version", 2);
+            saveConfig();
+            getLogger().info("Конфигурация обновлена: максимальный уровень чар теперь 255.");
+        }
     }
 
     @Override
