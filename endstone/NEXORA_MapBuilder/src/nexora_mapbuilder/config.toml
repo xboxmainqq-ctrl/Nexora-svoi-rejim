@@ -1,0 +1,5 @@
+[generation]
+clear_budget_per_tick = 1200
+place_budget_per_tick = 400
+clear_radius = 60
+clear_top_y = 127
