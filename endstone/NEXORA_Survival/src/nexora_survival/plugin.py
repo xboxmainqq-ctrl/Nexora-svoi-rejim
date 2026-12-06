@@ -772,12 +772,14 @@ class NEXORASurvival(Plugin):
         if isinstance(legacy_id, str) and legacy_id.startswith("gear:"):
             gear_id = legacy_id.split(":", 1)[1]
             pieces = 4 if gear_id in {"scout", "guard", "knight", "raider", "dragon"} else 1
+            required_slots = pieces * packs
             free_slots = sum(1 for item in player.inventory.contents if item is None)
-            if free_slots < pieces:
-                player.send_message(f"{self.PREFIX}§cНужно минимум {pieces} свободных слота(ов).")
+            if free_slots < required_slots:
+                player.send_message(f"{self.PREFIX}§cНужно минимум {required_slots} свободных слота(ов).")
                 return
-            for index in range(pieces):
-                player.inventory.add_item(self._create_gear_stack(gear_id, index))
+            for _pack in range(packs):
+                for index in range(pieces):
+                    player.inventory.add_item(self._create_gear_stack(gear_id, index))
             self._set_balance(player_id, self._balance(player_id) - total_price)
             player.send_message(f"{self.PREFIX}§aКуплено: §f{name} §8| §e-{total_price} монет")
             return
