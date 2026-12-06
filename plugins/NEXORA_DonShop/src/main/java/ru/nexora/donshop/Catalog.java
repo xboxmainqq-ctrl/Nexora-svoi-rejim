@@ -149,7 +149,7 @@ final class Catalog {
                         new String[]{"§7Острота X · Добыча III · Прочность III",
                                 "§5▸ Иссушение: 30% шанс наложить иссушение",
                                 "§5▸ Вампиризм: 15% урона возвращается тебе"},
-                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 10}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
+                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
         GOODS.add(new Good("s_storm", Category.SWORD, "§e§lГромовой Раскол",
                 "Удар, после которого гремит небо", List.of(
                 "§7Острота IX · Возгорание I · Отдача II · Прочность III",
@@ -157,7 +157,7 @@ final class Catalog {
                 () -> List.of(sword("minecraft:diamond_sword", 276, "§e§lГромовой Раскол", "s_storm",
                         new String[]{"§7Острота IX · Возгорание I · Отдача II · Прочность III",
                                 "§e▸ Раскат: 20% шанс +4 урона и замедление врага"},
-                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 9}, {Enchantment.ID_FIRE_ASPECT, 1},
+                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_FIRE_ASPECT, 1},
                                 {Enchantment.ID_KNOCKBACK, 2}, {Enchantment.ID_DURABILITY, 3}}))));
         GOODS.add(new Good("s_frost", Category.SWORD, "§b§lЛедяной Клык",
                 "Враг не уйдёт от холодной стали", List.of(
@@ -168,7 +168,7 @@ final class Catalog {
                         new String[]{"§7Острота VIII · Добыча III · Прочность III",
                                 "§b▸ Обморожение: каждый удар замедляет врага",
                                 "§b▸ Ледяной плен: 25% шанс сильного замедления"},
-                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 8}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
+                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
         GOODS.add(new Good("s_dawn", Category.SWORD, "§6§lКлинок Рассвета",
                 "Каждый удар лечит хозяина", List.of(
                 "§7Острота VI · Добыча III · Починка · Прочность III",
@@ -178,7 +178,7 @@ final class Catalog {
                         new String[]{"§7Острота VI · Добыча III · Починка · Прочность III",
                                 "§6▸ Свет зари: каждый удар лечит на ½ сердца",
                                 "§6▸ Рассвет: 15% шанс Регенерации II и Скорости"},
-                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 6}, {Enchantment.ID_LOOTING, 3},
+                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_LOOTING, 3},
                                 {Enchantment.ID_MENDING, 1}, {Enchantment.ID_DURABILITY, 3}}))));
 
         GOODS.add(new Good("s_nova", Category.SWORD, "§d§lКлинок Нова",
@@ -190,7 +190,7 @@ final class Catalog {
                         new String[]{"§7Острота VII · Добыча III · Прочность III",
                                 "§d▸ Сила II · Казнь II",
                                 "§d▸ Огненный клинок II"},
-                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 7}, {Enchantment.ID_LOOTING, 3},
+                        new int[][]{{Enchantment.ID_DAMAGE_ALL, 5}, {Enchantment.ID_LOOTING, 3},
                                 {Enchantment.ID_DURABILITY, 3}}))));
 
         // ---- armor sets
@@ -367,11 +367,11 @@ final class Catalog {
     /** Stores the same custom-enchantment IDs read by NEXORA_CustomEnchantments. */
     private static void applyCustomEnchants(Item item, String id) {
         Map<String, Integer> custom = switch (id) {
-            case "s_abyss" -> Map.of("power", 3, "vampirism", 3, "execution", 2);
-            case "s_storm" -> Map.of("power", 2, "execution", 2, "flame", 3);
-            case "s_frost" -> Map.of("power", 2, "vampirism", 1, "execution", 3);
-            case "s_dawn" -> Map.of("power", 1, "vampirism", 2, "flame", 1);
-            case "s_nova" -> Map.of("power", 2, "execution", 2, "flame", 2);
+            case "s_abyss" -> Map.of("power", 3, "vampirism", 3, "execution", 2, "sharpness", 10);
+            case "s_storm" -> Map.of("power", 2, "execution", 2, "flame", 3, "sharpness", 9);
+            case "s_frost" -> Map.of("power", 2, "vampirism", 1, "execution", 3, "sharpness", 8);
+            case "s_dawn" -> Map.of("power", 1, "vampirism", 2, "flame", 1, "sharpness", 6);
+            case "s_nova" -> Map.of("power", 2, "execution", 2, "flame", 2, "sharpness", 7);
             default -> Map.of();
         };
         CompoundTag tag = item.hasCompoundTag() ? item.getNamedTag() : new CompoundTag();
