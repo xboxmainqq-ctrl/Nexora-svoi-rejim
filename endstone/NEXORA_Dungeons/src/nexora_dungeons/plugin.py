@@ -191,8 +191,8 @@ class NEXORADungeons(Plugin):
         cx, cy, cz = location.block_x, location.block_y, location.block_z
         arena_settings = self.config.get("arena", {})
         rng = random.Random(int(arena_settings.get("build_seed", 7319)))
-        radius = max(8, min(48, int(arena_settings.get("radius", 24))))
-        clear_height = max(4, min(16, int(arena_settings.get("clear_height", 10))))
+        radius = max(24, min(48, int(arena_settings.get("radius", 24))))
+        clear_height = max(10, min(16, int(arena_settings.get("clear_height", 10))))
         player.send_message(f"{self.PREFIX}§eСтрою заброшенную шахту... Это займёт несколько секунд.")
 
         for dx in range(-radius, radius + 1):
