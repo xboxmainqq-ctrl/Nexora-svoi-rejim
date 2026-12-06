@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "endstone-nexora-cases"
+version = "0.1.0"
+description = "NEXORA weighted cases, keys and reward commands for Endstone"
+requires-python = ">=3.12"
+dependencies = ["endstone>=0.11.16,<0.12", "PyYAML>=6.0"]
+
+[project.entry-points."endstone"]
+nexora_cases = "nexora_cases:NEXORACases"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nexora_cases = ["config.yml"]
