@@ -1,3 +1,8 @@
+start-kit-on-first-join = true
+
+[chat]
+enabled = true
+
 [teleport]
 warmup_seconds = 3
 cooldown_seconds = 10
