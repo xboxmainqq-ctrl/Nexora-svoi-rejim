@@ -702,7 +702,7 @@ implements Listener {
         }
         String leader = this.store.cfg.getString("clans." + id + ".leader", "");
         String leaderName = this.onlineName(leader);
-        List<String> members = this.store.cfg.getStringList("clans." + id + ".members");
+        List members = this.store.cfg.getStringList("clans." + id + ".members");
         p.sendMessage("\u00a78\u00a7m------------------------");
         p.sendMessage("\u00a7b\u00a7l\u041a\u041b\u0410\u041d \u00a7f" + this.name(id));
         p.sendMessage("\u00a77\u041b\u0438\u0434\u0435\u0440: \u00a7f" + leaderName);

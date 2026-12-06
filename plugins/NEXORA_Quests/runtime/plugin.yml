@@ -1,15 +1,14 @@
 name: NEXORA_Quests
 main: ru.nexora.quests.NEXORAQuests
-version: "1.0.1"
+version: "1.0.0"
 api: ["1.0.0"]
-softdepend: ["NEXORA_Donate"]
 author: NEXORA
 description: "Daily and weekly quests with a touch-friendly RPG menu"
 commands:
   quests:
     description: Open NEXORA quest journal
     usage: "/quests"
-    aliases: ["quest", "задания"]
+    aliases: ["quest", " задания"]
 permissions:
   nexora.quests.use:
     description: Use the quest journal

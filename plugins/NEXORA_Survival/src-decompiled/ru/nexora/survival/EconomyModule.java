@@ -52,12 +52,7 @@ implements Listener {
         if (amount <= 0L) {
             return;
         }
-        long current = this.balance(id);
-        // Keep a corrupted or unusually large legacy balance from wrapping negative.
-        if (amount > Long.MAX_VALUE - current) {
-            return;
-        }
-        this.put(id, current + amount);
+        this.put(id, this.balance(id) + amount);
         this.store.flush();
     }
 
@@ -76,12 +71,8 @@ implements Listener {
         if (amount <= 0L || current < amount) {
             return false;
         }
-        long recipientBalance = this.balance(to);
-        if (amount > Long.MAX_VALUE - recipientBalance) {
-            return false;
-        }
         this.put(from, current - amount);
-        this.put(to, recipientBalance + amount);
+        this.put(to, this.balance(to) + amount);
         this.store.flush();
         return true;
     }

@@ -1,11 +1,10 @@
 name: NEXORA_Survival
 main: ru.nexora.survival.NEXORASurvival
-version: "1.2.0"
+version: "1.1.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Survival: economy, teleport, clans, reports, chat and kits"
-depend: [NEXORA_Donate]
-softdepend: [NEXORA_AdminRanks]
+depend: [NEXORA_Donate, NEXORA_AdminRanks]
 commands:
   balance:
     description: Show your balance
@@ -59,7 +58,7 @@ commands:
     usage: "/tpdeny"
   kit:
     description: Receive a kit
-    usage: "/kit [name] | /kit preview <name> | /kit give <player> <name> (admin)"
+    usage: "/kit [name]"
     aliases: ["kits"]
   kick:
     description: Kick a player (admin)
@@ -92,87 +91,10 @@ commands:
   shop:
     description: Open the NEXORA coin shop (sections, purchases)
     usage: "/shop"
-  msg:
-    description: Send a private message
-    usage: "/msg <player> <message>"
-    aliases: ["tell", "w", "whisper"]
-  reply:
-    description: Reply to the last private message
-    usage: "/reply <message>"
-    aliases: ["r"]
-  ignore:
-    description: Toggle private messages from a player
-    usage: "/ignore <player> | /ignore list | /ignore clear"
-  afk:
-    description: Toggle your AFK status
-    usage: "/afk"
-  back:
-    description: Return to your previous location or death point
-    usage: "/back"
-  heal:
-    description: Restore health
-    usage: "/heal [player]"
-  feed:
-    description: Restore hunger
-    usage: "/feed [player]"
-  rtp:
-    description: Teleport to a random safe location
-    usage: "/rtp"
-  enderchest:
-    description: Open your ender chest
-    usage: "/enderchest"
-  ec:
-    description: Open your personal ender chest
-    usage: "/ec"
-  trash:
-    description: Safely delete the item in your hand
-    usage: "/trash"
-  playtime:
-    description: Show online playtime
-    usage: "/playtime [player]"
-  seen:
-    description: Show when a player was last online
-    usage: "/seen <player>"
-  rules:
-    description: Show server rules
-    usage: "/rules"
-  ping:
-    description: Show network latency
-    usage: "/ping [player]"
-  near:
-    description: Show nearby players
-    usage: "/near [radius]"
-  fly:
-    description: Toggle flight (admin or permission)
-    usage: "/fly"
-  suicide:
-    description: Confirm and respawn
-    usage: "/suicide"
-  hat:
-    description: Wear the item in your hand as a helmet
-    usage: "/hat"
-  repair:
-    description: Repair the held item or all worn equipment
-    usage: "/repair [all]"
-  craft:
-    description: Open a workbench
-    usage: "/craft"
-  anvil:
-    description: Open an anvil
-    usage: "/anvil"
-  top:
-    description: Teleport to the highest safe point above you
-    usage: "/top"
-  ext:
-    description: Extinguish yourself
-    usage: "/ext"
   gear:
     description: Give NEXORA equipment (admin)
     usage: "/gear give <player> <id>"
 permissions:
-  nexora.survival.fly:
-    description: Allow a player to toggle flight
-    default: op
   nexora.survival.admin:
     description: Administer NEXORA Survival (set spawn and warps, manage balances)
     default: op

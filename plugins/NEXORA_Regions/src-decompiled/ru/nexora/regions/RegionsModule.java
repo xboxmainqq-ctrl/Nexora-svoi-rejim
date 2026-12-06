@@ -35,7 +35,6 @@ import cn.nukkit.block.BlockPistonBase;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.entity.Entity;
 import cn.nukkit.event.EventHandler;
-import cn.nukkit.event.EventPriority;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.block.BlockBreakEvent;
 import cn.nukkit.event.block.BlockBurnEvent;
@@ -53,10 +52,10 @@ import cn.nukkit.level.particle.FlameParticle;
 import cn.nukkit.level.particle.Particle;
 import cn.nukkit.math.BlockFace;
 import cn.nukkit.math.Vector3;
-import cn.nukkit.plugin.Plugin;
 import cn.nukkit.utils.ConfigSection;
 import java.io.File;
 import java.io.IOException;
+import java.lang.invoke.CallSite;
 import java.nio.file.CopyOption;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -145,27 +144,6 @@ implements Listener {
 
     private boolean isClaimOwnerOrAdmin(Player player, String claimKey) {
         return NEXORARegions.isAdmin((CommandSender)player) || this.ownerOf(claimKey).equals(player.getUniqueId().toString());
-    }
-
-    private boolean charge(Player player, long amount) {
-        if (amount <= 0L || NEXORARegions.isAdmin((CommandSender) player)) return true;
-        Plugin economy = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_Survival");
-        if (economy == null || !economy.isEnabled()) {
-            player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u042d\u043a\u043e\u043d\u043e\u043c\u0438\u043a\u0430 \u043d\u0435 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430. \u041f\u043e\u043a\u0443\u043f\u043a\u0430 \u043e\u0442\u043c\u0435\u043d\u0435\u043d\u0430.");
-            return false;
-        }
-        try {
-            Object result = economy.getClass()
-                .getMethod("withdraw", UUID.class, long.class)
-                .invoke(economy, player.getUniqueId(), amount);
-            if (Boolean.TRUE.equals(result)) return true;
-            player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043c\u043e\u043d\u0435\u0442. \u0426\u0435\u043d\u0430: \u00a7e" + NEXORARegions.money(amount));
-            return false;
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            this.plugin.getLogger().warning("Не удалось списать оплату за регион: " + error.getMessage());
-            player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0431\u0430\u043b\u0430\u043d\u0441. \u041f\u043e\u043a\u0443\u043f\u043a\u0430 \u043e\u0442\u043c\u0435\u043d\u0435\u043d\u0430.");
-            return false;
-        }
     }
 
     private void showFlagHelp(Player player) {
@@ -322,15 +300,12 @@ implements Listener {
 
     private boolean allowed(Player player, Level level, int x, int z) {
         String owner;
-        // Spawn is a hard protected zone: only real server operators may modify it.
-        // Do this before the general region-admin bypass so non-OP ranks cannot break spawn.
-        if (this.plugin.inSpawnProtection(level, x, z)) {
-            if (player.isOp()) return true;
-            this.warn(player, "\u00a7c\u0421\u043f\u0430\u0432\u043d \u0437\u0430\u0449\u0438\u0449\u0451\u043d. \u041b\u043e\u043c\u0430\u0442\u044c \u0438 \u0441\u0442\u0440\u043e\u0438\u0442\u044c \u043c\u043e\u0436\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e OP.");
-            return false;
-        }
         if (NEXORARegions.isAdmin((CommandSender)player)) {
             return true;
+        }
+        if (this.plugin.inSpawnProtection(level, x, z)) {
+            this.warn(player, "\u00a7c\u0421\u043f\u0430\u0432\u043d \u0437\u0430\u0449\u0438\u0449\u0451\u043d \u043e\u0442 \u0441\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u0430.");
+            return false;
         }
         String claimKey = this.claimKeyAt(level, x, z);
         String string = owner = claimKey.isEmpty() ? "" : this.ownerOf(claimKey);
@@ -470,83 +445,75 @@ implements Listener {
         }
     }
 
+    /*
+     * Exception decompiling
+     */
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
-        Player player = event.getPlayer();
-        Block block = event.getBlock();
-        PlayerInteractEvent.Action action = event.getAction();
-        int itemId = event.getItem() == null ? 0 : event.getItem().getId();
-        if (itemId == 271 && block != null && (action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK || action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK)) {
-            int[] selection = this.selections.computeIfAbsent(player.getUniqueId(), ignored -> new int[] { Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE });
-            int x = block.getFloorX(), z = block.getFloorZ();
-            if (action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK) {
-                selection[0] = x; selection[1] = z;
-                player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7aТочка 1: \u00a7f" + x + ", " + z);
-            } else {
-                selection[2] = x; selection[3] = z;
-                player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7aТочка 2: \u00a7f" + x + ", " + z);
-            }
-            event.setCancelled(true);
-            this.showSelectionBorder(player, selection);
-            return;
-        }
-        if (block == null) return;
-        int x = block.getFloorX(), z = block.getFloorZ();
-        Level level = block.getLevel();
-        if ((itemId == BUCKET || itemId == 326 || itemId == 327) && this.flagDeniedAt(level, x, z, "fire")) {
-            event.setCancelled(true);
-            this.warn(player, "\u00a7cВ этом регионе использование вёдер запрещено.");
-            return;
-        }
-        if (itemId == FLINT_AND_STEEL && this.flagDeniedAt(level, x, z, "fire")) {
-            event.setCancelled(true);
-            this.warn(player, "\u00a7cОгонь в этом регионе отключён.");
-            return;
-        }
-        if (!this.allowed(player, level, x, z)) event.setCancelled(true);
+        /*
+         * This method has failed to decompile.  When submitting a bug report, please provide this stack trace, and (if you hold appropriate legal rights) the relevant class file.
+         * 
+         * java.lang.UnsupportedOperationException
+         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.NewAnonymousArray.getDimSize(NewAnonymousArray.java:142)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.isNewArrayLambda(LambdaRewriter.java:455)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteDynamicExpression(LambdaRewriter.java:409)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteDynamicExpression(LambdaRewriter.java:167)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteExpression(LambdaRewriter.java:105)
+         *     at org.benf.cfr.reader.bytecode.analysis.parse.rewriters.ExpressionRewriterHelper.applyForwards(ExpressionRewriterHelper.java:12)
+         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.AbstractMemberFunctionInvokation.applyExpressionRewriterToArgs(AbstractMemberFunctionInvokation.java:101)
+         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.AbstractMemberFunctionInvokation.applyExpressionRewriter(AbstractMemberFunctionInvokation.java:88)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteExpression(LambdaRewriter.java:103)
+         *     at org.benf.cfr.reader.bytecode.analysis.structured.statement.StructuredAssignment.rewriteExpressions(StructuredAssignment.java:146)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewrite(LambdaRewriter.java:88)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.Op04StructuredStatement.rewriteLambdas(Op04StructuredStatement.java:1137)
+         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysisInner(CodeAnalyser.java:912)
+         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysisOrWrapFail(CodeAnalyser.java:278)
+         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysis(CodeAnalyser.java:201)
+         *     at org.benf.cfr.reader.entities.attributes.AttributeCode.analyse(AttributeCode.java:94)
+         *     at org.benf.cfr.reader.entities.Method.analyse(Method.java:531)
+         *     at org.benf.cfr.reader.entities.ClassFile.analyseMid(ClassFile.java:1055)
+         *     at org.benf.cfr.reader.entities.ClassFile.analyseTop(ClassFile.java:942)
+         *     at org.benf.cfr.reader.Driver.doJarVersionTypes(Driver.java:257)
+         *     at org.benf.cfr.reader.Driver.doJar(Driver.java:139)
+         *     at org.benf.cfr.reader.CfrDriverImpl.analyse(CfrDriverImpl.java:76)
+         *     at org.benf.cfr.reader.Main.main(Main.java:54)
+         */
+        throw new IllegalStateException("Decompilation failed");
     }
 
+    /*
+     * Exception decompiling
+     */
     boolean handle(CommandSender sender, String cmd, String[] args) {
-        if (!cmd.equalsIgnoreCase("rg")) return false;
-        if (!(sender instanceof Player)) {
-            sender.sendMessage("\u00a7cЭта команда доступна только игроку.");
-            return true;
-        }
-        Player player = (Player) sender;
-        String sub = args.length == 0 ? "menu" : args[0].toLowerCase(Locale.ROOT);
-        String[] tail = args.length <= 1 ? new String[0] : java.util.Arrays.copyOfRange(args, 1, args.length);
-        switch (sub) {
-            case "menu": this.openMenu(player); return true;
-            case "help": this.help(player); return true;
-            case "wand":
-                player.getInventory().addItem(cn.nukkit.item.Item.get(271, 0, 1));
-                player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7aПолучен деревянный топор выделения. ЛКМ — точка 1, ПКМ — точка 2.");
-                return true;
-            case "pos1":
-            case "pos2": {
-                int[] selection = this.selections.computeIfAbsent(player.getUniqueId(), ignored -> new int[] { Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE });
-                if (sub.equals("pos1")) { selection[0] = player.getFloorX(); selection[1] = player.getFloorZ(); }
-                else { selection[2] = player.getFloorX(); selection[3] = player.getFloorZ(); }
-                player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7a" + (sub.equals("pos1") ? "Точка 1" : "Точка 2") + ": \u00a7f" + player.getFloorX() + ", " + player.getFloorZ());
-                this.showSelectionBorder(player, selection);
-                return true;
-            }
-            case "claim":
-            case "create": this.claim(player, tail); return true;
-            case "unclaim": this.unclaim(player); return true;
-            case "list": this.listClaims(player); return true;
-            case "trust": this.trust(player, tail); return true;
-            case "untrust": this.untrust(player, tail); return true;
-            case "info": this.info(player); return true;
-            case "flag": this.setFlag(player, tail); return true;
-            case "expand": this.expand(player, tail); return true;
-            case "transfer": this.transfer(player, tail); return true;
-            case "coowner": this.manageCoOwner(player, tail); return true;
-            default:
-                player.sendMessage("\u00a7cНеизвестная команда. Используй \u00a7e/rg help\u00a7c.");
-                this.help(player);
-                return true;
-        }
+        /*
+         * This method has failed to decompile.  When submitting a bug report, please provide this stack trace, and (if you hold appropriate legal rights) the relevant class file.
+         * 
+         * java.lang.UnsupportedOperationException
+         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.NewAnonymousArray.getDimSize(NewAnonymousArray.java:142)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.isNewArrayLambda(LambdaRewriter.java:455)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteDynamicExpression(LambdaRewriter.java:409)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteDynamicExpression(LambdaRewriter.java:167)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteExpression(LambdaRewriter.java:105)
+         *     at org.benf.cfr.reader.bytecode.analysis.parse.rewriters.ExpressionRewriterHelper.applyForwards(ExpressionRewriterHelper.java:12)
+         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.AbstractMemberFunctionInvokation.applyExpressionRewriterToArgs(AbstractMemberFunctionInvokation.java:101)
+         *     at org.benf.cfr.reader.bytecode.analysis.parse.expression.AbstractMemberFunctionInvokation.applyExpressionRewriter(AbstractMemberFunctionInvokation.java:88)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewriteExpression(LambdaRewriter.java:103)
+         *     at org.benf.cfr.reader.bytecode.analysis.structured.statement.StructuredAssignment.rewriteExpressions(StructuredAssignment.java:146)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.op4rewriters.LambdaRewriter.rewrite(LambdaRewriter.java:88)
+         *     at org.benf.cfr.reader.bytecode.analysis.opgraph.Op04StructuredStatement.rewriteLambdas(Op04StructuredStatement.java:1137)
+         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysisInner(CodeAnalyser.java:912)
+         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysisOrWrapFail(CodeAnalyser.java:278)
+         *     at org.benf.cfr.reader.bytecode.CodeAnalyser.getAnalysis(CodeAnalyser.java:201)
+         *     at org.benf.cfr.reader.entities.attributes.AttributeCode.analyse(AttributeCode.java:94)
+         *     at org.benf.cfr.reader.entities.Method.analyse(Method.java:531)
+         *     at org.benf.cfr.reader.entities.ClassFile.analyseMid(ClassFile.java:1055)
+         *     at org.benf.cfr.reader.entities.ClassFile.analyseTop(ClassFile.java:942)
+         *     at org.benf.cfr.reader.Driver.doJarVersionTypes(Driver.java:257)
+         *     at org.benf.cfr.reader.Driver.doJar(Driver.java:139)
+         *     at org.benf.cfr.reader.CfrDriverImpl.analyse(CfrDriverImpl.java:76)
+         *     at org.benf.cfr.reader.Main.main(Main.java:54)
+         */
+        throw new IllegalStateException("Decompilation failed");
     }
 
     private void openMenu(Player player) {
@@ -625,7 +592,7 @@ implements Listener {
 
     private void openTrustedPlayersMenu(Player player) {
         String section = "trust." + String.valueOf(player.getUniqueId());
-        ArrayList<String> ids = new ArrayList<String>(this.store.cfg.getSection(section).getKeys(false));
+        ArrayList ids = new ArrayList(this.store.cfg.getSection(section).getKeys(false));
         if (ids.isEmpty()) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a77\u0421\u043f\u0438\u0441\u043e\u043a \u0434\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u044b\u0445 \u043f\u0443\u0441\u0442.");
             this.openTrustMenu(player);
@@ -673,10 +640,8 @@ implements Listener {
         int maxX = Math.max(p[0], p[2]);
         int minZ = Math.min(p[1], p[3]);
         int maxZ = Math.max(p[1], p[3]);
-        long width = (long) maxX - (long) minX + 1L;
-        long depth = (long) maxZ - (long) minZ + 1L;
-        long area = width * depth;
-        if (width > 256L || depth > 256L || area > 65536L) {
+        long area = (long)(maxX - minX + 1) * (long)(maxZ - minZ + 1);
+        if (area > 65536L) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041c\u0430\u043a\u0441\u0438\u043c\u0430\u043b\u044c\u043d\u044b\u0439 \u0440\u0430\u0437\u043c\u0435\u0440 \u0440\u0435\u0433\u0438\u043e\u043d\u0430 \u2014 256\u00d7256 \u0431\u043b\u043e\u043a\u043e\u0432.");
             return;
         }
@@ -684,7 +649,7 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0420\u0435\u0433\u0438\u043e\u043d \u043f\u0435\u0440\u0435\u0441\u0435\u043a\u0430\u0435\u0442\u0441\u044f \u0441 \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044e\u0449\u0438\u043c \u043f\u0440\u0438\u0432\u0430\u0442\u043e\u043c.");
             return;
         }
-        if (this.plugin.intersectsSpawnProtection(level, minX, maxX, minZ, maxZ)) {
+        if (this.plugin.inSpawnProtection(level, minX, minZ) || this.plugin.inSpawnProtection(level, maxX, maxZ) || this.plugin.inSpawnProtection(level, (minX + maxX) / 2, (minZ + maxZ) / 2)) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u043f\u0440\u0438\u0432\u0430\u0442\u0438\u0442\u044c \u0442\u0435\u0440\u0440\u0438\u0442\u043e\u0440\u0438\u044e \u0432\u043e\u0437\u043b\u0435 \u0441\u043f\u0430\u0432\u043d\u0430.");
             return;
         }
@@ -693,8 +658,7 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041b\u0438\u043c\u0438\u0442 \u043f\u0440\u0438\u0432\u0430\u0442\u043e\u0432: \u00a7e" + limit + "\u00a7c. \u041e\u0441\u0432\u043e\u0431\u043e\u0434\u0438 \u043d\u0435\u043d\u0443\u0436\u043d\u044b\u0439: \u00a7e/rg unclaim");
             return;
         }
-        long price = Math.max(0L, this.plugin.getConfig().getLong("regions.price", 0L));
-        if (!this.charge(player, price)) return;
+        long price = 0L;
         String string = name = args.length > 0 ? NEXORARegions.clean(String.join((CharSequence)"_", args)) : "region";
         if (name.length() > 24) {
             name = name.substring(0, 24);
@@ -793,25 +757,24 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0420\u0430\u0441\u0448\u0438\u0440\u0435\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u0441\u0435\u043a\u0430\u0435\u0442\u0441\u044f \u0441 \u0434\u0440\u0443\u0433\u0438\u043c \u0440\u0435\u0433\u0438\u043e\u043d\u043e\u043c.");
             return;
         }
-        if (this.plugin.intersectsSpawnProtection(level, minX, maxX, minZ, maxZ)) {
+        if (this.plugin.inSpawnProtection(level, minX, minZ) || this.plugin.inSpawnProtection(level, maxX, maxZ) || this.plugin.inSpawnProtection(level, (minX + maxX) / 2, (minZ + maxZ) / 2)) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u0440\u0430\u0441\u0448\u0438\u0440\u044f\u0442\u044c \u0440\u0435\u0433\u0438\u043e\u043d \u0432 \u0437\u0430\u0449\u0438\u0449\u0451\u043d\u043d\u0443\u044e \u0437\u043e\u043d\u0443 \u0441\u043f\u0430\u0432\u043d\u0430.");
             return;
         }
         long addedBlocks = newArea - oldArea;
-        long rate = Math.max(0L, this.plugin.getConfig().getLong("regions.expand-price-per-block", 0L));
+        long rate = 0L;
         if (rate > 0L && addedBlocks > Long.MAX_VALUE / rate) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0421\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043d\u0438\u044f \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0432\u0435\u043b\u0438\u043a\u0430.");
             return;
         }
         long price = addedBlocks * rate;
-        if (!this.charge(player, price)) return;
         this.store.cfg.set(base + ".minX", (Object)minX);
         this.store.cfg.set(base + ".maxX", (Object)maxX);
         this.store.cfg.set(base + ".minZ", (Object)minZ);
         this.store.cfg.set(base + ".maxZ", (Object)maxZ);
         this.store.cfg.set(base + ".world", (Object)level.getName());
         this.store.touch();
-        player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7a\u0420\u0435\u0433\u0438\u043e\u043d \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043d \u043d\u0430 \u00a7f" + blocks + " \u00a7a\u0431\u043b\u043e\u043a\u043e\u0432 \u0432 \u0441\u0442\u043e\u0440\u043e\u043d\u0443 \u00a7f" + direction.toUpperCase(Locale.ROOT) + "\u00a7a. \u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e \u0431\u043b\u043e\u043a\u043e\u0432: \u00a7f" + addedBlocks + "\u00a7a. \u0421\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c: " + NEXORARegions.money(price) + "\u00a7a.");
+        player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7a\u0420\u0435\u0433\u0438\u043e\u043d \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043d \u043d\u0430 \u00a7f" + blocks + " \u00a7a\u0431\u043b\u043e\u043a\u043e\u0432 \u0432 \u0441\u0442\u043e\u0440\u043e\u043d\u0443 \u00a7f" + direction.toUpperCase(Locale.ROOT) + "\u00a7a. \u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e \u0431\u043b\u043e\u043a\u043e\u0432: \u00a7f" + addedBlocks + "\u00a7a. \u0421\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c: " + NEXORARegions.money(0L) + "\u00a7a.");
     }
 
     private void transfer(Player player, String[] args) {
@@ -931,16 +894,16 @@ implements Listener {
     }
 
     private void listClaims(Player player) {
-        ArrayList<String> rows = new ArrayList<String>();
+        ArrayList<CallSite> rows = new ArrayList<CallSite>();
         ConfigSection all = this.store.cfg.getSection("claims");
         for (String string : all.getKeys(false)) {
             if (!this.ownerOf(string).equals(player.getUniqueId().toString())) continue;
             String base = "claims." + string;
             if (this.store.cfg.exists(base + ".minX")) {
-                rows.add(this.store.cfg.getString(base + ".name", "region") + " \u00a78[\u00a7f" + this.store.cfg.getInt(base + ".minX") + "," + this.store.cfg.getInt(base + ".minZ") + " \u00a77\u2014 \u00a7f" + this.store.cfg.getInt(base + ".maxX") + "," + this.store.cfg.getInt(base + ".maxZ") + "\u00a78]");
+                rows.add((CallSite)((Object)(this.store.cfg.getString(base + ".name", "region") + " \u00a78[\u00a7f" + this.store.cfg.getInt(base + ".minX") + "," + this.store.cfg.getInt(base + ".minZ") + " \u00a77\u2014 \u00a7f" + this.store.cfg.getInt(base + ".maxX") + "," + this.store.cfg.getInt(base + ".maxZ") + "\u00a78]")));
                 continue;
             }
-            rows.add(this.store.cfg.getString(base + ".world", "?") + " \u00a78(\u00a7f" + this.store.cfg.getInt(base + ".cx", 0) + "\u00a78, \u00a7f" + this.store.cfg.getInt(base + ".cz", 0) + "\u00a78)");
+            rows.add((CallSite)((Object)(this.store.cfg.getString(base + ".world", "?") + " \u00a78(\u00a7f" + this.store.cfg.getInt(base + ".cx", 0) + "\u00a78, \u00a7f" + this.store.cfg.getInt(base + ".cz", 0) + "\u00a78)")));
         }
         player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a77\u0422\u0432\u043e\u0438 \u0443\u0447\u0430\u0441\u0442\u043a\u0438 (" + rows.size() + "/" + this.plugin.claimLimit(player) + "):");
         for (String string : rows) {

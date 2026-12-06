@@ -1,8 +1,7 @@
 name: NEXORA_MapBuilder
 main: ru.nexora.mapbuilder.NEXORAMapBuilder
-version: "0.1.1"
+version: "0.1.0-SNAPSHOT"
 api: ["1.0.0"]
-softdepend: ["NEXORA_Donate"]
 author: NEXORA
 description: Persistent named locations and staged world construction
 commands:
