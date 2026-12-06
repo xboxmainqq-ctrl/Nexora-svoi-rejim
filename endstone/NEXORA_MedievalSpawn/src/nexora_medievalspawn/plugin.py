@@ -587,6 +587,14 @@ class NEXORAMedievalSpawn(Plugin):
         self.server.broadcast_message("§6✦ NEXORA §8» §aНовый средневековый спавн открыт!")
         self.server.scheduler.cancel_tasks(self)
 
+    def _teleport_online_player(self, player_id: str) -> None:
+        try:
+            player = self.server.get_player(UUID(player_id))
+        except (ValueError, TypeError):
+            player = None
+        if player is not None:
+            self._teleport_to_spawn(player)
+
     def _teleport_to_spawn(self, player: Player) -> None:
         if not self.spawn or self.spawn.get("world") != player.level.name:
             return
@@ -608,9 +616,10 @@ class NEXORAMedievalSpawn(Plugin):
         self.seen_players.add(player_id)
         self._save_seen_players()
         if self.spawn and self.config.get("force_spawn", True):
-            self.server.scheduler.run_task(self, lambda: self._teleport_to_spawn(event.player), delay=20)
+            self.server.scheduler.run_task(self, lambda: self._teleport_online_player(player_id), delay=20)
 
     @event_handler
     def on_player_respawn(self, event: PlayerRespawnEvent) -> None:
         if self.spawn and self.config.get("force_spawn", True):
-            self.server.scheduler.run_task(self, lambda: self._teleport_to_spawn(event.player), delay=1)
+            player_id = str(event.player.unique_id)
+            self.server.scheduler.run_task(self, lambda: self._teleport_online_player(player_id), delay=1)
