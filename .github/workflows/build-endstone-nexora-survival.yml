@@ -23,8 +23,8 @@ jobs:
         run: python -m pip install --upgrade pip build endstone==0.11.16
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Survival/src
-      - name: Verify Endstone API imports
-        run: PYTHONPATH=endstone/NEXORA_Survival/src python -c "from endstone import Player; from endstone.level import Location; from endstone.inventory import ItemStack; from nexora_survival import NEXORASurvival; print(NEXORASurvival.api_version)"
+      - name: Verify Endstone API imports and used members
+        run: PYTHONPATH=endstone/NEXORA_Survival/src python -c "from endstone import Player; from endstone.level import Location; from endstone.inventory import ItemStack; from endstone.event import ActorDamageEvent, PlayerChatEvent, PlayerJoinEvent, PlayerQuitEvent; from endstone.form import ActionForm; from nexora_survival import NEXORASurvival; assert all(hasattr(Player, name) for name in ('name_tag', 'inventory', 'teleport', 'send_form')); assert hasattr(ActorDamageEvent, 'damage_source') and hasattr(ActorDamageEvent, 'damage'); assert hasattr(PlayerJoinEvent, 'join_message') and hasattr(PlayerQuitEvent, 'quit_message'); assert hasattr(PlayerChatEvent, 'format'); assert hasattr(ActionForm, 'add_button'); print(NEXORASurvival.api_version)"
       - name: Build wheel
         working-directory: endstone/NEXORA_Survival
         run: python -m build --wheel
