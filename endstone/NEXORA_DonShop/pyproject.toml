@@ -7,7 +7,6 @@ name = "endstone-nexora-donshop"
 version = "0.1.0"
 description = "NEXORA donor shop with 22 special items and NEXCoins for Endstone"
 requires-python = ">=3.12"
-dependencies = ["endstone-inventoryui==2.0.5"]
 
 [project.entry-points."endstone"]
 nexora_donshop = "nexora_donshop:NEXORADonShop"
