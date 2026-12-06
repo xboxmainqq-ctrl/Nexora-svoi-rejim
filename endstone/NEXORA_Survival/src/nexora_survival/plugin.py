@@ -1056,6 +1056,13 @@ class NEXORASurvival(Plugin):
             if self._uuid(player) in member_ids:
                 player.send_message(message)
 
+    def _refresh_clan_displays(self, clan_id: str) -> None:
+        clan = self._clan_data().get("clans", {}).get(clan_id, {})
+        member_ids = set(clan.get("members", [])) | ({clan.get("leader")} if clan.get("leader") else set())
+        for player in self.server.online_players:
+            if self._uuid(player) in member_ids:
+                self._refresh_player_display(player)
+
     def _clan_command(self, sender: CommandSender, args: list[str]) -> bool:
         if not isinstance(sender, Player):
             sender.send_message("Команды клана доступны только игроку.")
@@ -1086,6 +1093,7 @@ class NEXORASurvival(Plugin):
                 return True
             clans[new_id] = {"name": name, "leader": player_id, "members": [], "officers": [], "color": "§b"}
             self._save("clans")
+            self._refresh_player_display(player)
             player.send_message(f"{self.PREFIX}§aКлан §b{name} §aсоздан. Ты лидер.")
             return True
         if action == "invite":
@@ -1123,6 +1131,7 @@ class NEXORASurvival(Plugin):
             clan.setdefault("members", []).append(player_id)
             invites.pop(player_id, None)
             self._save("clans")
+            self._refresh_player_display(player)
             player.send_message(f"{self.PREFIX}§aТы вступил в клан §b{clan['name']}§a.")
             self._clan_broadcast(clan_id, f"§b{player.name} §7вступил в клан.")
             return True
@@ -1160,6 +1169,7 @@ class NEXORASurvival(Plugin):
             clan["members"] = [value for value in clan.get("members", []) if value != player_id]
             clan["officers"] = [value for value in clan.get("officers", []) if value != player_id]
             self._save("clans")
+            self._refresh_player_display(player)
             player.send_message(f"{self.PREFIX}§7Ты покинул клан.")
             self._clan_broadcast(clan_id, f"§f{player.name} §7покинул клан.")
             return True
@@ -1171,6 +1181,8 @@ class NEXORASurvival(Plugin):
             self._clan_broadcast(clan_id, f"§cКлан {clan_name} распущен лидером.")
             clans.pop(clan_id, None)
             self._save("clans")
+            for online in self.server.online_players:
+                self._refresh_player_display(online)
             player.send_message(f"{self.PREFIX}§cКлан распущен.")
             return True
         if action in {"kick", "promote", "demote", "transfer"}:
@@ -1192,6 +1204,7 @@ class NEXORASurvival(Plugin):
                 clan["members"] = [value for value in clan.get("members", []) if value != target_id]
                 clan["officers"] = [value for value in clan.get("officers", []) if value != target_id]
                 target.send_message(f"{self.PREFIX}§cТебя исключили из клана §f{clan['name']}§c.")
+                self._refresh_player_display(target)
                 self._clan_broadcast(clan_id, f"§f{target.name} §7больше не состоит в клане.")
             elif action == "promote":
                 if role != "лидер" or target_role == "лидер":
@@ -1217,6 +1230,10 @@ class NEXORASurvival(Plugin):
                 clan["officers"] = [value for value in clan.get("officers", []) if value not in {target_id, player_id}]
                 self._clan_broadcast(clan_id, f"§b{target.name} §7теперь лидер клана.")
             self._save("clans")
+            self._refresh_clan_displays(clan_id)
+            if action == "transfer":
+                self._refresh_player_display(player)
+                self._refresh_player_display(target)
             return True
         if action == "color":
             if not clan_id or self._clan_role(clan_id, player_id) != "лидер":
@@ -1224,6 +1241,7 @@ class NEXORASurvival(Plugin):
             elif len(args) > 1 and args[1].lower() == "reset":
                 clans[clan_id]["color"] = "§b"
                 self._save("clans")
+                self._refresh_clan_displays(clan_id)
                 player.send_message(f"{self.PREFIX}§aЦвет сброшен.")
             else:
                 player.send_message(f"{self.PREFIX}§7Цвета и оформление: /clan gradient <sunset|ocean|neon|royal>")
@@ -1239,6 +1257,7 @@ class NEXORASurvival(Plugin):
             else:
                 clans[clan_id]["color"] = selected
                 self._save("clans")
+                self._refresh_clan_displays(clan_id)
                 player.send_message(f"{self.PREFIX}§aОформление клана обновлено.")
             return True
         player.send_message(f"{self.PREFIX}§7Команды: create, invite, accept, deny, leave, disband, kick, promote, demote, transfer, info, color, gradient, list")
@@ -1443,4 +1462,5 @@ class NEXORASurvival(Plugin):
             self.stores["moderation"].data["mutes"].pop(player.name.casefold(), None)
             self._save("moderation")
         if self.config.get("chat", {}).get("enabled", True):
+            event.message = self._clean(event.message)
             event.format = f"{self._rank_prefix(player)}{self._clan_tag(player)}{{0}} §8» §f{{1}}"
