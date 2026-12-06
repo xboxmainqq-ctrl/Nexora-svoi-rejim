@@ -193,6 +193,17 @@ class NEXORAFloatingText(Plugin):
         record = self.stats.setdefault("players", {}).setdefault(player_id, {})
         record["name"] = player.name
 
+    def get_playtime(self, player_id: Any) -> int:
+        if isinstance(player_id, Player):
+            player_id = player_id.unique_id
+        key = str(player_id)
+        record = self.stats.get("players", {}).get(key, {})
+        seconds = max(0, int(record.get("playtime", 0)))
+        started = self.joined_at.get(key)
+        if started is not None:
+            seconds += max(0, int(time.time() - started))
+        return seconds
+
     def _add_playtime(self, player_id: str, seconds: int) -> None:
         record = self.stats.setdefault("players", {}).setdefault(player_id, {})
         record["playtime"] = max(0, int(record.get("playtime", 0))) + max(0, seconds)

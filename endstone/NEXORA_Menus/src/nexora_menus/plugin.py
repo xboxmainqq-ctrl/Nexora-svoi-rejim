@@ -1,4 +1,4 @@
-from typing import Callable
+import time
 
 from endstone import Player
 from endstone.command import Command, CommandSender
@@ -22,6 +22,11 @@ class NEXORAMenus(Plugin):
             "aliases": ["menus", "меню"],
             "permissions": ["nexora.menus.use"],
         },
+        "ping": {"description": "Показать задержку соединения.", "usages": ["/ping"], "permissions": ["nexora.menus.use"]},
+        "rules": {"description": "Показать правила сервера.", "usages": ["/rules"], "permissions": ["nexora.menus.use"]},
+        "near": {"description": "Показать игроков поблизости.", "usages": ["/near"], "permissions": ["nexora.menus.use"]},
+        "playtime": {"description": "Показать время игры.", "usages": ["/playtime [player: str]"], "permissions": ["nexora.menus.use"]},
+        "afk": {"description": "Переключить статус AFK.", "usages": ["/afk"], "permissions": ["nexora.menus.use"]},
     }
     permissions = {
         "nexora.menus.use": {"description": "Открытие меню NEXORA.", "default": True},
@@ -54,10 +59,68 @@ class NEXORAMenus(Plugin):
 
     def on_enable(self) -> None:
         self.save_default_config()
+        self.afk_players: set[str] = set()
+        self.rules = self.config.get("rules", [
+            "Уважай игроков и администрацию.",
+            "Не используй читы, баги и сторонние программы.",
+            "Не спамь и не рекламируй посторонние проекты.",
+            "Не гриферить и не обходи защиту регионов.",
+        ])
         self.logger.info("NEXORA Menus включён: единое меню разделов сервера.")
 
     def on_command(self, sender: CommandSender, command: Command, args: list[str]) -> bool:
-        if command.name.lower() != "menu":
+        name = command.name.lower()
+        if name == "ping":
+            if not isinstance(sender, Player):
+                sender.send_message("§cКоманда доступна только игроку.")
+                return True
+            sender.send_message(f"§b✦ NEXORA §8» §7Твой пинг: §f{sender.ping} мс")
+            return True
+        if name == "rules":
+            sender.send_message("§l§6✦ ПРАВИЛА NEXORA")
+            for index, rule in enumerate(self.rules, 1):
+                sender.send_message(f"§e{index}. §f{rule}")
+            return True
+        if name == "near":
+            if not isinstance(sender, Player):
+                sender.send_message("§cКоманда доступна только игроку.")
+                return True
+            nearby = []
+            for target in self.server.online_players:
+                if target.unique_id == sender.unique_id:
+                    continue
+                if target.level.name != sender.level.name or target.dimension.name != sender.dimension.name:
+                    continue
+                distance = sender.location.distance(target.location)
+                if distance <= 32:
+                    nearby.append((distance, target.name))
+            nearby.sort()
+            sender.send_message("§l§bИгроки рядом:")
+            sender.send_message("§7" + (", ".join(f"§f{name} §8({int(distance)}м)" for distance, name in nearby) if nearby else "Поблизости никого нет."))
+            return True
+        if name == "playtime":
+            target = self.server.get_player(args[0]) if args else sender if isinstance(sender, Player) else None
+            if target is None:
+                sender.send_message("§cУкажи онлайн-игрока: /playtime [игрок].")
+                return True
+            floating = self.server.plugin_manager.get_plugin("nexora_floatingtext")
+            getter = getattr(floating, "get_playtime", None) if floating else None
+            seconds = int(getter(target.unique_id)) if callable(getter) else 0
+            sender.send_message(f"§b✦ NEXORA §8» §7Время игры §f{target.name}§7: §f{seconds // 3600}ч {(seconds % 3600) // 60}м")
+            return True
+        if name == "afk":
+            if not isinstance(sender, Player):
+                sender.send_message("§cКоманда доступна только игроку.")
+                return True
+            player_id = str(sender.unique_id)
+            if player_id in self.afk_players:
+                self.afk_players.remove(player_id)
+                self.server.broadcast_message(f"§7[AFK] §f{sender.name} §aвернулся.")
+            else:
+                self.afk_players.add(player_id)
+                self.server.broadcast_message(f"§7[AFK] §f{sender.name} §eтеперь AFK.")
+            return True
+        if name != "menu":
             return False
         if not isinstance(sender, Player):
             sender.send_message("§cМеню доступно только игроку.")
@@ -122,14 +185,10 @@ class NEXORAMenus(Plugin):
                 ("§aМой пинг", "ping"),
                 ("§eПравила сервера", "rules"),
                 ("§bИгроки рядом", "near"),
-                ("§dСлучайная телепортация", "rtp"),
-                ("§6Эндер-сундук", "enderchest"),
-                ("§cУдалить предмет", "trash"),
                 ("§7Статус AFK", "afk"),
             ]),
             "clans": ("КЛАНЫ", "§7Создание и управление кланом.", [
                 ("§9Меню кланов", "clan"),
-                ("§bЧат клана", "cc"),
             ]),
             "donate": ("ПРИВИЛЕГИИ NEXORA", "§7Ранги и возможности.", [
                 ("§dКаталог привилегий", "donate"),
