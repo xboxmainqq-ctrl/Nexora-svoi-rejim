@@ -291,3 +291,14 @@ No live server or in-game testing was performed; this is configuration-source pa
 - Survival migration CI: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47626301149 (success; wheel built and uploaded).
 - Earlier Survival code/build CI: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47626234414 (success).
 - No real player data was copied or modified; no live server/game test was performed.
+
+
+## Rank and region data migration hardening
+- NEXORA_Core imports `players.<UUID>` assignments from the original `NEXORA_AdminRanks/ranks.yml` and `NEXORA_Donate/ranks.yml`, normalizes legacy staff aliases and maps old donor IDs/labels to the current Russian privilege tiers.
+- Rank import now validates UUIDs, skips unknown rank values, and never overwrites an existing `staff_rank` or `donate_rank` in `players.json`.
+- Core migration CI: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47626444627 (success; legacy-rank fixture, wheel and entry point verified).
+- Corrected the Regions legacy source path: the original Nukkit RegionsModule stored both claims and trust under `plugins/NEXORA_Survival/claims.yml`. Endstone now searches that folder as well as the Regions legacy folder.
+- Regions migration now imports claims and trust from that original combined file, plus optional standalone `trust.yml`; converts chunk and rectangular claim bounds, co-owners, flags, owner/trusted names and trusted-player lists.
+- Claims, names and trust lists are merged record-by-record; existing JSON values win and missing values are added. Repeated imports do not duplicate list entries; source YAML remains untouched.
+- Regions migration CI: https://github.com/xboxmainqq-ctrl/Nexora-svoi-rejim/actions/runs/47626550405 (success; migration fixtures, wheel and entry point verified).
+- No actual Nukkit data folder has been copied to the repository or server; no live game test was performed.
