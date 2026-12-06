@@ -1,0 +1,9 @@
+[arena]
+radius = 18
+clear_height = 8
+build_seed = 44221
+
+[rewards]
+story_diamonds = 2
+hero_diamonds = 4
+nightmare_diamonds = 8
