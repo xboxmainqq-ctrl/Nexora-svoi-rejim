@@ -114,3 +114,18 @@ Ported:
 - Shared Survival economy bridge for claim fees and refunds.
 
 Remaining refinement: visual selection borders, the full original region GUI, and validation against a real copy of the old claims/trust files. Piston protection currently checks a conservative 12-block envelope because Endstone's piston events do not expose facing direction.
+
+
+## Endstone NEXORA_Quests 1.0.0 — first migration slice
+
+Added as a separate Python wheel in `endstone/NEXORA_Quests`.
+
+Ported:
+- Four daily quests (stone, wood, hunt, playtime) and three weekly quests (miner, hunter, adventurer).
+- Original progress targets, token rewards and XP rewards.
+- Daily reset by local date and weekly reset by ISO week.
+- Interactive journal, quest cards, progress bars, claim buttons and token wallet.
+- Operator command `/quests admin tokens <player> <amount>`.
+- Legacy `players.yml` progress, claimed quest lists and token balances import into JSON without changing the source file.
+
+The token wallet remains separate from the Survival economy, matching the old plugin's design. Its future token shop is not part of the old implementation.
