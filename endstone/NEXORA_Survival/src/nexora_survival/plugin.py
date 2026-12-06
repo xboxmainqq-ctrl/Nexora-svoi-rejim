@@ -1,5 +1,6 @@
 import json
 import re
+import shutil
 import time
 from pathlib import Path
 from typing import Any
@@ -131,6 +132,7 @@ class NEXORASurvival(Plugin):
         self.tpa_requests: dict[str, tuple[str, float]] = {}
         self.last_teleport: dict[str, float] = {}
         self.report_cooldowns: dict[str, float] = {}
+        self._load_shop_catalog()
         self._import_legacy_data()
         self.register_events(self)
         self.logger.info("NEXORA_Survival 0.1.0 включён: экономика, телепорты, наборы и модерация.")
@@ -796,7 +798,11 @@ class NEXORASurvival(Plugin):
         "diamond_edge": ("Алмазный разрез", 276, 4500, "+3.5 урона · слабость на 3 сек."),
         "war_axe": ("Топор берсерка", 258, 5200, "+4 урона · поджог на 2 сек."),
         "hunter_bow": ("Лук охотника", 261, 3200, "+2 урона · замедление на 2 сек."),
-        "arcane_staff": ("Посох искр", 369, 6000, "+3 урона · отравление на 3 сек."),
+        "arcane_staff": ("Посох искр", 369, 400000, "+3 урона · отравление на 3 сек."),
+        "blood_blade": ("Кровавый клинок", 267, 480000, "+2.8 урона · восстановление 10%"),
+        "frost_sword": ("Ледяной меч", 276, 500000, "+2.4 урона · замедление 2 сек."),
+        "thunder_hammer": ("Молот грома", 258, 550000, "+3.2 урона · слабость 2 сек."),
+        "assassin_dagger": ("Кинжал ассасина", 283, 450000, "+1.8 урона · ускорение 2 сек."),
         "scout": ("Комплект разведчика", 310, 900, "Алмазная броня · 3% защиты за часть · полный комплект +4%"),
         "guard": ("Комплект стража", 310, 2600, "Алмазная броня · 4% защиты за часть · полный комплект +5%"),
         "knight": ("Комплект рыцаря", 310, 5200, "Алмазная броня · 5% защиты за часть · полный комплект +6%"),
@@ -818,84 +824,219 @@ class NEXORASurvival(Plugin):
         "flint_steel": ("Огниво", 259, 250, "Для розжига огня"),
     }
 
+    def _load_shop_catalog(self) -> None:
+        packaged = Path(__file__).with_name("shop.yml")
+        destination = self.data_folder / "shop.yml"
+        if not packaged.exists():
+            self.logger.error("Новый каталог /shop не найден в пакете; магазин не загружен.")
+            self.shop_sections = []
+            return
+        if destination.exists():
+            try:
+                current = yaml.safe_load(destination.read_text(encoding="utf-8")) or {}
+                version = int(current.get("shop-version", 0)) if isinstance(current, dict) else 0
+            except (OSError, ValueError, yaml.YAMLError):
+                self.logger.error("shop.yml повреждён; исходный файл сохранён, каталог не перезаписываю.")
+                self.shop_sections = []
+                return
+            if version < 3:
+                backup = self.data_folder / "shop-old.yml"
+                if backup.exists():
+                    backup = self.data_folder / f"shop-old-v{version}.yml"
+                shutil.copy2(destination, backup)
+                shutil.copy2(packaged, destination)
+                self.logger.info(f"Каталог магазина обновлён до версии 3; прежний файл сохранён: {backup.name}.")
+        else:
+            shutil.copy2(packaged, destination)
+
+        try:
+            catalog = yaml.safe_load(destination.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError) as error:
+            self.logger.error(f"Не удалось прочитать shop.yml: {error}")
+            self.shop_sections = []
+            return
+        self.shop_sections: list[dict[str, Any]] = []
+        problems: list[str] = []
+        sections = catalog.get("sections", {}) if isinstance(catalog, dict) else {}
+        for section_id, raw_section in sections.items():
+            goods: list[dict[str, Any]] = []
+            raw_goods = raw_section.get("goods", {}) if isinstance(raw_section, dict) else {}
+            for good_id, raw in raw_goods.items():
+                if not isinstance(raw, dict):
+                    problems.append(f"{section_id}.{good_id}: неверная запись")
+                    continue
+                gear_id = str(raw.get("gear", "")).strip()
+                if gear_id:
+                    gear = self.GEAR_CATALOG.get(gear_id)
+                    if gear is None:
+                        problems.append(f"{section_id}.{good_id}: неизвестная экипировка {gear_id}")
+                        continue
+                    gear_pieces = 4 if gear_id in {"scout", "guard", "knight", "raider", "dragon"} else 1
+                    price = int(raw.get("price", gear[2]))
+                    goods.append({
+                        "id": good_id, "name": str(raw.get("name", gear[0])),
+                        "description": str(raw.get("desc", gear[3])),
+                        "price": max(1, price), "count": gear_pieces, "single": True,
+                        "gear_id": gear_id, "item_type": "", "meta": 0,
+                    })
+                    continue
+                spec = str(raw.get("item", "")).strip().split(":")
+                try:
+                    legacy_id = int(spec[0])
+                    meta = int(spec[1]) if len(spec) > 1 else 0
+                    if len(spec) > 2:
+                        raise ValueError
+                except (ValueError, IndexError):
+                    problems.append(f"{section_id}.{good_id}: неверный item ID")
+                    continue
+                item_type = self.LEGACY_ITEM_VARIANTS.get((legacy_id, meta), self.LEGACY_ITEMS.get(legacy_id))
+                if not item_type:
+                    problems.append(f"{section_id}.{good_id}: item {legacy_id}:{meta} не перенесён")
+                    continue
+                count = max(1, int(raw.get("count", 1)))
+                price = int(raw.get("price", 0))
+                if price <= 0:
+                    problems.append(f"{section_id}.{good_id}: цена должна быть больше нуля")
+                    continue
+                sell_cfg = self.config.get("economy", {}).get("sell-prices", {})
+                sell_record = sell_cfg.get(str(legacy_id), {}) if isinstance(sell_cfg, dict) else {}
+                sell_price = int(sell_record.get("price", 0)) if isinstance(sell_record, dict) else 0
+                floor = int((sell_price * count * 1.5) + 0.999999)
+                if floor > price:
+                    problems.append(f"{section_id}.{good_id}: цена повышена {price} → {floor}, защита от перепродажи")
+                    price = floor
+                goods.append({
+                    "id": good_id, "name": str(raw.get("name", good_id)),
+                    "description": str(raw.get("desc", "")), "price": price,
+                    "count": count, "single": bool(raw.get("single", False)),
+                    "gear_id": "", "item_type": item_type, "meta": meta,
+                })
+            self.shop_sections.append({
+                "id": str(section_id), "title": str(raw_section.get("title", section_id)),
+                "hint": str(raw_section.get("hint", "")), "goods": goods,
+            })
+        total = sum(len(section["goods"]) for section in self.shop_sections)
+        self.logger.info(f"Новый /shop: каталог v{catalog.get('shop-version', 0)}, разделов {len(self.shop_sections)}, товаров {total}.")
+        for problem in problems:
+            self.logger.warning("Магазин: " + problem)
+
     def _shop_command(self, sender: CommandSender) -> bool:
         if not isinstance(sender, Player):
             sender.send_message("Магазин доступен только в игре.")
             return True
+        if not self.shop_sections:
+            sender.send_message(f"{self.PREFIX}§cКаталог магазина не загружен. Сообщи администрации.")
+            return True
+        actions = [lambda player, i=i: self._shop_section(player, i, 0)
+                   for i in range(len(self.shop_sections))]
         form = ActionForm(
             title="§l§0NEXORA §8| §6МАГАЗИН",
             content=f"§7Выбери раздел магазина.\n§7Твой баланс: {self._money(self._balance(self._uuid(sender)))}",
-            on_submit=lambda player, index: self._shop_section(player, index) if 0 <= index < len(self.SHOP_SECTIONS) else None,
+            on_submit=lambda player, index: actions[index](player) if 0 <= index < len(actions) else None,
         )
-        for title, _ in self.SHOP_SECTIONS:
-            form.add_button(title)
+        for section in self.shop_sections:
+            form.add_button(f"{section['title']}\n§8{section['hint']} · §7{len(section['goods'])} товаров")
         form.add_button("§cЗакрыть")
         sender.send_form(form)
         return True
 
-    def _shop_section(self, player: Player, section_index: int) -> None:
-        title, goods = self.SHOP_SECTIONS[section_index]
+    def _shop_section(self, player: Player, section_index: int, page: int = 0) -> None:
+        if not 0 <= section_index < len(self.shop_sections):
+            self._shop_command(player)
+            return
+        section = self.shop_sections[section_index]
+        goods = section["goods"]
+        per_page = 18
+        pages = max(1, (len(goods) + per_page - 1) // per_page)
+        page = max(0, min(page, pages - 1))
+        first = page * per_page
+        current = goods[first:first + per_page]
+        actions = [lambda selected, i=first + i: self._shop_good(selected, section_index, i, page)
+                   for i in range(len(current))]
+        nav: list[tuple[str, Any]] = []
+        if page > 0:
+            nav.append((f"§e← Предыдущая · {page}/{pages}", lambda selected: self._shop_section(selected, section_index, page - 1)))
+        if page < pages - 1:
+            nav.append((f"§eСледующая → · {page + 2}/{pages}", lambda selected: self._shop_section(selected, section_index, page + 1)))
+        nav.append(("§cНазад к разделам", lambda selected: self._shop_command(selected)))
+        actions.extend(callback for _label, callback in nav)
         form = ActionForm(
-            title=f"§l§0NEXORA §8| {title}",
-            content=f"§7Баланс: {self._money(self._balance(self._uuid(player)))}",
-            on_submit=lambda selected, index: self._shop_good(selected, section_index, index)
-            if 0 <= index < len(goods) else self._shop_command(selected),
+            title=f"§l§0NEXORA §8| {section['title']}",
+            content=f"§7{section['hint']}\n§7Баланс: {self._money(self._balance(self._uuid(player)))}\n§8Страница {page + 1}/{pages}",
+            on_submit=lambda selected, index: actions[index](selected) if 0 <= index < len(actions) else None,
         )
-        for name, description, _item_id, count, price in goods:
-            form.add_button(f"§f{name}\n§8{description} · {count} шт. · §e{price} монет")
+        for good in current:
+            amount = "комплект" if good["single"] and good["gear_id"] else f"{good['count']} шт."
+            form.add_button(f"{good['name']}\n§8{good['description']} · {amount} · §e{good['price']} монет")
+        for label, _callback in nav:
+            form.add_button(label)
+        player.send_form(form)
+
+    def _shop_good(self, player: Player, section_index: int, good_index: int, page: int = 0) -> None:
+        section = self.shop_sections[section_index]
+        if not 0 <= good_index < len(section["goods"]):
+            self._shop_section(player, section_index, page)
+            return
+        good = section["goods"][good_index]
+        balance = self._balance(self._uuid(player))
+        packs = (1,) if good["single"] else (1, 5, 10)
+        actions = [lambda selected, amount=amount: self._buy_shop_good(selected, section_index, good_index, amount, page)
+                   for amount in packs]
+        actions.append(lambda selected: self._shop_section(selected, section_index, page))
+        form = ActionForm(
+            title=f"§l§0NEXORA §8| {good['name']}",
+            content=f"§7{good['description']}\n§7В пачке: §f{good['count']} шт.\n§7Цена: §e{good['price']} монет\n§7Баланс: §e{balance} монет",
+            on_submit=lambda selected, index: actions[index](selected) if 0 <= index < len(actions) else None,
+        )
+        for amount in packs:
+            label = "Купить" if good["single"] else f"Купить ×{amount}"
+            form.add_button(f"§a{label} §8— §e{good['price'] * amount} монет")
         form.add_button("§cНазад")
         player.send_form(form)
 
-    def _shop_good(self, player: Player, section_index: int, good_index: int) -> None:
-        name, description, legacy_id, count, price = self.SHOP_SECTIONS[section_index][1][good_index]
-        total = self._balance(self._uuid(player))
-        form = ActionForm(
-            title=f"§l§0NEXORA §8| §e{name}",
-            content=f"§7{description}\n§7В наборе: §f{count}\n§7Цена: §e{price} монет\n§7Твой баланс: §e{total}",
-            on_submit=lambda selected, index: self._buy_shop_good(selected, section_index, good_index, (1, 2, 4)[index])
-            if 0 <= index < 3 else self._shop_section(selected, section_index),
-        )
-        for packs in (1, 2, 4):
-            form.add_button(f"§aКупить ×{packs} §8— §e{price * packs} монет")
-        form.add_button("§cНазад")
-        player.send_form(form)
-
-    def _buy_shop_good(self, player: Player, section_index: int, good_index: int, packs: int) -> None:
-        name, _description, legacy_id, count, price = self.SHOP_SECTIONS[section_index][1][good_index]
-        total_price = price * packs
+    def _buy_shop_good(self, player: Player, section_index: int, good_index: int,
+                       packs: int, page: int = 0) -> None:
+        section = self.shop_sections[section_index]
+        good = section["goods"][good_index]
         player_id = self._uuid(player)
-        if self._balance(player_id) < total_price:
-            player.send_message(f"{self.PREFIX}§cНедостаточно монет.")
+        total_price = good["price"] * packs
+        balance = self._balance(player_id)
+        if balance < total_price:
+            player.send_message(f"{self.PREFIX}§cНе хватает монет. Нужно {total_price}, у тебя {balance}.")
+            self._shop_good(player, section_index, good_index, page)
             return
-        if isinstance(legacy_id, str) and legacy_id.startswith("gear:"):
-            gear_id = legacy_id.split(":", 1)[1]
+        items: list[ItemStack] = []
+        if good["gear_id"]:
+            gear_id = good["gear_id"]
             pieces = 4 if gear_id in {"scout", "guard", "knight", "raider", "dragon"} else 1
-            required_slots = pieces * packs
-            free_slots = sum(1 for item in player.inventory.contents if item is None)
-            if free_slots < required_slots:
-                player.send_message(f"{self.PREFIX}§cНужно минимум {required_slots} свободных слота(ов).")
+            if sum(1 for item in player.inventory.contents if item is None) < pieces * packs:
+                player.send_message(f"{self.PREFIX}§cОсвободи минимум {pieces * packs} слотов в инвентаре.")
                 return
-            for _pack in range(packs):
-                for index in range(pieces):
-                    player.inventory.add_item(self._create_gear_stack(gear_id, index))
-            self._set_balance(player_id, self._balance(player_id) - total_price)
-            player.send_message(f"{self.PREFIX}§aКуплено: §f{name} §8| §e-{total_price} монет")
+            items = [self._create_gear_stack(gear_id, index)
+                     for _ in range(packs) for index in range(pieces)]
+        else:
+            total_count = good["count"] * packs
+            stack_limit = 64
+            items = [ItemStack(good["item_type"], min(stack_limit, total_count - offset), good["meta"])
+                     for offset in range(0, total_count, stack_limit)]
+            if sum(1 for item in player.inventory.contents if item is None) < len(items):
+                player.send_message(f"{self.PREFIX}§cНе хватает свободных слотов. Нужно минимум {len(items)}.")
+                return
+        if not self.withdraw(player_id, total_price):
+            player.send_message(f"{self.PREFIX}§cПокупка не прошла: баланс изменился.")
             return
-        item_name = self.LEGACY_ITEMS.get(legacy_id)
-        if not item_name:
-            player.send_message(f"{self.PREFIX}§cПредмет пока не перенесён в каталог.")
+        leftovers = player.inventory.add_item(*items)
+        if leftovers:
+            # We reserve enough empty slots before charging; this branch is a defensive rollback.
+            self.deposit(player_id, total_price)
+            player.send_message(f"{self.PREFIX}§cНе удалось выдать предметы. Монеты возвращены.")
             return
-        stack = ItemStack(item_name, count * packs)
-        leftovers = player.inventory.add_item(stack)
-        leftover_count = sum(item.amount for item in leftovers.values())
-        delivered = count * packs - leftover_count
-        if delivered <= 0:
-            player.send_message(f"{self.PREFIX}§cВ инвентаре нет места.")
-            return
-        charged = (total_price * delivered + count * packs - 1) // (count * packs)
-        self._set_balance(player_id, self._balance(player_id) - charged)
-        player.send_message(f"{self.PREFIX}§aКуплено: §f{name} ×{delivered} §8| §e-{charged} монет")
-
+        if good["gear_id"]:
+            delivered = good["name"]
+        else:
+            delivered = f"{good['name']} ×{good['count'] * packs}"
+        player.send_message(f"{self.PREFIX}§aКуплено: §f{delivered} §8| §e-{total_price} монет")
+        self._shop_good(player, section_index, good_index, page)
 
     def _create_gear_stack(self, gear_id: str, piece_index: int = 0) -> ItemStack:
         name, legacy_id, _price, description = self.GEAR_CATALOG[gear_id]
