@@ -1,0 +1,269 @@
+package ru.nexora.blooddevourer;
+
+import cn.nukkit.Player;
+import cn.nukkit.command.Command;
+import cn.nukkit.command.CommandSender;
+import cn.nukkit.entity.Entity;
+import cn.nukkit.entity.EntityLiving;
+import cn.nukkit.entity.custom.CustomEntity;
+import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.Listener;
+import cn.nukkit.event.entity.EntityDamageByEntityEvent;
+import cn.nukkit.event.entity.EntityDamageEvent;
+import cn.nukkit.event.entity.EntityDeathEvent;
+import cn.nukkit.level.Level;
+import cn.nukkit.level.Position;
+import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.utils.Config;
+import ru.nexora.blooddevourer.entity.BloodDevourerEntity;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
+public final class BloodDevourerPlugin extends PluginBase implements Listener {
+    private static final long SECOND = 1000L;
+    private Entity boss;
+    private long spawnedAt;
+    private long nextClawAt;
+    private long nextSlamAt;
+    private long nextSpawnAt;
+    private Config state;
+    private int tick;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        state = new Config(new File(getDataFolder(), "state.yml"), Config.YAML);
+        try {
+            BloodDevourerEntity.register();
+            getLogger().info("Custom entity registered: " + BloodDevourerEntity.IDENTIFIER);
+        } catch (RuntimeException ex) {
+            getLogger().warning("Custom entity registration failed: " + ex.getMessage());
+        }
+        getServer().getPluginManager().registerEvents(this, this);
+        nextSpawnAt = state.getLong("next-spawn-at", 0L);
+        if (nextSpawnAt <= 0L) {
+            scheduleNextSpawn();
+        }
+        getServer().getScheduler().scheduleRepeatingTask(this, this::tickBoss, 10);
+        getLogger().info("NEXORA Blood Devourer enabled. Next event: " + nextSpawnAt);
+    }
+
+    @Override
+    public void onDisable() {
+        despawnBoss("plugin shutdown");
+        if (state != null) {
+            state.set("next-spawn-at", nextSpawnAt);
+            state.save();
+        }
+    }
+
+    private void scheduleNextSpawn() {
+        int min = Math.max(1, getConfig().getInt("boss.spawn-min-hours", 6));
+        int max = Math.max(min, getConfig().getInt("boss.spawn-max-hours", 12));
+        long hours = ThreadLocalRandom.current().nextLong(min, max + 1L);
+        nextSpawnAt = System.currentTimeMillis() + hours * 60L * 60L * 1000L;
+        if (state != null) {
+            state.set("next-spawn-at", nextSpawnAt);
+            state.save();
+        }
+    }
+
+    private void tickBoss() {
+        tick += 10;
+        if (boss == null || boss.isClosed()) {
+            boss = null;
+            if (System.currentTimeMillis() >= nextSpawnAt) {
+                spawnBoss();
+            }
+            return;
+        }
+        int lifetime = Math.max(60, getConfig().getInt("boss.fight-time-seconds", 900));
+        if (System.currentTimeMillis() - spawnedAt >= lifetime * SECOND) {
+            getServer().broadcastMessage("§cКровавый пожиратель не был побеждён и исчез с арены!");
+            despawnBoss("time limit");
+            scheduleNextSpawn();
+            return;
+        }
+        if (!(boss instanceof EntityLiving)) return;
+        Player target = findTarget();
+        if (target == null) return;
+
+        double dx = target.x - boss.x;
+        double dz = target.z - boss.z;
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        if (distance > 0.001 && distance > 2.4) {
+            double speed = Math.max(0.05, getConfig().getDouble("boss.move-speed", 0.22));
+            boss.move(dx / distance * speed, 0, dz / distance * speed);
+            boss.updateMovement();
+        }
+
+        long now = System.currentTimeMillis();
+        if (distance <= getConfig().getDouble("boss.claw.range", 3.2) && now >= nextClawAt) {
+            damagePlayer(target, (float) getConfig().getDouble("boss.claw.damage", 8));
+            nextClawAt = now + Math.max(1, getConfig().getInt("boss.claw.cooldown-seconds", 2)) * SECOND;
+            boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c⚔");
+        } else if (now >= nextSlamAt && distance <= getConfig().getDouble("boss.slam.range", 7)) {
+            slamAttack();
+            nextSlamAt = now + Math.max(3, getConfig().getInt("boss.slam.cooldown-seconds", 12)) * SECOND;
+        }
+    }
+
+    private Player findTarget() {
+        Player nearest = null;
+        double best = Math.pow(getConfig().getInt("boss.target-range", 48), 2);
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            if (!player.isOnline() || player.getLevel() != boss.getLevel()) continue;
+            double distance = boss.distanceSquared(player);
+            if (distance < best) {
+                best = distance;
+                nearest = player;
+            }
+        }
+        return nearest;
+    }
+
+    private void damagePlayer(Player player, float damage) {
+        player.attack(new EntityDamageByEntityEvent(boss, player,
+            EntityDamageEvent.DamageCause.ENTITY_ATTACK, damage));
+    }
+
+    private void slamAttack() {
+        boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c☠");
+        boss.getLevel().addSound(boss, cn.nukkit.level.Sound.RANDOM_EXPLODE);
+        double radius = getConfig().getDouble("boss.slam.range", 7);
+        float damage = (float) getConfig().getDouble("boss.slam.damage", 14);
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            if (player.getLevel() == boss.getLevel() && boss.distanceSquared(player) <= radius * radius) {
+                damagePlayer(player, damage);
+                player.sendMessage("§4Кровавая волна ударила по земле!");
+            }
+        }
+    }
+
+    private boolean spawnBoss() {
+        String worldName = getConfig().getString("arena.world", "");
+        Level level = worldName.isEmpty() ? null : getServer().getLevelByName(worldName);
+        if (level == null) {
+            getLogger().warning("Arena spawn is not configured. Use /bloodboss setspawn.");
+            scheduleNextSpawn();
+            return false;
+        }
+        double x = getConfig().getDouble("arena.x");
+        double y = getConfig().getDouble("arena.y");
+        double z = getConfig().getDouble("arena.z");
+        Position spawn = new Position(x, y, z, level);
+        Entity created;
+        try {
+            created = Entity.createEntity(BloodDevourerEntity.IDENTIFIER, spawn, new Object[0]);
+        } catch (RuntimeException ex) {
+            getLogger().warning("Custom boss entity could not be created: " + ex.getMessage());
+            scheduleNextSpawn();
+            return false;
+        }
+        if (created == null) {
+            getLogger().warning("Nukkit returned null while creating Blood Devourer.");
+            scheduleNextSpawn();
+            return false;
+        }
+        boss = created;
+        int health = Math.max(100, getConfig().getInt("boss.max-health", 5000));
+        if (boss instanceof EntityLiving living) {
+            living.setMaxHealth(health);
+            living.setHealth(health);
+        }
+        boss.setNameTag(getConfig().getString("boss.display-name", "§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ")
+            + " §c❤ " + health + "/" + health);
+        boss.setNameTagVisible(true);
+        boss.setNameTagAlwaysVisible(true);
+        boss.spawnToAll();
+        spawnedAt = System.currentTimeMillis();
+        nextClawAt = spawnedAt + 2 * SECOND;
+        nextSlamAt = spawnedAt + 8 * SECOND;
+        getServer().broadcastMessage("§4☠ §lКРОВАВЫЙ ПОЖИРАТЕЛЬ §r§cпоявился на арене! У вас есть 15 минут!");
+        scheduleNextSpawn();
+        return true;
+    }
+
+    private void despawnBoss(String reason) {
+        if (boss != null && !boss.isClosed()) boss.close();
+        boss = null;
+    }
+
+    @EventHandler
+    public void onBossDamaged(EntityDamageByEntityEvent event) {
+        if (boss == null || event.getEntity() != boss || !(boss instanceof EntityLiving living)) return;
+        if (event.getDamager() instanceof Player player) {
+            getServer().broadcastMessage("§c" + player.getName() + " атакует Кровавого пожирателя!");
+        }
+        getServer().getScheduler().scheduleDelayedTask(this, () -> {
+            if (boss == null || boss.isClosed() || !(boss instanceof EntityLiving current)) return;
+            int hp = Math.max(0, (int) current.getHealth());
+            int max = Math.max(1, (int) current.getMaxHealth());
+            boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c❤ " + hp + "/" + max);
+        }, 1);
+    }
+
+    @EventHandler
+    public void onBossDeath(EntityDeathEvent event) {
+        if (boss == null || event.getEntity() != boss) return;
+        String killer = event.getEntity().getLastDamageCause() instanceof EntityDamageByEntityEvent hit
+            && hit.getDamager() instanceof Player player ? player.getName() : null;
+        getServer().broadcastMessage("§6Кровавый пожиратель повержен!");
+        if (killer != null) {
+            List<String> rewards = getConfig().getStringList("boss.rewards.commands");
+            for (String reward : rewards) {
+                getServer().dispatchCommand(getServer().getConsoleSender(),
+                    reward.replace("{player}", killer));
+            }
+            getServer().broadcastMessage("§aНаграда за победу выдана игроку " + killer + "!");
+        }
+        boss = null;
+        scheduleNextSpawn();
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!command.getName().equalsIgnoreCase("bloodboss")) return false;
+        if (!sender.hasPermission("nexora.bloodboss.admin")) {
+            sender.sendMessage("§cНедостаточно прав.");
+            return true;
+        }
+        String sub = args.length == 0 ? "status" : args[0].toLowerCase();
+        switch (sub) {
+            case "setspawn" -> {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("§cЭту команду можно выполнить только в игре.");
+                    return true;
+                }
+                getConfig().set("arena.world", player.getLevel().getName());
+                getConfig().set("arena.x", player.x);
+                getConfig().set("arena.y", player.y);
+                getConfig().set("arena.z", player.z);
+                saveConfig();
+                sender.sendMessage("§aТочка появления Кровавого пожирателя сохранена.");
+            }
+            case "spawn" -> {
+                if (boss != null && !boss.isClosed()) sender.sendMessage("§cБосс уже находится на арене.");
+                else if (spawnBoss()) sender.sendMessage("§aКровавый пожиратель призван.");
+                else sender.sendMessage("§cНе удалось призвать босса. Проверьте точку появления и консоль.");
+            }
+            case "stop" -> {
+                if (boss == null || boss.isClosed()) sender.sendMessage("§eАктивного босса нет.");
+                else {
+                    despawnBoss("admin command");
+                    scheduleNextSpawn();
+                    sender.sendMessage("§aБосс удалён с арены.");
+                }
+            }
+            case "status" -> {
+                sender.sendMessage("§4Кровавый пожиратель: " + (boss != null && !boss.isClosed() ? "§aактивен" : "§eне активен"));
+                sender.sendMessage("§7Следующее появление: §f" + new java.util.Date(nextSpawnAt));
+            }
+            default -> sender.sendMessage("§e/bloodboss setspawn | spawn | stop | status");
+        }
+        return true;
+    }
+}
