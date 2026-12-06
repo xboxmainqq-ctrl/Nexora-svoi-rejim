@@ -400,7 +400,7 @@ class NEXORADonShop(Plugin):
         price = self._price(good_id)
         if self._balance(player) < price:
             player.send_message(self.PREFIX + f"§cНе хватает NEXCoins: нужно {price}, у тебя {self._balance(player)}.")
-            self._open_good(player, good_id)
+            self._open_shop_good(player, good_id)
             return
         # Check again immediately before charging; no item is delivered if the charge fails.
         if not self._take_coins(player, price):
