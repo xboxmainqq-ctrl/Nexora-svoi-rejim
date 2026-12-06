@@ -1,0 +1,1 @@
+Arena CI now checks that settings are written through the Endstone config dictionary (`self.config[key] = value`) and saved with `save_config()`.
