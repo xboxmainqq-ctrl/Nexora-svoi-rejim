@@ -25,6 +25,21 @@ jobs:
         run: python -m compileall -q endstone/NEXORA_Core/src
       - name: Verify Endstone API imports
         run: PYTHONPATH=endstone/NEXORA_Core/src python -c "from nexora_core import NEXORACore; print(NEXORACore.api_version)"
+      - name: Verify approved donor ranks and reject legacy grant IDs
+        run: |
+          PYTHONPATH=endstone/NEXORA_Core/src python - <<'PY'
+          from nexora_core import NEXORACore
+          expected = ["ИСКРА", "РУБИН", "САПФИР", "АМЕТИСТ", "ИЗУМРУД", "ОБСИДИАН", "ТИТАН", "БЕССМЕРТНЫЙ"]
+          assert [entry["label"] for entry in NEXORACore.DONATE_RANKS.values()] == expected
+          for internal_id in NEXORACore.DONATE_RANKS:
+              assert NEXORACore._resolve_donate_rank(internal_id) is None, internal_id
+          for old_name in ("vip", "premium", "deluxe", "elite", "legend", "master", "emperor", "god",
+                           "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"):
+              assert NEXORACore._resolve_donate_rank(old_name) is None, old_name
+          for label in ("Искра", "Рубин", "Сапфир", "Аметист", "Изумруд", "Обсидиан", "Титан", "Бессмертный"):
+              assert NEXORACore._resolve_donate_rank(label) in NEXORACore.DONATE_RANKS
+          print("Donor ranks: approved Russian order only; old labels and storage IDs cannot grant privileges")
+          PY
       - name: Build wheel
         working-directory: endstone/NEXORA_Core
         run: python -m build --wheel
