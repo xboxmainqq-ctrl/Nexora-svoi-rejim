@@ -1,10 +1,10 @@
 # NEXORA_DonShop — Endstone
 
-Port of the newer feature/nexora-menus-v2 donor shop. The main interface is a real 54-slot double-chest menu provided by the Endstone InventoryUI plugin.
+Port of the newer feature/nexora-menus-v2 donor shop. The 22-item catalogue, prices, NEXCoins wallet, effects and enchantments are ported.
 
 ## Commands
 
-- /donshop — open the 54-slot shop.
+- /donshop — open the shop.
 - /donshop list — list all 22 item IDs and configured prices.
 - /donshop give <player> <id> — free item delivery for operators / nexora.donshop.admin.
 - /nexcoins — show your NEXCoins balance.
@@ -25,10 +25,12 @@ Prices can be overridden in config.toml. The plugin stores UUID-keyed balances i
 
 Talismans and orbs grant their passive effects, effect levels from multiple items stack, full armor sets apply their defensive bonus, the Wind Talisman prevents fall damage, the Immortality Seal has a ten-minute cooldown, swords have their special hit effects, and elixirs are consumed with right-click. Swords and armor receive the enchantments from the source catalogue.
 
-## Runtime dependency and compatibility
+## Menu compatibility
 
-The wheel declares endstone-inventoryui 2.0.5. It provides the DOUBLE_CHEST (54-slot) virtual inventory API used for the shop; 2.0.6 is yanked upstream because of a duplication issue, so the project pins the non-yanked 2.0.5 release. If InventoryUI cannot be imported at runtime, the plugin falls back to ActionForms and logs a warning.
+The default menu uses Endstone ActionForms. A 54-slot DOUBLE_CHEST implementation is included behind config.toml's [menu] use_inventoryui option, but it is disabled by default.
 
-The original Nukkit custom-item identifiers and NEXORA_DonShop_Items.mcpack cannot be registered by the supported Endstone Python API. Therefore this port uses vanilla item types with custom names, lore markers and real enchantments; the chest layout is preserved, but the original custom textures are not yet active.
+Reason: the non-yanked InventoryUI 2.0.5 release predates Bedrock 26.50 support, while 2.0.6 added 26.50 support but was yanked upstream because of an item-duplication issue. The server target here is Endstone 0.11.16 / Bedrock 1.26.65, so neither release is safe to enable on the production server without a compatible fixed release and a copied-world test. The DonShop wheel does not automatically install either InventoryUI version.
 
-The GitHub Actions build checks Python compilation, Endstone and InventoryUI imports, the 54-slot menu type, the 22-item catalogue and wheel packaging. It does not prove in-game behaviour. No production server or live world was tested as part of this migration.
+The original Nukkit custom-item identifiers and NEXORA_DonShop_Items.mcpack cannot be registered by the supported Endstone Python API. This port uses vanilla item types with custom names, lore markers and real enchantments; the original custom textures are not yet active.
+
+GitHub Actions checks Python compilation, API imports, the 22-item catalogue and wheel packaging. It does not prove in-game behaviour. No production server or live world was tested as part of this migration.
