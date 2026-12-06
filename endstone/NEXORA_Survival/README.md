@@ -17,7 +17,7 @@ Python port of the legacy NEXORA_Survival plugin for Endstone 0.11 / Minecraft B
 
 ## Still being ported
 
-The remaining work is the original custom weapon hit effects and armor-set damage reduction, exact RGB clan-tag rendering/menu behaviour, and additional migration validation against real Nukkit data files. These are tracked in PORTING_STATUS.md and will be completed before server testing.
+The remaining work is exact RGB clan-tag rendering and the original color-selection form behaviour, plus migration validation against a copy of the real Nukkit data files. These are tracked in PORTING_STATUS.md and will be completed before server testing.
 
 ## Data
 
