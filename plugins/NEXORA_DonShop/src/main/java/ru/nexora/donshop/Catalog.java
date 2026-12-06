@@ -146,7 +146,7 @@ final class Catalog {
                 "§5▸ Иссушение: 30% шанс наложить иссушение",
                 "§5▸ Вампиризм: 15% урона возвращается тебе"), 2200,
                 () -> List.of(sword("minecraft:netherite_sword", 743, "§5§lКлинок Бездны", "s_abyss",
-                        new String[]{"§7Острота VIII · Добыча III · Прочность III",
+                        new String[]{"§7Острота X · Добыча III · Прочность III",
                                 "§5▸ Иссушение: 30% шанс наложить иссушение",
                                 "§5▸ Вампиризм: 15% урона возвращается тебе"},
                         new int[][]{{Enchantment.ID_DAMAGE_ALL, 10}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
@@ -155,17 +155,17 @@ final class Catalog {
                 "§7Острота IX · Возгорание I · Отдача II · Прочность III",
                 "§e▸ Раскат: 20% шанс +4 урона и замедление врага"), 1800,
                 () -> List.of(sword("minecraft:diamond_sword", 276, "§e§lГромовой Раскол", "s_storm",
-                        new String[]{"§7Острота V · Возгорание I · Отдача II · Прочность III",
+                        new String[]{"§7Острота IX · Возгорание I · Отдача II · Прочность III",
                                 "§e▸ Раскат: 20% шанс +4 урона и замедление врага"},
                         new int[][]{{Enchantment.ID_DAMAGE_ALL, 9}, {Enchantment.ID_FIRE_ASPECT, 1},
                                 {Enchantment.ID_KNOCKBACK, 2}, {Enchantment.ID_DURABILITY, 3}}))));
         GOODS.add(new Good("s_frost", Category.SWORD, "§b§lЛедяной Клык",
                 "Враг не уйдёт от холодной стали", List.of(
-                "§7Острота V · Добыча III · Прочность III",
+                "§7Острота VIII · Добыча III · Прочность III",
                 "§b▸ Обморожение: каждый удар замедляет врага",
                 "§b▸ Ледяной плен: 25% шанс сильного замедления"), 1500,
                 () -> List.of(sword("minecraft:iron_sword", 267, "§b§lЛедяной Клык", "s_frost",
-                        new String[]{"§7Острота V · Добыча III · Прочность III",
+                        new String[]{"§7Острота VIII · Добыча III · Прочность III",
                                 "§b▸ Обморожение: каждый удар замедляет врага",
                                 "§b▸ Ледяной плен: 25% шанс сильного замедления"},
                         new int[][]{{Enchantment.ID_DAMAGE_ALL, 8}, {Enchantment.ID_LOOTING, 3}, {Enchantment.ID_DURABILITY, 3}}))));
@@ -175,7 +175,7 @@ final class Catalog {
                 "§6▸ Свет зари: каждый удар лечит на ½ сердца",
                 "§6▸ Рассвет: 15% шанс Регенерации II и Скорости"), 1600,
                 () -> List.of(sword("minecraft:golden_sword", 283, "§6§lКлинок Рассвета", "s_dawn",
-                        new String[]{"§7Острота IV · Добыча III · Починка · Прочность III",
+                        new String[]{"§7Острота VI · Добыча III · Починка · Прочность III",
                                 "§6▸ Свет зари: каждый удар лечит на ½ сердца",
                                 "§6▸ Рассвет: 15% шанс Регенерации II и Скорости"},
                         new int[][]{{Enchantment.ID_DAMAGE_ALL, 6}, {Enchantment.ID_LOOTING, 3},
