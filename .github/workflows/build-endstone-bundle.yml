@@ -1,0 +1,81 @@
+name: Build complete NEXORA Endstone bundle
+
+on:
+  push:
+    branches:
+      - endstone-port
+    paths:
+      - "endstone/**"
+      - ".github/workflows/build-endstone-bundle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: endstone-port
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and target Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16 PyYAML
+      - name: Compile and build every supported plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p bundle/wheels
+          projects=(
+            NEXORA_Core
+            NEXORA_Survival
+            NEXORA_Seller
+            NEXORA_Regions
+            NEXORA_Quests
+            NEXORA_Raids
+            NEXORA_Dungeons
+            NEXORA_MapBuilder
+            NEXORA_PluginManager
+            NEXORA_DonShop
+          )
+          for project in "${projects[@]}"; do
+            echo "=== Building ${project} ==="
+            python -m compileall -q "endstone/${project}/src"
+            python -m build --wheel "endstone/${project}" --outdir bundle/wheels
+          done
+          test "$(find bundle/wheels -maxdepth 1 -name '*.whl' | wc -l)" -eq "${#projects[@]}"
+      - name: Create Russian installation guide and checksums
+        run: |
+          cat > bundle/ИНСТРУКЦИЯ.txt <<'EOF'
+          NEXORA — комплект плагинов для Endstone
+          Целевая среда: Endstone 0.11.16, Python 3.12, Bedrock 1.26.65.
+
+          УСТАНОВКА
+          1. Остановите тестовый сервер Endstone.
+          2. Скопируйте все .whl из папки wheels в отдельную папку, например plugins/wheels.
+          3. Установите каждый пакет в окружение Python сервера:
+             python -m pip install --no-index --find-links plugins/wheels endstone-nexora-core endstone-nexora-survival endstone-nexora-seller endstone-nexora-regions endstone-nexora-quests endstone-nexora-raids endstone-nexora-dungeons endstone-nexora-mapbuilder endstone-nexora-pluginmanager endstone-nexora-donshop
+          4. Запустите сервер и проверьте журнал загрузки. Перед production сначала используйте копию мира и папки данных.
+
+          В комплекте 10 отдельных Endstone wheel-пакетов. Core и Survival являются общими зависимостями игровых систем; Seller использует экономику Survival при его наличии. AdminRanks и Donate объединены в Core.
+
+          НЕ ВКЛЮЧЕНО:
+          - NEXORA_Beasts — исключён по просьбе владельца.
+          - NEXORA_RealisticWorldGen — отложен: Endstone 0.11.x не предоставляет поддерживаемый API регистрации генератора чанков и записи буфера чанка. Не заменяйте его массовой установкой блоков после генерации.
+          - Nukkit JAR-файлы — этот архив предназначен для Endstone, это Python wheel-пакеты.
+
+          Сборка wheel и API-проверки не заменяют запуск на копии игрового мира. Не устанавливайте комплект сразу на production без резервной копии.
+          EOF
+          (cd bundle && sha256sum wheels/*.whl > SHA256SUMS.txt)
+          cd bundle
+          zip -qr ../NEXORA_Endstone_All_Plugins.zip .
+      - name: Upload single ZIP bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-Endstone-All-Plugins
+          path: NEXORA_Endstone_All_Plugins.zip
+          if-no-files-found: error
+          retention-days: 30
