@@ -40,6 +40,7 @@ final class Buffs implements Listener {
     private final Map<UUID, Long> sealUntil = new HashMap<>();
     /** Long effects given by the items, per player: they are taken away when the item is not there any more. */
     private final Map<UUID, Set<Integer>> longEffects = new HashMap<>();
+    private final Map<UUID, Integer> sphereBaseMaxHealth = new HashMap<>();
 
     Buffs(PluginBase plugin) {
         this.plugin = plugin;
@@ -125,6 +126,7 @@ final class Buffs implements Listener {
         if (orb != null && Catalog.ORB_FX.containsKey(orb)) {
             merge(levels, Catalog.ORB_FX.get(orb));
         }
+        applyOrbHealthPenalty(player, orb);
         for (String setId : Catalog.SET_FX.keySet()) {
             if (wearsFullSet(player, setId)) {
                 merge(levels, Catalog.SET_FX.get(setId));
@@ -156,11 +158,48 @@ final class Buffs implements Listener {
     private static int cap(int effect) {
         return switch (effect) {
             case Effect.SPEED, Effect.JUMP -> 3;
-            case Effect.STRENGTH, Effect.HASTE -> 2;
-            case Effect.REGENERATION -> 2;
+            case Effect.STRENGTH, Effect.HASTE, Effect.REGENERATION, Effect.RESISTANCE,
+                    Effect.SLOWNESS, Effect.WEAKNESS -> 2;
             case Effect.HEALTH_BOOST -> 4;
             default -> 0;
         };
+    }
+
+    /** Guardian sphere: stronger defense, but a smaller maximum-health pool. */
+    private void applyOrbHealthPenalty(Player player, String orb) {
+        UUID uuid = player.getUniqueId();
+        int penalty = orb == null ? 0 : Catalog.ORB_HEALTH_PENALTY.getOrDefault(orb, 0);
+        if (penalty <= 0) {
+            Integer base = sphereBaseMaxHealth.remove(uuid);
+            if (base != null) {
+                player.setMaxHealth(base);
+            }
+            return;
+        }
+
+        Effect healthBoost = player.getEffect(Effect.HEALTH_BOOST);
+        int healthBoostBonus = healthBoost == null ? 0 : (healthBoost.getAmplifier() + 1) * 4;
+        int base = sphereBaseMaxHealth.computeIfAbsent(uuid,
+                ignored -> Math.max(2, player.getMaxHealth() - healthBoostBonus));
+        int target = Math.max(2, base - penalty);
+        player.setMaxHealth(target);
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
+    }
+
+    private void restoreSphereHealth(Player player) {
+        Integer base = sphereBaseMaxHealth.remove(player.getUniqueId());
+        if (base != null) {
+            player.setMaxHealth(base);
+        }
+    }
+
+    void shutdown() {
+        for (Player player : plugin.getServer().getOnlinePlayers().values()) {
+            restoreSphereHealth(player);
+        }
+        sphereBaseMaxHealth.clear();
     }
 
     private void ensure(Player player, int id, int amp, Set<Integer> owned) {
@@ -223,6 +262,10 @@ final class Buffs implements Listener {
             if (wearsFullSet(player, entry.getKey())) {
                 cut = Math.max(cut, entry.getValue());
             }
+        }
+        String orb = Catalog.idOf(player.getOffhandInventory().getItem(0));
+        if (orb != null) {
+            cut = Math.max(cut, Catalog.ORB_DEFENSE_CUT.getOrDefault(orb, 0.0));
         }
         float remaining = event.getFinalDamage();
         if (cut > 0 && remaining > 0) {
@@ -316,6 +359,7 @@ final class Buffs implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        restoreSphereHealth(event.getPlayer());
         sealUntil.remove(event.getPlayer().getUniqueId());
         longEffects.remove(event.getPlayer().getUniqueId());
         lastDrink.remove(event.getPlayer().getUniqueId());
