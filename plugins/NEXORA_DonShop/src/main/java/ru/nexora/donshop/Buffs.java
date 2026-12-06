@@ -182,9 +182,10 @@ final class Buffs implements Listener {
         int base = sphereBaseMaxHealth.computeIfAbsent(uuid,
                 ignored -> Math.max(2, player.getMaxHealth() - healthBoostBonus));
         int target = Math.max(2, base - penalty);
-        player.setMaxHealth(target);
-        if (player.getHealth() > player.getMaxHealth()) {
-            player.setHealth(player.getMaxHealth());
+        int currentBaseMax = player.getMaxHealth() - healthBoostBonus;
+        if (currentBaseMax != target) {
+            player.setMaxHealth(target);
+            player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
         }
     }
 
@@ -192,6 +193,7 @@ final class Buffs implements Listener {
         Integer base = sphereBaseMaxHealth.remove(player.getUniqueId());
         if (base != null) {
             player.setMaxHealth(base);
+            player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
         }
     }
 
