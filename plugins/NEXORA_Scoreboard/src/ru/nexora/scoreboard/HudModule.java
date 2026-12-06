@@ -334,7 +334,7 @@ final class HudModule implements Listener {
     }
 
     private String readNexCoins(UUID id) {
-        String[] plugins = {"NEXORA_NexCoins", "NEXORA_Nexcoins", "NexCoins"};
+        String[] plugins = {"NEXORA_Donate", "NEXORA_NexCoins", "NEXORA_Nexcoins", "NexCoins"};
         String[] methods = {"getBalance", "getNexCoins", "getCoins"};
         for (String pluginName : plugins) {
             for (String method : methods) {
