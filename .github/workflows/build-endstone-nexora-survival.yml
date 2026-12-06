@@ -24,7 +24,7 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Survival/src
       - name: Verify Endstone API imports
-        run: PYTHONPATH=endstone/NEXORA_Survival/src python -c "from nexora_survival import NEXORASurvival; print(NEXORASurvival.api_version)"
+        run: PYTHONPATH=endstone/NEXORA_Survival/src python -c "from endstone import Player; from endstone.level import Location; from endstone.inventory import ItemStack; from nexora_survival import NEXORASurvival; print(NEXORASurvival.api_version)"
       - name: Build wheel
         working-directory: endstone/NEXORA_Survival
         run: python -m build --wheel
