@@ -1,0 +1,38 @@
+name: Build Endstone NEXORA Regions
+
+on:
+  push:
+    paths:
+      - "endstone/NEXORA_Regions/**"
+      - ".github/workflows/build-endstone-nexora-regions.yml"
+  pull_request:
+    paths:
+      - "endstone/NEXORA_Regions/**"
+      - ".github/workflows/build-endstone-nexora-regions.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and Endstone API
+        run: python -m pip install --upgrade pip build endstone==0.11.16
+      - name: Compile Python sources
+        run: python -m compileall -q endstone/NEXORA_Regions/src
+      - name: Verify Endstone API imports
+        run: PYTHONPATH=endstone/NEXORA_Regions/src python -c "from endstone import Player; from endstone.level import Location; from endstone.event import ActorDamageEvent, ActorExplodeEvent, BlockBreakEvent, BlockExplodeEvent, BlockFormEvent, BlockFromToEvent, BlockPlaceEvent, BlockPistonExtendEvent, BlockPistonRetractEvent, PlayerInteractActorEvent, PlayerInteractEvent, PlayerJoinEvent; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from nexora_regions import NEXORARegions; assert hasattr(Player, 'send_form') and hasattr(PlayerInteractEvent, 'LEFT_CLICK_BLOCK') and hasattr(BlockFromToEvent, 'to_block') and hasattr(BlockPistonExtendEvent, 'direction'); print(NEXORARegions.api_version)"
+      - name: Build wheel
+        working-directory: endstone/NEXORA_Regions
+        run: python -m build --wheel
+      - name: Verify packaged config
+        working-directory: endstone/NEXORA_Regions
+        run: python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; archive=zipfile.ZipFile(wheel); assert any(name.endswith('nexora_regions/config.toml') for name in archive.namelist())"
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: endstone-nexora-regions-wheel
+          path: endstone/NEXORA_Regions/dist/*.whl
