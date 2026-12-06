@@ -2,7 +2,8 @@
 settings:
   prefix: "&b✦ NEXORA Чары &8» &r"
   lore-prefix: "&8[&bNEXORA&8] "
-  max-level: 5
+  # Extended levels are stored in NBT. Safe display/logic range: 1..255.
+  max-level: 255
   allow-enchant-books: false
 
 enchantments:
@@ -25,3 +26,8 @@ enchantments:
     name: "&eОгненный клинок"
     chance-per-level: 0.12
     fire-seconds: 2
+  sharpness:
+    enabled: true
+    name: "&bОстрота"
+    # Additional damage for each Sharpness level above vanilla V.
+    extra-damage-per-level: 1.25
