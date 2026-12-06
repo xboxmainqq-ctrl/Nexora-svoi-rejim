@@ -12,7 +12,7 @@ import yaml
 from endstone import Player
 from endstone.level import Location
 from endstone.command import Command, CommandSender
-from endstone.event import PlayerChatEvent, PlayerJoinEvent, event_handler
+from endstone.event import ActorDamageEvent, PlayerChatEvent, PlayerJoinEvent, event_handler
 from endstone.form import ActionForm
 from endstone.inventory import ItemStack
 from endstone.plugin import Plugin
@@ -1279,6 +1279,88 @@ class NEXORASurvival(Plugin):
                 color = self._legacy_color_for_hex(str(color.get("solid", "38C9FF")))
         self._clan_broadcast(clan_id, f"§8[§r{color}{clan['name']}§8] §f{sender.name}§7: §f{message}")
         return True
+
+
+
+    WEAPON_STATS = {
+        "rust_blade": (1.0, "poison", 2),
+        "stone_cleaver": (1.8, "slowness", 2),
+        "iron_fang": (2.5, "vampirism", 0),
+        "gold_dagger": (2.2, "speed", 2),
+        "diamond_edge": (3.5, "weakness", 3),
+        "war_axe": (4.0, "fire", 2),
+        "hunter_bow": (2.0, "slowness", 2),
+        "arcane_staff": (3.0, "poison", 3),
+    }
+    ARMOR_STATS = {
+        "scout": (0.03, 0.04),
+        "guard": (0.04, 0.05),
+        "knight": (0.05, 0.06),
+        "raider": (0.06, 0.07),
+        "dragon": (0.07, 0.08),
+    }
+
+    @staticmethod
+    def _gear_id_from_stack(stack: ItemStack | None) -> str:
+        if stack is None:
+            return ""
+        try:
+            lore = stack.item_meta.lore or []
+            for line in lore:
+                if line.startswith("§8NEXORA_GEAR:"):
+                    return line.split(":", 1)[1].strip()
+        except (AttributeError, RuntimeError):
+            return ""
+        return ""
+
+    def _apply_effect(self, target: Player, effect: str, seconds: int) -> None:
+        if effect == "fire":
+            # Bedrock's /damage fire cause gives the original short burning-style bonus hit.
+            self.server.dispatch_command(self.server.command_sender, f'damage "{target.name}" 1 fire')
+            return
+        self.server.dispatch_command(
+            self.server.command_sender,
+            f'effect "{target.name}" {effect} {max(1, seconds)} 0 true',
+        )
+
+    @event_handler
+    def on_actor_damage(self, event: ActorDamageEvent) -> None:
+        target = event.actor
+        if isinstance(target, Player):
+            armor_ids = [
+                self._gear_id_from_stack(target.inventory.helmet),
+                self._gear_id_from_stack(target.inventory.chestplate),
+                self._gear_id_from_stack(target.inventory.leggings),
+                self._gear_id_from_stack(target.inventory.boots),
+            ]
+            pieces = [gear_id for gear_id in armor_ids if gear_id in self.ARMOR_STATS]
+            if pieces:
+                counts: dict[str, int] = {}
+                for gear_id in pieces:
+                    counts[gear_id] = counts.get(gear_id, 0) + 1
+                reduction = sum(self.ARMOR_STATS[gear_id][0] for gear_id in pieces)
+                for gear_id, count in counts.items():
+                    if count == 4:
+                        reduction += self.ARMOR_STATS[gear_id][1]
+                event.damage = max(0.0, event.damage * (1.0 - min(0.60, reduction)))
+
+        attacker = event.damage_source.damaging_actor
+        if not isinstance(attacker, Player):
+            return
+        gear_id = self._gear_id_from_stack(attacker.inventory.item_in_main_hand)
+        stats = self.WEAPON_STATS.get(gear_id)
+        if not stats:
+            return
+        bonus, effect, seconds = stats
+        event.damage = min(1000.0, event.damage + bonus)
+        if effect == "vampirism":
+            heal = max(1, round(event.damage * 0.08))
+            attacker.health = min(attacker.max_health, attacker.health + heal)
+            attacker.send_message(f"{self.PREFIX}§aВампиризм: +{heal} HP")
+        elif effect == "speed":
+            self._apply_effect(attacker, "speed", seconds)
+        elif isinstance(target, Player):
+            self._apply_effect(target, effect, seconds)
 
     @event_handler
     def on_player_join(self, event: PlayerJoinEvent) -> None:
