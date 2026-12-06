@@ -1,0 +1,1 @@
+MedievalSpawn now redirects first-time joins and respawns to the saved town spawn. Returning players keep their previous location when they reconnect.
