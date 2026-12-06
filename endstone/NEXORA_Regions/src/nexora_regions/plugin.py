@@ -204,8 +204,10 @@ class NEXORARegions(Plugin):
         if self.survival is not None:
             try:
                 spawn = self.survival.stores["warps"].data.get("spawn", {})
-                if spawn and (not spawn.get("world") or spawn.get("world") == world):
-                    return float(spawn["x"]), float(spawn["z"])
+                if spawn:
+                    if not spawn.get("world") or spawn.get("world") == world:
+                        return float(spawn["x"]), float(spawn["z"])
+                    return None
             except Exception:
                 pass
         settings = self.config.get("spawn", {})
