@@ -93,6 +93,63 @@ jobs:
           assert changed == 3
           assert NEXORASurvival._merge_legacy_economy_data(survival_data, converted) == 0, "repeated import must be idempotent"
 
+          # Exercise the actual old Nukkit YAML layouts from TeleportModule,
+          # SocialModule, ModerationModule, ReportModule and ClanModule.
+          importer = object.__new__(NEXORASurvival)
+          homes = importer._convert_legacy_store("homes", {
+              "homes": {
+                  "uuid-a": {"base": {"world": "world", "x": 1, "y": 64, "z": 2, "yaw": 90, "pitch": 5}},
+                  "uuid-b": {"mine": {"world": "world", "x": 3, "y": 70, "z": 4}},
+              }
+          })
+          assert homes["uuid-a"]["homes"]["base"]["world"] == "world"
+          assert homes["uuid-a"]["homes"]["base"]["yaw"] == 90.0
+          warps = importer._convert_legacy_store("warps", {
+              "spawn": {"world": "world", "x": 0, "y": 80, "z": 0},
+              "warps": {"shop": {"world": "world", "x": 10, "y": 65, "z": 10}},
+          })
+          assert warps["spawn"]["y"] == 80.0 and warps["warps"]["shop"]["x"] == 10.0
+          kits = importer._convert_legacy_store("kits", {
+              "players": {"uuid-a": {"start": 1700000000000, "daily": 1700003600000}}
+          })
+          assert kits["uuid-a"] == {"start": 1700000000.0, "daily": 1700003600.0}
+          moderation = importer._convert_legacy_store("moderation", {
+              "bans": {"SomePlayer": {"name": "SomePlayer", "reason": "test", "by": "Admin",
+                  "created": 1700000000000, "expires": 1700003600000}},
+              "mutes": {"OtherPlayer": {"name": "OtherPlayer", "reason": "spam", "expires": 0}},
+          })
+          assert moderation["bans"]["someplayer"]["expires"] == 1700003600.0
+          assert moderation["bans"]["someplayer"]["created"] == 1700000000000
+          assert moderation["mutes"]["otherplayer"]["expires"] == 0
+          reports = importer._convert_legacy_store("reports", {
+              "next-id": 9,
+              "reports": {"7": {"reporter": "Reporter", "reporterUuid": "uuid-a",
+                  "target": "Target", "reason": "grief", "created": 1700000000000, "status": "open"}},
+              "cooldowns": {"uuid-a": 1700000000000},
+          })
+          assert reports["items"]["7"]["created"] == 1700000000.0
+          assert reports["items"]["7"]["reporterUuid"] == "uuid-a"
+          assert reports["cooldowns"]["uuid-a"] == 1700000000.0
+          clans = importer._convert_legacy_store("clans", {
+              "clans": {"test_clan": {"name": "Test Clan", "leader": "uuid-a",
+                  "members": ["uuid-b"], "officers": ["uuid-b"],
+                  "color": {"type": "gradient", "gradient": "ocean"}}},
+              "invites": {"uuid-c": {"test_clan": 1700000000000}},
+              "names": {"uuid-a": "Leader"},
+          })
+          assert clans["clans"]["test_clan"]["leader"] == "uuid-a"
+          assert clans["clans"]["test_clan"]["color"]["gradient"] == "ocean"
+          assert clans["invites"]["uuid-c"]["test_clan"] == 1700000000.0
+          assert clans["names"]["uuid-a"] == "Leader"
+
+          # Partial stores merge recursively, without replacing existing values.
+          partial = {"uuid-a": {"homes": {"base": {"x": 999}}}}
+          added = NEXORASurvival._merge_legacy_data(partial, homes)
+          assert partial["uuid-a"]["homes"]["base"]["x"] == 999
+          assert partial["uuid-a"]["homes"]["base"]["world"] == "world"
+          assert "uuid-b" in partial and added > 0
+          assert NEXORASurvival._merge_legacy_data(partial, homes) == 0
+
           # Standalone Seller uses seller-balances.yml; preserve existing JSON balances too.
           seller_data = {"uuid-existing": 500, "_names": {"uuid-existing": "CurrentName"}}
           seller_legacy = {
