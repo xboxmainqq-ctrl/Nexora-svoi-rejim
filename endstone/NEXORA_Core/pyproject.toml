@@ -7,6 +7,7 @@ name = "endstone-nexora-core"
 version = "0.1.0"
 description = "NEXORA ranks, donor privileges and chat foundation for Endstone"
 requires-python = ">=3.12"
+dependencies = ["PyYAML>=6.0"]
 
 [project.entry-points."endstone"]
 nexora_core = "nexora_core:NEXORACore"
