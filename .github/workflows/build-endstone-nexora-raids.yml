@@ -24,7 +24,7 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q endstone/NEXORA_Raids/src
       - name: Verify Endstone API imports
-        run: PYTHONPATH=endstone/NEXORA_Raids/src python -c "from endstone import Player; from endstone.actor import Actor; from endstone.event import ActorDeathEvent, PlayerQuitEvent; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from endstone.level import Location; from endstone.block import Block; from nexora_raids import NEXORARaids; assert hasattr(Player, 'give_exp') and hasattr(Player, 'send_form') and hasattr(ActorDeathEvent, 'actor') and hasattr(ActorDeathEvent, 'damage_source') and hasattr(Block, 'set_type') and hasattr(Location, 'dimension'); print(NEXORARaids.api_version)"
+        run: PYTHONPATH=endstone/NEXORA_Raids/src python -c "from endstone import Player; from endstone.actor import Actor, Mob; from endstone.level import Dimension; from endstone.event import ActorDeathEvent, PlayerQuitEvent; from endstone.form import ActionForm; from endstone.inventory import ItemStack; from endstone.level import Location; from endstone.block import Block; from nexora_raids import NEXORARaids; assert hasattr(Player, 'give_exp') and hasattr(Player, 'send_form') and hasattr(ActorDeathEvent, 'actor') and hasattr(ActorDeathEvent, 'damage_source') and hasattr(Block, 'set_type') and hasattr(Location, 'dimension') and hasattr(Dimension, 'spawn_actor') and hasattr(Actor, 'remove') and hasattr(Actor, 'is_valid') and hasattr(Actor, 'is_dead') and hasattr(Mob, 'max_health'); print(NEXORARaids.api_version)"
       - name: Build wheel
         working-directory: endstone/NEXORA_Raids
         run: python -m build --wheel
