@@ -236,8 +236,42 @@ def paint_tile(rect, bone, face, cube_index):
                 d.line(branch_pts,fill=(255,83,42,255),width=1)
             d.ellipse((sx-2,sy-2,sx+2,sy+2),fill=(255,187,86,255),
                       outline=(255,39,42,255))
+    # Signature demon detailing: back plates, crown runes, molten horn fissures,
+    # claw cuts and a segmented infernal tail. Each bone gets a distinct motif.
+    bone_key = bone.lower()
+    if w >= 10 and h >= 10:
+        if "back_spikes" in bone_key:
+            mid = x0 + w//2
+            d.line((mid,y0+2,mid-2,cy,mid+1,y0+h-3), fill=(12,0,15,255),width=4)
+            d.line((mid,y0+2,mid-2,cy,mid+1,y0+h-3), fill=(255,37,48,255),width=2)
+            d.line((mid,y0+3,mid-2,cy,mid+1,y0+h-4), fill=(255,170,75,255),width=1)
+            for notch_y in (y0+h//4,y0+h//2,y0+3*h//4):
+                d.line((x0+2,notch_y,x0+w-3,notch_y-2), fill=(194,150,117,210),width=1)
+        elif "horn" in bone_key or "crown" in bone_key:
+            for crack in range(2):
+                start_x=x0+2+crack*max(2,w//2)
+                d.line((start_x,y0+h-2,start_x+2,cy,start_x-1,y0+2), fill=(35,4,21,255),width=3)
+                d.line((start_x,y0+h-2,start_x+2,cy,start_x-1,y0+2), fill=(255,72,37,255),width=1)
+            d.arc((x0+2,y0+2,x0+w-3,y0+h-3),190,345, fill=(255,190,122,230),width=1)
+        elif "tail" in bone_key:
+            for band in (y0+h//3,y0+2*h//3):
+                d.line((x0+2,band,x0+w-3,band),fill=(8,0,12,255),width=4)
+                d.line((x0+2,band-1,x0+w-3,band-1),fill=(255,38,45,255),width=2)
+                d.line((x0+3,band-2,x0+w-4,band-2),fill=(255,154,64,255),width=1)
+        elif "jaw" in bone_key:
+            d.line((x0+2,cy,x0+w-3,cy),fill=(8,0,8,255),width=3)
+            for fang_x in range(x0+3,x0+w-3,4):
+                d.polygon([(fang_x,cy-1),(fang_x+2,cy-1),(fang_x+1,cy+4)],fill=(246,218,174,255))
+        elif "body" in bone_key and face in ("north","south"):
+            for rib in range(3):
+                yy=y0+h//3 + rib*max(2,h//7)
+                d.arc((x0+2,yy-3,x0+w//3,yy+5),185,350,fill=(16,0,17,255),width=2)
+                d.arc((x0+2,yy-3,x0+w//3,yy+5),185,350,fill=(193,24,57,230),width=1)
+                d.arc((x0+2*w//3,yy-3,x0+w-2,yy+5),190,355,fill=(16,0,17,255),width=2)
+                d.arc((x0+2*w//3,yy-3,x0+w-2,yy+5),190,355,fill=(193,24,57,230),width=1)
+
     # Main head's front face: eyes and a jagged furnace mouth, only once.
-    if bone == "head" and cube_index == 0 and face == "north" and w >= 20 and h >= 18:
+    if bone == "head" and face == "north" and w >= 20 and h >= 18:
         d.rectangle((x0,y0,x0+w-1,y0+h-1), fill=(29,3,20,255))
         eye_y = y0 + h//3
         for eye_x in (x0+w//4, x0+3*w//4):
@@ -246,8 +280,11 @@ def paint_tile(rect, bone, face, cube_index):
                       fill=(7,0,12,255),outline=(117,5,36,255),width=2)
             d.ellipse((eye_x-4,eye_y-3,eye_x+4,eye_y+3),
                       fill=(255,34,13,255),outline=(255,119,38,255),width=1)
-            d.ellipse((eye_x-2,eye_y-2,eye_x+2,eye_y+2),fill=(255,224,142,255))
-            d.line((eye_x,eye_y-3,eye_x,eye_y+3),fill=(25,0,9,255),width=2)
+            d.ellipse((eye_x-5,eye_y-4,eye_x+5,eye_y+4),fill=(255,38,12,105))
+            d.ellipse((eye_x-3,eye_y-2,eye_x+3,eye_y+2),fill=(255,224,142,255))
+            d.line((eye_x,eye_y-4,eye_x,eye_y+4),fill=(25,0,9,255),width=2)
+            d.line((eye_x-8,eye_y,eye_x-5,eye_y-1),fill=(255,57,32,255),width=1)
+            d.line((eye_x+5,eye_y-1,eye_x+8,eye_y),fill=(255,57,32,255),width=1)
         mouth_y = y0 + 2*h//3
         d.polygon([(x0+w//4,mouth_y),(x0+3*w//4,mouth_y),
                    (x0+2*w//3,y0+h-2),(x0+w//2,y0+h-1),
@@ -256,6 +293,12 @@ def paint_tile(rect, bone, face, cube_index):
         for tooth in range(x0+w//3,x0+2*w//3,max(2,w//8)):
             d.polygon([(tooth,mouth_y),(tooth+2,mouth_y),(tooth+1,mouth_y+4)],
                       fill=(240,220,181,255))
+        d.line((x0+w//4,mouth_y+5,cx,mouth_y+8,x0+3*w//4,mouth_y+5),
+               fill=(255,66,34,255),width=2)
+        d.line((x0+2,y0+h//2,x0+w//5,y0+3*h//5,x0+w//4,mouth_y),
+               fill=(255,34,61,255),width=2)
+        d.line((x0+w-3,y0+h//2,x0+4*w//5,y0+3*h//5,x0+3*w//4,mouth_y),
+               fill=(255,34,61,255),width=2)
     # Chest's front face gets a unique glowing core.
     if bone == "body" and cube_index == 0 and face == "north" and w >= 20 and h >= 20:
         cx,cy=x0+w//2,y0+h//2
