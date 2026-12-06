@@ -6,7 +6,7 @@ from typing import Any
 import yaml
 from endstone import Player
 from endstone.command import Command, CommandSender
-from endstone.event import ActorDeathEvent, BlockBreakEvent, PlayerJoinEvent, event_handler
+from endstone.event import ActorDeathEvent, BlockBreakEvent, PlayerInteractActorEvent, PlayerJoinEvent, event_handler
 from endstone.form import ActionForm
 from endstone.plugin import Plugin
 
@@ -33,7 +33,7 @@ class NEXORAQuests(Plugin):
     commands = {
         "quests": {
             "description": "Журнал ежедневных и еженедельных заданий NEXORA.",
-            "usages": ["/quests", "/quests admin tokens <player: target> <amount: int>"],
+            "usages": ["/quests", "/quests admin tokens <player: target> <amount: int>", "/quests admin bind <miner|lumberjack|hunter>"],
             "permissions": ["nexora.quests.use"],
         },
     }
@@ -87,9 +87,48 @@ class NEXORAQuests(Plugin):
         "miner": 150, "hunter": 200, "adventurer": 175,
     }
 
+    # Постоянные цепочки поручений: следующий этап открывается только
+    # после сдачи предыдущего. Прогресс хранится отдельно для каждого игрока.
+    TRADERS = {
+        "miner": {
+            "title": "§6⛏ Шахтёр",
+            "ranks": ["Новичок", "Ученик", "Крепкий старатель", "Мастер шахты", "Легенда шахт"],
+            "quests": [
+                {"id": "miner_1", "title": "Первые кирки", "description": "Помоги шахтёру подготовить запас камня.", "objectives": [("stone", 32, "Камень")], "tokens": 25, "xp": 50},
+                {"id": "miner_2", "title": "Уголь для кузни", "description": "Добудь уголь и подготовь камень для плавки.", "objectives": [("coal_ore", 12, "Угольная руда"), ("stone", 48, "Камень")], "tokens": 40, "xp": 75},
+                {"id": "miner_3", "title": "Железная жила", "description": "Найди железную руду и принеси уголь.", "objectives": [("iron_ore", 10, "Железная руда"), ("coal_ore", 16, "Угольная руда")], "tokens": 65, "xp": 100},
+                {"id": "miner_4", "title": "Глубокие пласты", "description": "Покажи, что не боишься спуститься глубже.", "objectives": [("iron_ore", 24, "Железная руда"), ("diamond_ore", 3, "Алмазная руда")], "tokens": 100, "xp": 150},
+                {"id": "miner_5", "title": "Король шахты", "description": "Заверши большую добычу для шахтёрской гильдии.", "objectives": [("stone", 128, "Камень"), ("iron_ore", 32, "Железная руда"), ("diamond_ore", 5, "Алмазная руда")], "tokens": 180, "xp": 250},
+            ],
+        },
+        "lumberjack": {
+            "title": "§a♣ Лесник",
+            "ranks": ["Подмастерье", "Лесоруб", "Хранитель рощи", "Мастер леса", "Легенда чащи"],
+            "quests": [
+                {"id": "wood_1", "title": "Пробная вырубка", "description": "Собери первую партию древесины.", "objectives": [("logs", 16, "Брёвна")], "tokens": 25, "xp": 50},
+                {"id": "wood_2", "title": "Заказ плотника", "description": "Плотнику нужна большая партия брёвен.", "objectives": [("logs", 32, "Брёвна")], "tokens": 40, "xp": 75},
+                {"id": "wood_3", "title": "Запас на зиму", "description": "Заготовь древесину для поселения.", "objectives": [("logs", 64, "Брёвна")], "tokens": 65, "xp": 100},
+                {"id": "wood_4", "title": "Лесная артель", "description": "Помоги снабдить строительную артель.", "objectives": [("logs", 96, "Брёвна")], "tokens": 100, "xp": 150},
+                {"id": "wood_5", "title": "Хозяин леса", "description": "Выполни самый крупный заказ лесной гильдии.", "objectives": [("logs", 160, "Брёвна")], "tokens": 180, "xp": 250},
+            ],
+        },
+        "hunter": {
+            "title": "§c⚔ Охотник",
+            "ranks": ["Следопыт", "Охотник", "Истребитель", "Ветеран", "Легенда охоты"],
+            "quests": [
+                {"id": "hunt_1", "title": "Первая добыча", "description": "Докажи, что умеешь защищать поселение.", "objectives": [("mobs", 5, "Монстры")], "tokens": 25, "xp": 50},
+                {"id": "hunt_2", "title": "Ночная угроза", "description": "Отправь на покой ещё несколько монстров.", "objectives": [("mobs", 12, "Монстры")], "tokens": 40, "xp": 75},
+                {"id": "hunt_3", "title": "Опасная территория", "description": "Очисти окрестности от опасных существ.", "objectives": [("mobs", 20, "Монстры")], "tokens": 65, "xp": 100},
+                {"id": "hunt_4", "title": "Проверка ветерана", "description": "Покажи выдержку в долгой охоте.", "objectives": [("mobs", 35, "Монстры")], "tokens": 100, "xp": 150},
+                {"id": "hunt_5", "title": "Главный охотник", "description": "Заверши легендарное поручение гильдии.", "objectives": [("mobs", 60, "Монстры")], "tokens": 180, "xp": 250},
+            ],
+        },
+    }
+
     def on_enable(self) -> None:
         self.data = JsonStore(self.data_folder / "players.json")
         self.dirty = False
+        self.pending_bind: dict[str, str] = {}
         self._import_legacy_data()
         self.playtime_task = self.server.scheduler.run_task(
             self, self._tick_playtime, delay=1200, period=1200
@@ -229,6 +268,169 @@ class NEXORAQuests(Plugin):
 
     def _open_journal(self, player: Player) -> None:
         record = self._prepare(player)
+        trader_data = record.setdefault("traders", {})
+        completed = sum(len(trader_data.get(trader_id, {}).get("claimed", [])) for trader_id in self.TRADERS)
+        form = ActionForm(
+            title="§l§0✦ NEXORA · ГИЛЬДИЯ ЗАДАНИЙ",
+            content=(
+                "§8━━━━━━━━━━━━━━━━━━━━\n§bГИЛЬДИЯ ПРИКЛЮЧЕНЦЕВ\n"
+                "§7Бери поручения у мастеров, повышай репутацию и открывай новые этапы.\n\n"
+                f"§e✦ Жетоны: §f{record.get('tokens', 0)}   §a✔ Цепочек пройдено: §f{completed}/15\n"
+                "§8━━━━━━━━━━━━━━━━━━━━\n§7Выбери, к кому обратиться:"
+            ),
+            on_submit=lambda selected, index: (
+                self._open_trader_menu(selected, "miner") if index == 0 else
+                self._open_trader_menu(selected, "lumberjack") if index == 1 else
+                self._open_trader_menu(selected, "hunter") if index == 2 else
+                self._open_list(selected, "daily") if index == 3 else
+                self._open_list(selected, "weekly") if index == 4 else
+                self._open_tokens(selected) if index == 5 else None
+            ),
+        )
+        form.add_button("§l§6⛏ ШАХТЁР\n§8Добыча руды · 5 этапов")
+        form.add_button("§l§a♣ ЛЕСНИК\n§8Заготовка древесины · 5 этапов")
+        form.add_button("§l§c⚔ ОХОТНИК\n§8Охота на монстров · 5 этапов")
+        form.add_button("§l§e☀ ЕЖЕДНЕВНЫЕ\n§8Обновляются каждый день")
+        form.add_button("§l§6♛ НЕДЕЛЬНЫЕ\n§8Большие испытания")
+        form.add_button("§l§b✦ МОИ ЖЕТОНЫ\n§8Баланс и награды")
+        form.add_button("§7✕ ЗАКРЫТЬ")
+
+    def _trader_state(self, player: Player, trader_id: str) -> dict[str, Any]:
+        record = self._player_data(player)
+        return record.setdefault("traders", {}).setdefault(
+            trader_id, {"claimed": [], "progress": {}}
+        )
+
+    @staticmethod
+    def _objective_matches(objective: str, block_id: str) -> bool:
+        if objective == "logs":
+            return block_id in NEXORAQuests.LOG_BLOCKS
+        if objective == "stone":
+            return block_id == "minecraft:stone"
+        if objective == "coal_ore":
+            return block_id.endswith(":coal_ore") or block_id.endswith(":deepslate_coal_ore")
+        if objective == "iron_ore":
+            return block_id.endswith(":iron_ore") or block_id.endswith(":deepslate_iron_ore")
+        if objective == "diamond_ore":
+            return block_id.endswith(":diamond_ore") or block_id.endswith(":deepslate_diamond_ore")
+        return False
+
+    def _add_trader_progress(self, player: Player, objective: str, amount: int = 1) -> None:
+        record = self._player_data(player)
+        traders = record.setdefault("traders", {})
+        for trader_id, trader in self.TRADERS.items():
+            state = traders.setdefault(trader_id, {"claimed": [], "progress": {}})
+            quest_index = len(state.setdefault("claimed", []))
+            if quest_index >= len(trader["quests"]):
+                continue
+            quest = trader["quests"][quest_index]
+            progress = state.setdefault("progress", {}).setdefault(quest["id"], {})
+            for objective_id, target, _label in quest["objectives"]:
+                matched = objective == "mobs" if objective_id == "mobs" else self._objective_matches(objective_id, objective)
+                if matched:
+                    progress[objective_id] = min(target, int(progress.get(objective_id, 0)) + amount)
+                    self.dirty = True
+
+    def _open_trader_menu(self, player: Player, trader_id: str) -> None:
+        trader = self.TRADERS[trader_id]
+        state = self._trader_state(player, trader_id)
+        claimed = state.setdefault("claimed", [])
+        current = len(claimed)
+        rank = trader["ranks"][min(current, len(trader["ranks"]) - 1)]
+        form = ActionForm(
+            title=f"§l§0{trader['title']} · ГИЛЬДИЯ",
+            content=(
+                f"{trader['title']} §7· §f{rank}\n"
+                f"§7Выполнено поручений: §f{current}/{len(trader['quests'])}\n"
+                "§8Следующее поручение откроется после сдачи текущего."
+            ),
+            on_submit=lambda selected, index: (
+                self._open_trader_quest(selected, trader_id, index)
+                if 0 <= index < len(trader["quests"]) else self._open_journal(selected)
+            ),
+        )
+        progress_data = state.setdefault("progress", {})
+        for index, quest in enumerate(trader["quests"]):
+            if index < current:
+                status = "§a✔ СДАНО"
+            elif index == current:
+                values = progress_data.get(quest["id"], {})
+                done = all(int(values.get(obj, 0)) >= target for obj, target, _label in quest["objectives"])
+                status = "§e★ ГОТОВО К СДАЧЕ" if done else "§b▶ АКТИВНО"
+            else:
+                status = "§8🔒 ЗАКРЫТО"
+            form.add_button(f"§l§f{index + 1}. {quest['title']}\n{status}")
+        form.add_button("§7← НАЗАД")
+        player.send_form(form)
+
+    def _open_trader_quest(self, player: Player, trader_id: str, quest_index: int) -> None:
+        trader = self.TRADERS[trader_id]
+        state = self._trader_state(player, trader_id)
+        claimed = state.setdefault("claimed", [])
+        if quest_index >= len(trader["quests"]) or quest_index > len(claimed):
+            player.send_message(f"{self.PREFIX}§cЭто поручение пока закрыто.")
+            self._open_trader_menu(player, trader_id)
+            return
+        quest = trader["quests"][quest_index]
+        progress = state.setdefault("progress", {}).setdefault(quest["id"], {})
+        complete = all(int(progress.get(obj, 0)) >= target for obj, target, _label in quest["objectives"])
+        already_claimed = quest["id"] in claimed
+        lines = [
+            f"{trader['title']} §8· §fЭтап {quest_index + 1}",
+            f"§l§f{quest['title']}",
+            f"§7{quest['description']}",
+            "",
+            "§l§bЦЕЛИ ПОРУЧЕНИЯ",
+        ]
+        for objective, target, label in quest["objectives"]:
+            value = min(target, int(progress.get(objective, 0)))
+            color = "§a" if value >= target else "§e"
+            lines.append(f"{color}● §f{label}: {value}/{target}")
+            lines.append(f"§8{self._bar(value, target)}")
+        lines.extend(["", "§l§6НАГРАДА", f"§e✦ {quest['tokens']} жетонов", f"§b✧ {quest['xp']} опыта", ""])
+        lines.append("§aПоручение выполнено — можно забрать награду." if complete and not already_claimed else
+                     "§aНаграда уже получена." if already_claimed else "§7Выполняй цели — прогресс сохранится.")
+        def submit(selected: Player, index: int) -> None:
+            if complete and not already_claimed and index == 0:
+                self._claim_trader_quest(selected, trader_id, quest_index)
+            else:
+                self._open_trader_menu(selected, trader_id)
+        form = ActionForm(
+            title="§l§0✦ КАРТОЧКА ПОРУЧЕНИЯ",
+            content="\n".join(lines),
+            on_submit=submit,
+        )
+        if complete and not already_claimed:
+            form.add_button("§l§a✦ СДАТЬ ПОРУЧЕНИЕ")
+        form.add_button("§7← К СПИСКУ ПОРУЧЕНИЙ")
+        player.send_form(form)
+
+    def _claim_trader_quest(self, player: Player, trader_id: str, quest_index: int) -> None:
+        trader = self.TRADERS[trader_id]
+        state = self._trader_state(player, trader_id)
+        claimed = state.setdefault("claimed", [])
+        if quest_index != len(claimed) or quest_index >= len(trader["quests"]):
+            return
+        quest = trader["quests"][quest_index]
+        progress = state.setdefault("progress", {}).setdefault(quest["id"], {})
+        if not all(int(progress.get(obj, 0)) >= target for obj, target, _label in quest["objectives"]):
+            return
+        claimed.append(quest["id"])
+        record = self._player_data(player)
+        record["tokens"] = int(record.get("tokens", 0)) + quest["tokens"]
+        self.data.save()
+        self.dirty = False
+        player.give_exp(quest["xp"])
+        player.send_message(f"{self.PREFIX}§aПоручение «{quest['title']}» сдано!")
+        player.send_message(f"§7Награда: §e+{quest['tokens']} жетонов §8и §b+{quest['xp']} XP§7.")
+        next_index = len(claimed)
+        if next_index < len(trader["quests"]):
+            player.send_message(f"{self.PREFIX}§dОткрыто новое поручение: §f{trader['quests'][next_index]['title']}§d!")
+        else:
+            player.send_message(f"{self.PREFIX}§6Ты достиг максимального ранга: §f{trader['ranks'][-1]}§6!")
+        self._open_trader_menu(player, trader_id)
+
+        record = self._prepare(player)
         daily_done = sum(1 for quest_id in self.DAILY if quest_id in record["daily"]["claimed"])
         form = ActionForm(
             title="§l§0✦ NEXORA · ЖУРНАЛ ЗАДАНИЙ",
@@ -332,6 +534,7 @@ class NEXORAQuests(Plugin):
     def on_block_break(self, event: BlockBreakEvent) -> None:
         player = event.player
         block_id = event.block.type.id
+        self._add_trader_progress(player, block_id)
         if block_id == "minecraft:stone":
             self._add(player, "daily", "stone", 1)
             self._add(player, "weekly", "miner", 1)
@@ -346,14 +549,43 @@ class NEXORAQuests(Plugin):
         if isinstance(killer, Player):
             self._add(killer, "daily", "hunt", 1)
             self._add(killer, "weekly", "hunter", 1)
+            self._add_trader_progress(killer, "mobs", 1)
+
+    @event_handler
+    def on_player_interact_actor(self, event: PlayerInteractActorEvent) -> None:
+        player = event.player
+        actor = event.actor
+        pending = self.pending_bind.get(self._uuid(player))
+        if pending:
+            trader = self.TRADERS[pending]
+            actor.name_tag = f"{trader['title']} §8[NEXORA:{pending}]"
+            self.pending_bind.pop(self._uuid(player), None)
+            player.send_message(f"{self.PREFIX}§aКвестодатель привязан: {trader['title']}§a. Нажми на него ещё раз, чтобы открыть поручения.")
+            return
+        name_tag = str(actor.name_tag or "")
+        for trader_id in self.TRADERS:
+            if f"[NEXORA:{trader_id}]" in name_tag:
+                self._open_trader_menu(player, trader_id)
+                return
 
     def on_command(self, sender: CommandSender, command: Command, args: list[str]) -> bool:
         if args and args[0].lower() == "admin":
             if not sender.is_op and not sender.has_permission("nexora.quests.admin"):
                 sender.send_message(f"{self.PREFIX}§cНедостаточно прав.")
                 return True
+            if len(args) >= 3 and args[1].lower() == "bind":
+                if not isinstance(sender, Player):
+                    sender.send_message(f"{self.PREFIX}§cПривязку нужно выполнять в игре.")
+                    return True
+                trader_id = args[2].lower()
+                if trader_id not in self.TRADERS:
+                    sender.send_message(f"{self.PREFIX}§eИспользуй: /quests admin bind <miner|lumberjack|hunter>")
+                    return True
+                self.pending_bind[self._uuid(sender)] = trader_id
+                sender.send_message(f"{self.PREFIX}§eТеперь нажми на NPC или жителя, которого хочешь сделать квестодателем.")
+                return True
             if len(args) < 4 or args[1].lower() != "tokens":
-                sender.send_message(f"{self.PREFIX}§e/quests admin tokens <игрок> <количество>")
+                sender.send_message(f"{self.PREFIX}§e/quests admin tokens <игрок> <количество> §8| §e/quests admin bind <miner|lumberjack|hunter>")
                 return True
             target = next((player for player in self.server.online_players
                            if player.name.casefold() == args[2].casefold()), None)
