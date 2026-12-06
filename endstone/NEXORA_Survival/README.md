@@ -10,7 +10,7 @@ Python port of the legacy NEXORA_Survival plugin for Endstone 0.11 / Minecraft B
 - Kits: /kit with the legacy start/daily/vip item lists and cooldowns
 - Reports: /report and /reports
 - Moderation: /nexorakick (/nkick), /nexoraban (/nban), /mute, /nexoraunban (/nunban), /unmute. Vanilla /kick, /ban and /unban are left to the server to avoid command-name collisions.
-- Clans: create/invite/accept/deny/leave/disband/kick/promote/demote/transfer/info/list, clan chat, solid colors and preset styles
+- Clans: create/invite/accept/deny/leave/disband/kick/promote/demote/transfer/info/list, clan chat, 16 exact RGB solid colors and four per-character RGB gradients; leaders select the style in an ActionForm and the selected name is rendered in chat and above players
 - New version 3 `/shop` catalogue from `feature/nexora-menus-v2`: food, blocks, farm, resources, tools, weapons and miscellaneous goods; 100+ entries with the original names, pack sizes and prices
 - Shop detail and purchase screens with ×1/×5/×10 packs, live balance, inventory-space checks, full refund if delivery unexpectedly fails, and configurable `shop.yml`
 - Special gear from the new catalogue, including the weapon effects and armor-set bonuses; item prices follow the newer source GearModule
@@ -28,7 +28,7 @@ The source Nukkit shop uses a custom 54-slot fake-chest window. Endstone 0.11.16
 
 ## Still being ported
 
-The remaining work is exact RGB clan-tag rendering and the original color-selection form behaviour, plus migration validation against a copy of the real Nukkit data files. These are tracked in PORTING_STATUS.md and will be completed before server testing.
+The clan color system now keeps the original 16 RGB presets and four gradient palettes, with a leader-only ActionForm selector. Solid and gradient clan names are rendered with per-character Bedrock RGB formatting in chat and name tags. Remaining validation: compare the full original clan GUI and imported clan data against a copy of the real Nukkit data folder before any live server test.
 
 ## Data
 
