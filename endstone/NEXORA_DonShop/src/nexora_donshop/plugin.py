@@ -13,6 +13,12 @@ from endstone.form import ActionForm
 from endstone.inventory import ItemStack
 from endstone.plugin import Plugin
 
+try:
+    from endstone_inventoryui import Menu, MenuType
+except ImportError:
+    Menu = None
+    MenuType = None
+
 
 class NEXORADonShop(Plugin):
     """Endstone port of the newer 22-item NEXORA donor shop."""
@@ -43,7 +49,7 @@ class NEXORADonShop(Plugin):
 
     PREFIX = "§8[§b✦ §lNEXORA§8] §r"
     CATEGORIES = {
-        "talisman": ("§l§dТАЛИСМАНЫ", "Пассивные бонусы, пока предмет находится в инвентаре", "minecraft:totem"),
+        "talisman": ("§l§dТАЛИСМАНЫ", "Пассивные бонусы, пока предмет находится в инвентаре", "minecraft:totem_of_undying"),
         "sword": ("§l§cМЕЧИ", "Зачарованные клинки с особыми ударами", "minecraft:netherite_sword"),
         "armor": ("§l§bНАБОРЫ БРОНИ", "Полные комплекты с бонусом за четыре части", "minecraft:netherite_chestplate"),
         "orb": ("§l§aСФЕРЫ", "Положи сферу в левую руку, чтобы получить усиления", "minecraft:heart_of_the_sea"),
@@ -100,9 +106,13 @@ class NEXORADonShop(Plugin):
         self._import_legacy_wallet()
         self.cooldowns: dict[str, float] = {}
         self.seal_cooldowns: dict[str, float] = {}
+        self.open_menus: dict[str, Any] = {}
+        self.inventoryui_available = Menu is not None and MenuType is not None
+        if not self.inventoryui_available:
+            self.logger.warning("InventoryUI не найден; /donshop временно использует формы вместо сундука.")
         self.register_events(self)
         self.server.scheduler.run_task(self, self._tick_buffs, delay=20, period=20)
-        self.logger.info(f"NEXORA_DonShop 0.1.0 включён: /donshop, {len(self.GOODS)} товаров, валюта NEXCoins.")
+        self.logger.info(f"NEXORA_DonShop 0.1.0 включён: /donshop, {len(self.GOODS)} товаров, валюта NEXCoins, меню 54 слота: {self.inventoryui_available}.")
 
     def on_disable(self) -> None:
         self._save_wallet()
@@ -170,6 +180,155 @@ class NEXORADonShop(Plugin):
         item.item_meta = meta
         return item
 
+    def _open_shop(self, player: Player) -> None:
+        if self.inventoryui_available:
+            self._show_chest(player, "root")
+        else:
+            self._open_root(player)
+
+    def _open_shop_category(self, player: Player, category: str) -> None:
+        if self.inventoryui_available:
+            self._show_chest(player, "category", category=category)
+        else:
+            self._open_category(player, category)
+
+    def _open_shop_good(self, player: Player, good_id: str) -> None:
+        if self.inventoryui_available:
+            self._show_chest(player, "good", good_id=good_id)
+        else:
+            self._open_good(player, good_id)
+
+    @staticmethod
+    def _menu_item(type_id: str, title: str, lore: list[str] | None = None) -> ItemStack:
+        item = ItemStack(type_id, 1)
+        meta = item.item_meta
+        meta.display_name = title
+        meta.lore = lore or []
+        item.item_meta = meta
+        return item
+
+    def _show_chest(self, player: Player, page: str, category: str | None = None,
+                    good_id: str | None = None) -> None:
+        if not self.inventoryui_available:
+            self._open_root(player)
+            return
+        player_key = self._uuid(player)
+        previous = self.open_menus.get(player_key)
+        if previous is not None:
+            try:
+                previous.close(player)
+            except Exception:
+                pass
+
+        titles = {
+            "root": "§l§dДОНАТ-МАГАЗИН",
+            "category": self.CATEGORIES[category][0] if category else "§l§dДОНАТ-МАГАЗИН",
+            "good": self.GOODS[good_id]["name"] if good_id else "§l§dДОНАТ-МАГАЗИН",
+        }
+        menu = Menu(MenuType.DOUBLE_CHEST, titles[page])
+        for slot in range(54):
+            menu.inventory.set_item(slot, self._menu_item("minecraft:gray_stained_glass_pane", "§8 "))
+        menu.inventory.set_item(4, self._menu_item(
+            "minecraft:diamond", f"§bБаланс: §f{self._balance(player)} NEXCoins",
+            ["§7Премиальная валюта NEXORA", "§7Команда: §e/nexcoins"],
+        ))
+
+        if page == "root":
+            slots = (11, 12, 13, 14, 15)
+            for (cat_id, (title, hint, icon)), slot in zip(self.CATEGORIES.items(), slots):
+                count = sum(1 for good in self.GOODS.values() if good["cat"] == cat_id)
+                menu.inventory.set_item(slot, self._menu_item(
+                    icon, title, [f"§7{hint}", "", f"§8Товаров: §f{count}", "", "§e▶ Нажми, чтобы открыть"],
+                ))
+            menu.inventory.set_item(31, self._menu_item(
+                "minecraft:book", "§bО магазине",
+                ["§7Покупки за NEXCoins", "§7Талисманы работают из инвентаря",
+                 "§7Сферы держи в левой руке", "§7Броню надевай полным комплектом",
+                 "§7Зелья используй правым кликом"],
+            ))
+            menu.inventory.set_item(49, self._menu_item("minecraft:barrier", "§cЗакрыть"))
+        elif page == "category" and category:
+            goods = [(gid, data) for gid, data in self.GOODS.items() if data["cat"] == category]
+            first = 9 + (9 - len(goods)) // 2
+            for index, (item_id, good) in enumerate(goods):
+                menu.inventory.set_item(first + index, self._menu_item(
+                    good["item"], good["name"],
+                    [f"§7{good['desc']}", "", *[f"§e▸ {line}" for line in good["lore"]],
+                     "", f"§7Цена: §b{self._price(item_id)} NEXCoins", "§e▶ Нажми для подробностей"],
+                ))
+            menu.inventory.set_item(45, self._menu_item("minecraft:arrow", "§e← В магазин"))
+            menu.inventory.set_item(49, self._menu_item(
+                self.CATEGORIES[category][2], self.CATEGORIES[category][0],
+                [f"§7{self.CATEGORIES[category][1]}"],
+            ))
+            menu.inventory.set_item(53, self._menu_item("minecraft:barrier", "§cЗакрыть"))
+        elif page == "good" and good_id:
+            good = self.GOODS[good_id]
+            price = self._price(good_id)
+            pieces = good.get("set", [good["item"]])
+            piece_count = self.POTION_PACK if good["cat"] == "potion" else len(pieces)
+            menu.inventory.set_item(22, self._make_item(good_id))
+            if len(pieces) > 1:
+                for slot, item_type in zip((19, 20, 24, 25), pieces):
+                    menu.inventory.set_item(slot, self._make_item(good_id, item_type))
+            affordable = self._balance(player) >= price
+            menu.inventory.set_item(31, self._menu_item(
+                "minecraft:emerald" if affordable else "minecraft:redstone",
+                "§a§lКУПИТЬ" if affordable else "§c§lНЕ ХВАТАЕТ МОНЕТ",
+                [f"§7Цена: §b{price} NEXCoins",
+                 f"§7Баланс: §f{self._balance(player)} NEXCoins",
+                 f"§7Получишь предметов: §f{piece_count}", "",
+                 "§a▶ Нажми, чтобы купить" if affordable else "§cНедостаточно NEXCoins"],
+            ))
+            menu.inventory.set_item(45, self._menu_item("minecraft:arrow", "§e← Назад"))
+            menu.inventory.set_item(53, self._menu_item("minecraft:barrier", "§cЗакрыть"))
+
+        def close_listener(closed_player: Player) -> None:
+            if self.open_menus.get(player_key) is menu:
+                self.open_menus.pop(player_key, None)
+
+        menu.set_close_listener(close_listener)
+        menu.set_listener(lambda transaction: self._on_chest_click(
+            transaction, page, category=category, good_id=good_id
+        ))
+        self.open_menus[player_key] = menu
+        menu.send_to(player)
+
+    def _on_chest_click(self, transaction: Any, page: str, category: str | None = None,
+                        good_id: str | None = None) -> Any:
+        player = transaction.player
+        slot = transaction.slot
+        if page == "root":
+            category_slots = {11: "talisman", 12: "sword", 13: "armor", 14: "orb", 15: "potion"}
+            if slot in category_slots:
+                self._open_shop_category(player, category_slots[slot])
+            elif slot == 49:
+                menu = self.open_menus.get(self._uuid(player))
+                if menu is not None:
+                    menu.close(player)
+        elif page == "category" and category:
+            goods = [gid for gid, good in self.GOODS.items() if good["cat"] == category]
+            first = 9 + (9 - len(goods)) // 2
+            selected = slot - first
+            if 0 <= selected < len(goods):
+                self._open_shop_good(player, goods[selected])
+            elif slot == 45:
+                self._open_shop(player)
+            elif slot == 53:
+                menu = self.open_menus.get(self._uuid(player))
+                if menu is not None:
+                    menu.close(player)
+        elif page == "good" and good_id:
+            if slot == 31:
+                self._buy(player, good_id)
+            elif slot == 45:
+                self._open_shop_category(player, self.GOODS[good_id]["cat"])
+            elif slot == 53:
+                menu = self.open_menus.get(self._uuid(player))
+                if menu is not None:
+                    menu.close(player)
+        return transaction.discard()
+
     def _open_root(self, player: Player) -> None:
         content = (
             "§8━━━━━━━━━━━━━━━━━━━━\n§7Особые предметы и экипировка NEXORA.\n"
@@ -180,7 +339,7 @@ class NEXORADonShop(Plugin):
         for cat_id, (title, hint, icon) in self.CATEGORIES.items():
             count = sum(1 for g in self.GOODS.values() if g["cat"] == cat_id)
             form.add_button(f"{title}\n§8{hint}\n§7Товаров: §f{count}", icon=icon.replace("minecraft:", "textures/items/"),
-                            on_click=lambda selected, category=cat_id: self._open_category(selected, category))
+                            on_click=lambda selected, category=cat_id: self._open_shop_category(selected, category))
         form.add_button("§bМой баланс NEXCoins", icon="textures/items/diamond",
                         on_click=lambda selected: self._open_root(selected))
         player.send_form(form)
@@ -193,9 +352,9 @@ class NEXORADonShop(Plugin):
             form.add_button(
                 f"{good['name']}\n§8{good['desc']}\n§eЦена: §b{self._price(good_id)} NEXCoins",
                 icon=good["item"].replace("minecraft:", "textures/items/"),
-                on_click=lambda selected, item_id=good_id: self._open_good(selected, item_id),
+                on_click=lambda selected, item_id=good_id: self._open_shop_good(selected, item_id),
             )
-        form.add_button("§e← Назад к категориям", on_click=self._open_root)
+        form.add_button("§e← Назад к категориям", on_click=self._open_shop)
         player.send_form(form)
 
     def _price(self, good_id: str) -> int:
@@ -221,7 +380,7 @@ class NEXORADonShop(Plugin):
         )
         form.add_button("§a✦ КУПИТЬ", icon="textures/items/emerald",
                         on_click=lambda selected: self._buy(selected, good_id))
-        form.add_button("§e← НАЗАД", on_click=lambda selected: self._open_category(selected, good["cat"]))
+        form.add_button("§e← НАЗАД", on_click=lambda selected: self._open_shop_category(selected, good["cat"]))
         player.send_form(form)
 
     def _buy(self, player: Player, good_id: str) -> None:
@@ -230,7 +389,7 @@ class NEXORADonShop(Plugin):
         free = sum(1 for item in player.inventory.contents if item is None)
         if free < len(types):
             player.send_message(self.PREFIX + "§cОсвободи место в инвентаре: нужно слотов — " + str(len(types)) + ".")
-            self._open_good(player, good_id)
+            self._open_shop_good(player, good_id)
             return
         price = self._price(good_id)
         if self._balance(player) < price:
@@ -251,7 +410,7 @@ class NEXORADonShop(Plugin):
                 player.send_message(self.PREFIX + "§cНе удалось выдать предметы. Монеты возвращены.")
                 return
         player.send_message(self.PREFIX + f"§aПокупка успешна: §f{good['name']} §7за §b{price} NEXCoins.")
-        self._open_category(player, good["cat"])
+        self._open_shop_category(player, good["cat"])
 
     def _list(self, sender: CommandSender) -> None:
         for good_id, good in self.GOODS.items():
@@ -315,7 +474,7 @@ class NEXORADonShop(Plugin):
             if not isinstance(sender, Player):
                 sender.send_message("Команда доступна только игроку.")
                 return True
-            self._open_root(sender)
+            self._open_shop(sender)
             return True
         sub = args[0].lower()
         if sub == "list":
