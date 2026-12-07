@@ -83,7 +83,6 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
         }
         menu.setItem(22, named(399, 0, "§6§lПРЕДМЕТЫ ДЛЯ ФЕРМЫ", "§7Выбери предмет ниже"));
         menu.setItem(40, named( barrierId(), 0, "§cЗакрыть", "§7Закрыть это меню"));
-        menu.setDefaultName("§l§6NEXORA §8| §aPvE предметы");
         if (player.addWindow(menu) == -1) player.sendMessage(PREFIX + "§cНе удалось открыть меню.");
     }
 
