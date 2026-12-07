@@ -150,7 +150,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "phantom", "sovereign", "infinity")
             );
             List<String> currentKits = getConfig().getStringList(base + ".kits");
-            if (currentKits.isEmpty() || currentKits.contains("vip") || currentKits.equals(List.of("start", "daily"))) {
+            if (!currentKits.equals(kitAccess.get(i))) {
                 getConfig().set(base + ".kits", kitAccess.get(i));
                 changed = true;
             }
@@ -269,6 +269,8 @@ public final class NEXORADonate extends PluginBase implements Listener {
             }
         }
         if (changed) {
+            getConfig().remove("cosmetics.chat.formats.astral");
+            getConfig().remove("cosmetics.join.messages.astral");
             getConfig().remove("cosmetics.aura.ranks.astral");
             getConfig().remove("cosmetics.kill.ranks.astral");
             saveConfig();
