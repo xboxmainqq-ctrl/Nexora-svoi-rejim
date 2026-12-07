@@ -299,6 +299,35 @@ def paint_tile(rect, bone, face, cube_index):
                fill=(255,34,61,255),width=2)
         d.line((x0+w-3,y0+h//2,x0+4*w//5,y0+3*h//5,x0+3*w//4,mouth_y),
                fill=(255,34,61,255),width=2)
+    # Arena-distance detail pass: signature forehead brand and cheek bone plates.
+    if bone == "head" and face == "north" and w >= 14 and h >= 14:
+        cx, cy = x0+w//2, y0+h//2
+        if h >= 22:
+            brand_y = y0 + max(5,h//7)
+            d.polygon([(cx,brand_y-4),(cx+4,brand_y+1),(cx,brand_y+7),(cx-4,brand_y+1)], fill=(12,0,13,255), outline=(255,104,39,255))
+            d.line((cx,brand_y-2,cx,brand_y+5),fill=(255,224,132,255),width=1)
+        for side in (-1,1):
+            cheek_x = cx + side*max(4,w//3)
+            cheek_y = y0 + 3*h//5
+            d.line((cheek_x-side*3,cheek_y-4,cheek_x,cheek_y,cheek_x-side*2,cheek_y+5),fill=(22,1,13,255),width=4)
+            d.line((cheek_x-side*3,cheek_y-4,cheek_x,cheek_y,cheek_x-side*2,cheek_y+5),fill=(236,178,124,255),width=2)
+            d.line((cheek_x-side*2,cheek_y+6,cheek_x+side*2,cheek_y+10),fill=(255,49,35,255),width=1)
+
+    # Bone plates get chipped ivory edges and dark sockets.
+    if mat in ("horn","jaw","spike") and w >= 10 and h >= 10:
+        d.line((x0+1,y0+h-3,x0+w//3,y0+2),fill=(55,20,28,255),width=3)
+        d.line((x0+2,y0+h-4,x0+w//3,y0+3),fill=(255,213,160,245),width=1)
+        for chip in range(2):
+            chip_x=x0+max(2,(chip+1)*w//3)
+            chip_y=y0+h//3+chip*max(1,h//5)
+            d.line((chip_x-2,chip_y,chip_x,chip_y+2,chip_x+2,chip_y-1),fill=(30,5,20,255),width=2)
+
+    # Small infernal runes on cloth and shoulder plates.
+    if ("waist" in bone.lower() or "shoulder" in bone.lower()) and w >= 16 and h >= 16:
+        sx,sy=x0+w//2,y0+h//2
+        d.polygon([(sx,sy-5),(sx+4,sy),(sx,sy+5),(sx-4,sy)],fill=(28,2,18,255),outline=(255,139,56,255))
+        d.line((sx,sy-3,sx,sy+3),fill=(255,225,147,255),width=1)
+        d.point((sx,sy),fill=(255,42,29,255))
     # Chest's front face gets a unique glowing core.
     if bone == "body" and cube_index == 0 and face == "north" and w >= 20 and h >= 20:
         cx,cy=x0+w//2,y0+h//2
