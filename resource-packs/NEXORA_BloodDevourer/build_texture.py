@@ -79,8 +79,8 @@ def paint_tile(rect, bone, face, cube_index):
         for _ in range(max(1,(w*h)//180)):
             px=x0+rng.randrange(w); py=y0+rng.randrange(h)
             d.point((px,py),fill=(5,0,10,75))
-        if mat in ("body","head","arm","leg","tail","waist"):
-            # A small number of continuous-looking fissures, dark at the edges.
+        if mat in ("body","head","arm","leg","tail","waist") and face in ("north","south"):
+            # Keep cracks on visible front and back faces only; side faces stay quiet.
             for scar in range(1 if w < 22 else 2):
                 sx=x0+rng.randint(2,max(2,w-3))
                 sy=y0+rng.randint(2,max(2,h-3))
