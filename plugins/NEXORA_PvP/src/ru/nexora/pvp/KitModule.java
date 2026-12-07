@@ -31,92 +31,107 @@ final class KitModule {
         this.plugin = plugin;
         this.claims = new Config(new File(plugin.getDataFolder(), "kit-claims.yml"), Config.YAML);
         migrateKitDefaults();
-        migrateEnchantLevels();
     }
 
     private static final String[] RANK_KITS = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
 
-    private static boolean isArmor(int id) {
-        return (id >= 298 && id <= 317) || (id >= 748 && id <= 751);
-    }
+    // legacy item ids: helmet, chestplate, leggings, boots
+    private static final int[][] ARMOR = {
+        {306, 307, 308, 309},      // iron
+        {310, 311, 312, 313},      // diamond
+        {748, 749, 750, 751}       // netherite
+    };
+    private static final int[][] TOOLS = {   // sword, pickaxe, axe, shovel
+        {267, 257, 258, 256},      // iron
+        {276, 278, 279, 277},      // diamond
+        {743, 745, 746, 744}       // netherite
+    };
 
-    private static boolean isSword(int id) {
-        return id == 267 || id == 268 || id == 272 || id == 276 || id == 283 || id == 743;
-    }
+    /** Per rank: material (0 iron, 1 diamond, 2 netherite), protection, sharpness, unbreaking, efficiency, mending, power. */
+    private static final int[][] TIER = {
+        {0, 1, 1, 1, 1, 0, 1},   // nova
+        {0, 2, 2, 2, 2, 0, 2},   // pulse
+        {1, 1, 2, 2, 3, 0, 2},   // vortex
+        {1, 2, 3, 2, 3, 0, 3},   // eclipse
+        {1, 3, 3, 3, 4, 1, 3},   // astral
+        {1, 4, 4, 3, 5, 1, 4},   // phantom
+        {2, 3, 4, 3, 5, 1, 4},   // sovereign
+        {2, 4, 5, 3, 5, 1, 5}    // infinity
+    };
 
-    /**
-     * Schema 3: the armor of a rank kit gets Protection and the sword Sharpness equal to the number of the rank
-     * (VIP 1 ... Creator 8). Only these two enchantments are changed, everything else stays as configured.
-     */
-    private void migrateEnchantLevels() {
-        if (this.plugin.getConfig().getInt("kits.schema-version", 0) >= 3) return;
-        for (int rank = 0; rank < RANK_KITS.length; rank++) {
-            String path = "kits." + RANK_KITS[rank] + ".items";
-            List<String> upgraded = new ArrayList<>();
-            for (String entry : this.plugin.getConfig().getStringList(path)) {
-                upgraded.add(withRankEnchant(entry, rank + 1));
-            }
-            if (!upgraded.isEmpty()) this.plugin.getConfig().set(path, upgraded);
+    private static String ench(String... pairs) {
+        StringBuilder sb = new StringBuilder();
+        for (String pair : pairs) {
+            if (pair == null) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(pair);
         }
-        this.plugin.getConfig().set("kits.schema-version", 3);
-        this.plugin.saveConfig();
-        this.plugin.getLogger().info("PvP-киты: защита брони и острота меча теперь растут с рангом (1..8).");
+        return sb.toString();
     }
 
-    private String withRankEnchant(String entry, int level) {
-        try {
-            String[] parts = entry.split(":", 4);
-            int id = Integer.parseInt(parts[0].trim());
-            int enchant = isArmor(id) ? 0 : isSword(id) ? 9 : -1;
-            if (enchant < 0 || parts.length < 3) return entry;
-            java.util.Map<Integer, Integer> map = new java.util.LinkedHashMap<>();
-            if (parts.length > 3 && !parts[3].isBlank()) {
-                for (String part : parts[3].split(",")) {
-                    String[] pair = part.trim().split("=", 2);
-                    if (pair.length == 2) map.put(Integer.parseInt(pair[0].trim()), Integer.parseInt(pair[1].trim()));
-                }
-            }
-            map.put(enchant, level);
-            StringBuilder text = new StringBuilder(parts[0] + ":" + parts[1] + ":" + parts[2] + ":");
-            boolean first = true;
-            for (java.util.Map.Entry<Integer, Integer> each : map.entrySet()) {
-                if (!first) text.append(',');
-                text.append(each.getKey()).append('=').append(each.getValue());
-                first = false;
-            }
-            return text.toString();
-        } catch (RuntimeException error) {
-            return entry;
+    /** One complete PvP kit for a rank: armor, weapons, tools, blocks and consumables. */
+    private static List<String> fullKit(int rank) {
+        int[] t = TIER[rank];
+        int mat = t[0], prot = t[1], sharp = t[2], unb = t[3], eff = t[4], mend = t[5], power = t[6];
+        String mending = mend > 0 ? "26=1" : null;
+        List<String> out = new ArrayList<>();
+        for (int piece = 0; piece < 4; piece++) {
+            out.add(ARMOR[mat][piece] + ":0:1:" + ench("0=" + prot, "17=" + unb, mending, piece == 3 ? "2=" + Math.min(4, prot) : null));
         }
+        out.add(TOOLS[mat][0] + ":0:1:" + ench("9=" + sharp, "17=" + unb, mending, rank >= 4 ? "13=1" : null, rank >= 6 ? "12=1" : null));
+        out.add("261:0:1:" + ench("19=" + power, "17=" + unb, rank >= 3 ? "20=1" : null, rank >= 5 ? "21=1" : null));
+        out.add(TOOLS[mat][1] + ":0:1:" + ench("15=" + eff, "17=" + unb, mending));
+        out.add(TOOLS[mat][2] + ":0:1:" + ench("15=" + eff, "17=" + unb, mending));
+        out.add(TOOLS[mat][3] + ":0:1:" + ench("15=" + eff, "17=" + unb));
+        out.add("262:0:" + Math.min(64, 32 + rank * 4));
+        out.add("4:0:64");
+        out.add("5:0:64");
+        out.add("49:0:" + Math.min(64, 8 + rank * 8));
+        out.add("30:0:" + (8 + rank * 2));
+        out.add("325:0:1");
+        out.add("364:0:" + Math.min(64, 24 + rank * 6));
+        out.add("322:0:" + (4 + rank * 2));
+        if (rank >= 3) out.add("466:0:" + (rank - 2));
+        out.add("368:0:" + (4 + rank));
+        out.add("50:0:16");
+        return out;
     }
 
-    /**
-     * Existing servers keep their old config.yml when the plugin is updated.
-     * Upgrade the kit contents once so old installations receive the new gear too.
-     */
+    /** Schema 4: every rank gets ONE complete kit (armor, weapons, tools, blocks, consumables). */
     private void migrateKitDefaults() {
-        if (this.plugin.getConfig().getInt("kits.schema-version", 0) >= 2) return;
-        String[][] defaults = {
-            {"start", "268:0:1;270:0:1;271:0:1;269:0:1;298:0:1;299:0:1;300:0:1;301:0:1;17:0:64;4:0:64;4:0:64;297:0:16"},
-            {"daily", "272:0:1;274:0:1;275:0:1;273:0:1;17:0:64;4:0:64;4:0:64;364:0:24;320:0:16;262:0:32"},
-            {"nova", "267:0:1:9=1;257:0:1:15=1,17=1;258:0:1:15=1,17=1;256:0:1:15=1;306:0:1:0=1;307:0:1:0=1;308:0:1:0=1;309:0:1:0=1;17:0:64;4:0:64;4:0:64;364:0:24;322:0:2"},
-            {"pulse", "267:0:1:9=2;261:0:1:19=1;257:0:1:15=2,17=1;258:0:1:15=2,17=1;256:0:1:15=2;306:0:1:0=1,17=1;307:0:1:0=1,17=1;308:0:1:0=1,17=1;309:0:1:0=1,17=1;17:0:64;4:0:64;4:0:64;364:0:32;322:0:3"},
-            {"vortex", "276:0:1:9=2,17=2;261:0:1:19=2;278:0:1:15=2,17=2,18=1;279:0:1:15=2,17=2;277:0:1:15=2;310:0:1:0=2,17=1;307:0:1:0=1,17=1;308:0:1:0=1,17=1;309:0:1:0=1,17=1;17:0:64;4:0:64;4:0:64;364:0:40;322:0:4"},
-            {"eclipse", "276:0:1:9=3,17=2;261:0:1:19=2,20=1;278:0:1:15=3,17=2,18=1;279:0:1:15=3,17=2;277:0:1:15=2,17=1;310:0:1:0=2,17=2;311:0:1:0=2,17=2;308:0:1:0=2,17=1;309:0:1:0=2,17=1;17:0:64;4:0:64;4:0:64;364:0:48;322:0:5"},
-            {"astral", "276:0:1:9=4,17=2;261:0:1:19=3,20=1;278:0:1:15=3,17=3,18=2;279:0:1:15=3,17=3;277:0:1:15=3,17=2;310:0:1:0=3,17=2;311:0:1:0=3,17=2;308:0:1:0=2,17=2;309:0:1:0=2,17=2;17:0:64;4:0:64;4:0:64;364:0:56;322:0:6;450:0:1"},
-            {"phantom", "276:0:1:9=5,17=3;261:0:1:19=3,20=2,21=1;278:0:1:15=4,17=3,18=2;279:0:1:15=4,17=3;277:0:1:15=3,17=3;310:0:1:0=3,17=3;311:0:1:0=3,17=3;312:0:1:0=3,17=2;309:0:1:0=3,17=2;17:0:64;4:0:64;4:0:64;364:0:64;322:0:8;450:0:2"},
-            {"sovereign", "276:0:1:9=5,12=1,17=3;261:0:1:19=4,20=2,21=1;278:0:1:15=5,17=3,18=3;279:0:1:15=4,17=3,18=1;277:0:1:15=4,17=3;310:0:1:0=4,17=3;311:0:1:0=4,17=3;312:0:1:0=4,17=3;313:0:1:0=4,17=3;17:0:64;4:0:64;4:0:64;364:0:64;322:0:12;450:0:3"},
-            {"infinity", "276:0:1:9=5,12=2,13=2,17=3;261:0:1:19=5,20=2,21=1,17=3;278:0:1:15=5,17=3,18=3;279:0:1:15=5,17=3,18=2;277:0:1:15=5,17=3;310:0:1:0=4,17=3;311:0:1:0=4,17=3;312:0:1:0=4,17=3;313:0:1:0=4,17=3;17:0:64;4:0:64;4:0:64;364:0:64;322:0:16;450:0:5"}
-        };
-        for (String[] kit : defaults) {
-            List<String> items = new ArrayList<>();
-            for (String entry : kit[1].split(";")) items.add(entry);
-            this.plugin.getConfig().set("kits." + kit[0] + ".items", items);
-            this.plugin.getConfig().set("kits." + kit[0] + ".cooldown-seconds", 86400);
+        if (this.plugin.getConfig().getInt("kits.schema-version", 0) >= 4) return;
+        for (int rank = 0; rank < RANK_KITS.length; rank++) {
+            this.plugin.getConfig().set("kits." + RANK_KITS[rank] + ".items", fullKit(rank));
+            this.plugin.getConfig().set("kits." + RANK_KITS[rank] + ".cooldown-seconds", 86400);
         }
-        this.plugin.getConfig().set("kits.schema-version", 2);
+        this.plugin.getConfig().set("kits.schema-version", 4);
         this.plugin.saveConfig();
-        this.plugin.getLogger().info("Содержимое PvP-китов обновлено до схемы 2.");
+        this.plugin.getLogger().info("PvP-киты: у каждой привилегии теперь один полный набор (схема 4).");
+    }
+
+    /** The highest rank kit the player owns, or null. */
+    private String ownKit(Player player) {
+        for (int i = RANK_KITS.length - 1; i >= 0; i--) {
+            if (hasAccess(player, RANK_KITS[i])) return RANK_KITS[i];
+        }
+        return null;
+    }
+
+    /** Kits shown to the player: the one kit of the privilege; without a privilege the two free kits. Operators see all. */
+    private List<String> visibleKits(Player player) {
+        List<String> list = new ArrayList<>();
+        if (player.isOp()) {
+            for (String id : KIT_ORDER) list.add(id);
+            return list;
+        }
+        String own = ownKit(player);
+        if (own != null) {
+            list.add(own);
+        } else {
+            list.add("start");
+            list.add("daily");
+        }
+        return list;
     }
 
     boolean handleCommand(CommandSender sender, String[] args) {
@@ -139,7 +154,7 @@ final class KitModule {
     private void openMenu(Player player) {
         List<String> available = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-        for (String id : KIT_ORDER) {
+        for (String id : visibleKits(player)) {
             if (!hasAccess(player, id)) continue;
             available.add(id);
             String name = this.plugin.getConfig().getString("kits." + id + ".name", id.toUpperCase(Locale.ROOT));
@@ -166,8 +181,8 @@ final class KitModule {
             player.sendMessage(NEXORAPvP.PREFIX + "§cТакого кита нет. Используй §f/kit§c.");
             return true;
         }
-        if (!hasAccess(player, id)) {
-            player.sendMessage(NEXORAPvP.PREFIX + "§cЭтот кит доступен только владельцам соответствующей привилегии.");
+        if (!hasAccess(player, id) || !visibleKits(player).contains(id)) {
+            player.sendMessage(NEXORAPvP.PREFIX + "§cЭтот кит тебе недоступен. Твой набор: §f/kit§c.");
             return true;
         }
         long remaining = player.isOp() ? 0L : remaining(player.getUniqueId(), id);
