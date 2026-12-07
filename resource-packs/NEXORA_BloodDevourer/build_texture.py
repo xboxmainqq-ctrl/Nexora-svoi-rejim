@@ -124,6 +124,14 @@ def paint_tile(rect, bone, face, cube_index):
                 d.polygon([(tooth_x,y0+1),(tooth_x+2,y0+1),
                            (tooth_x+1,y0+min(h-2,5))],
                           fill=(224,196,157,255))
+    # Scar strips are very thin geometry, so give even tiny UV faces a readable wound finish.
+    if mat == "scar" and w >= 2 and h >= 2:
+        d = ImageDraw.Draw(img, "RGBA")
+        cy = y0 + h // 2
+        d.line((x0, cy, x0 + w - 1, cy), fill=(15, 0, 12, 255), width=1)
+        if h >= 3:
+            d.line((x0, y0, x0 + w - 1, y0), fill=(181, 65, 69, 255), width=1)
+            d.line((x0, y0 + h - 1, x0 + w - 1, y0 + h - 1), fill=(205, 91, 77, 220), width=1)
     # Separate visual identity for each anatomical group; all marks stay inside their own UV tiles.
     if bone == "head" and face == "north" and w >= 18 and h >= 16:
         cx=x0+w//2
