@@ -58,6 +58,8 @@ economy:
     "375": {name: "Паучий глаз", price: 15}
 
 utilities:
+  vrtp-min-distance: 8
+  vrtp-max-distance: 16
   rtp-radius: 2500
   rtp-min-radius: 250
   rules:
