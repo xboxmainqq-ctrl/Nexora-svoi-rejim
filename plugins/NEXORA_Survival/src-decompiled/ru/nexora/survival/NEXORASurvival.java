@@ -56,6 +56,7 @@ extends PluginBase {
     private RankBridge rankBridge;
     private KitModule kits;
     private UtilityModule utilities;
+    private WinterModule winter;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -80,8 +81,9 @@ extends PluginBase {
         this.reports = new ReportModule(this);
         this.moderation = new ModerationModule(this);
         this.utilities = new UtilityModule(this);
+        this.winter = new WinterModule(this);
         this.rankBridge.migrateLegacy();
-        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities}) {
+        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities, this.winter}) {
             this.getServer().getPluginManager().registerEvents(listener, (Plugin)this);
         }
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this::flushAll, 1200);
@@ -163,17 +165,21 @@ extends PluginBase {
         if (this.utilities != null) {
             this.utilities.flush();
         }
+        if (this.winter != null) {
+            this.winter.flush();
+        }
     }
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
         if (sender instanceof Player player && !isAdmin(sender)
                 && !this.rankBridge.hasCommand(player.getUniqueId(), name)
-                && !(name.equals("fly") && player.hasPermission("nexora.survival.fly"))) {
+                && !(name.equals("fly") && player.hasPermission("nexora.survival.fly"))
+                && !name.equals("music") && !name.equals("snow")) {
             player.sendMessage(PREFIX + "§cЭта команда недоступна для твоей привилегии.");
             return true;
         }
-        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args) || this.kits.handle(sender, name, args);
+        return this.winter.handle(sender, name, args) || this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.social.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args) || this.kits.handle(sender, name, args);
     }
 
     /** API for NEXORA_Cases: grants a kit without rank/cooldown restrictions. */
