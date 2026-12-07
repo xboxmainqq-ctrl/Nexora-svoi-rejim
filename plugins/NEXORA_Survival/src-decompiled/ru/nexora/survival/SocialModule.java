@@ -208,7 +208,8 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0430\u0431\u043e\u0440 \u043f\u043e\u043a\u0430 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d: " + this.kitStatus(player, kit));
             return;
         }
-        for (String spec : items) {
+        for (Object rawSpec : items) {
+            String spec = String.valueOf(rawSpec);
             Item item = this.parseItem(spec);
             if (item == null) {
                 this.plugin.getLogger().warning("\u041d\u0430\u0431\u043e\u0440 " + kit + ": \u043d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u043f\u0440\u0435\u0434\u043c\u0435\u0442 \u00ab" + spec + "\u00bb, \u043e\u0436\u0438\u0434\u0430\u0435\u0442\u0441\u044f id:meta:count");
