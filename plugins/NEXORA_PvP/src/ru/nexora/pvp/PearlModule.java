@@ -30,6 +30,10 @@ final class PearlModule implements Listener {
             return;
         }
 
+        if (!this.plugin.isInCombat(player.getUniqueId())) {
+            return;
+        }
+
         int cooldownSeconds = Math.max(0, this.plugin.getConfig().getInt("ender-pearl.cooldown-seconds", 15));
         if (cooldownSeconds == 0) {
             return;
@@ -61,7 +65,7 @@ final class PearlModule implements Listener {
                 if (player != null) {
                     player.sendTip("§a✓ Эндер-жемчуг готов к использованию");
                 }
-            } else if (player != null) {
+            } else if (player != null && this.plugin.isInCombat(id)) {
                 int seconds = (int) Math.ceil(remaining / 1000.0);
                 player.sendTip("§d✦ §fЭндер-жемчуг §8┃ §d" + seconds + "с");
             }
