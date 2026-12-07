@@ -605,6 +605,13 @@ public final class NEXORADonate extends PluginBase implements Listener {
     public boolean hasCommand(UUID uuid, String command) {
         String normalized = command == null ? "" : command.trim().toLowerCase(Locale.ROOT).replaceFirst("^/", "");
         if (normalized.isEmpty()) return false;
+        normalized = switch (normalized) {
+            case "ec" -> "enderchest";
+            case "tell", "w", "whisper" -> "msg";
+            case "r" -> "reply";
+            case "kits", "набор", "наборы" -> "kit";
+            default -> normalized;
+        };
 
         String staffRank = getStaffRankId(uuid);
         if (!staffRank.isEmpty()) {
