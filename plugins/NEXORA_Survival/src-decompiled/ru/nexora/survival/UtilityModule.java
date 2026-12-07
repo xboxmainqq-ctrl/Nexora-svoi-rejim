@@ -66,7 +66,13 @@ final class UtilityModule implements Listener {
         String command = parts[0].toLowerCase(Locale.ROOT);
         if (!command.equals("ec") && !command.equals("enderchest")) return;
         event.setCancelled(true);
-        enderChest(event.getPlayer());
+        Player player = event.getPlayer();
+        if (!NEXORASurvival.isAdmin(player)
+                && !plugin.rankBridge().hasCommand(player.getUniqueId(), "enderchest")) {
+            player.sendMessage(PREFIX + "§cЭта команда доступна начиная с привилегии §bПРЕМИУМ§c.");
+            return;
+        }
+        enderChest(player);
     }
     boolean handle(CommandSender sender, String command, String[] args) {
         switch (command.toLowerCase(Locale.ROOT)) {
