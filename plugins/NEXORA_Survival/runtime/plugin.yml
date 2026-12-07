@@ -3,7 +3,7 @@ main: ru.nexora.survival.NEXORASurvival
 version: "1.1.0"
 api: ["1.0.0"]
 author: NEXORA
-description: "Survival: economy, teleport, clans, reports, chat and kits"
+description: "Survival: economy, teleport, clans, reports and chat"
 depend: [NEXORA_Donate, NEXORA_AdminRanks]
 commands:
   balance:
@@ -56,10 +56,6 @@ commands:
   tpdeny:
     description: Deny a teleport request
     usage: "/tpdeny"
-  kit:
-    description: Receive a kit
-    usage: "/kit [name]"
-    aliases: ["kits"]
   kick:
     description: Kick a player (admin)
     usage: "/kick <player> <reason>"
