@@ -28,6 +28,9 @@ The full texture atlas is redesigned around near-black living symbiote tissue, d
 The texture generator now gives living flesh stronger branching molten channels while keeping obsidian armor to rare hairline heat fractures. Horns, claws and bone growths no longer receive broad lava stripes. Added restrained muscle-fiber relief and fine anatomical striation to the head, torso, arms and legs, preserving the near-black symbiote palette.
 
 
-## Version 1.0.28 — Demon form
+## Version 1.0.29 — Demon form
 
 Added a pair of huge ragged bat-like wings with separated membrane panels, intentional tears and dark keratin support ribs. Added four long segmented symbiote tendrils emerging from the back, with hooked tips and a silhouette inspired by predatory extra limbs. New dedicated materials keep the membranes deep wine-black, ribs scorched charcoal and tendrils near-black with molten red-orange veins. Geometry bounds were expanded for the larger silhouette.
+
+
+В 1.0.29 крылья переработаны в веерообразные перепонки с рваными краями; костяные рёбра двигаются вместе с крыльями, добавлены анимации ходьбы и покоя.
