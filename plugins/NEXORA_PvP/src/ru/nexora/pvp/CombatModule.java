@@ -242,7 +242,7 @@ final class CombatModule implements Listener {
         }
     }
 
-    private boolean isTagged(UUID id) {
+    boolean isTagged(UUID id) {
         return this.taggedUntil.getOrDefault(id, 0L) > System.currentTimeMillis();
     }
 
