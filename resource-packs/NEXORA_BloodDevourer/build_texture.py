@@ -177,14 +177,19 @@ def paint_tile(rect, bone, face, cube_index):
         d.line((cx-2,y0+3,cx-3,y0+h-4),fill=(112,17,39,220),width=1)
     # Restrained face-specific features.
     if bone == "head" and face == "north" and w >= 20 and h >= 18:
-        d.rectangle((x0,y0,x0+w-1,y0+h-1),fill=(35,4,22,255))
-        eye_y=y0+h//3
+        d.rectangle((x0,y0,x0+w-1,y0+h-1),fill=(31,3,20,255))
+        eye_y=y0+h//3; cx=x0+w//2
+        # Heavy brow ridge, glowing slit eyes and paired cheek scars.
+        d.line((x0+2,eye_y-5,cx-3,eye_y-2),fill=(8,0,11,255),width=4)
+        d.line((cx+3,eye_y-2,x0+w-3,eye_y-5),fill=(8,0,11,255),width=4)
         for eye_x in (x0+w//4,x0+3*w//4):
-            d.ellipse((eye_x-5,eye_y-4,eye_x+5,eye_y+4),
-                      fill=(7,0,10,255),outline=(125,8,36,255),width=1)
-            d.ellipse((eye_x-3,eye_y-2,eye_x+3,eye_y+2),
-                      fill=(255,57,20,255))
-            d.line((eye_x,eye_y-3,eye_x,eye_y+3),fill=(255,226,151,255),width=1)
+            d.ellipse((eye_x-5,eye_y-4,eye_x+5,eye_y+4),fill=(7,0,10,255),outline=(178,12,39,255),width=1)
+            d.ellipse((eye_x-3,eye_y-2,eye_x+3,eye_y+2),fill=(255,73,18,255))
+            d.line((eye_x,eye_y-3,eye_x,eye_y+3),fill=(255,241,177,255),width=1)
+        for side in (-1,1):
+            sx=cx+side*(w//3); sy=y0+h//2
+            d.line((sx,sy,sx-side*3,sy+5,sx-side*5,sy+8),fill=(8,0,11,255),width=3)
+            d.line((sx,sy,sx-side*3,sy+5),fill=(255,61,34,220),width=1)
         mouth_y=y0+2*h//3
         d.polygon([(x0+w//4,mouth_y),(x0+3*w//4,mouth_y),
                    (x0+2*w//3,y0+h-2),(x0+w//3,y0+h-2)],
