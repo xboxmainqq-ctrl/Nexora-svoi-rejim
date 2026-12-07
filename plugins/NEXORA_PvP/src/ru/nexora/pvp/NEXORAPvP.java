@@ -10,7 +10,6 @@ public final class NEXORAPvP extends PluginBase {
     static final String PREFIX = "§d✦ NEXORA PvP §8» §r";
     private CombatModule combat;
     private PearlModule pearls;
-    private KitModule kits;
 
     @Override
     public void onEnable() {
@@ -23,7 +22,6 @@ public final class NEXORAPvP extends PluginBase {
         ensureKitNames();
         combat = new CombatModule(this);
         pearls = new PearlModule(this);
-        kits = new KitModule(this);
         for (Listener listener : new Listener[]{combat, pearls}) {
             getServer().getPluginManager().registerEvents(listener, (Plugin) this);
         }
@@ -31,14 +29,6 @@ public final class NEXORAPvP extends PluginBase {
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, pearls::tick, 20);
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, combat::flush, 1200);
         getLogger().info("NEXORA_PvP включён: боевой режим, защита от выхода, статистика, КД жемчуга и PvP-киты.");
-    }
-
-    @Override
-    public boolean onCommand(cn.nukkit.command.CommandSender sender, cn.nukkit.command.Command command, String label, String[] args) {
-        if (command.getName().equalsIgnoreCase("kit") || command.getName().equalsIgnoreCase("kits")) {
-            return kits != null && kits.handleCommand(sender, args);
-        }
-        return false;
     }
 
     public int getKills(java.util.UUID playerId) {
@@ -73,7 +63,6 @@ public final class NEXORAPvP extends PluginBase {
 
     @Override
     public void onDisable() {
-        if (kits != null) kits.close();
         if (combat != null) {
             combat.close();
             combat.flush();
