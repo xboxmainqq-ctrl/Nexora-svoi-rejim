@@ -54,7 +54,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         ensureRankDefaults();
         ensureCosmeticDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
-        migrateRemovedPhoenixRank();
+        migrateLegacyPhoenixRank();
         nexCoins = new NexCoinsModule(this);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(nexCoins, this);
@@ -323,7 +323,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             return true;
         }
         if (args.length < 2) {
-            sender.sendMessage("§e/donaterank <игрок> <ВИП|ПРЕМИУМ|КРЕАТИВ|КОРОЛЬ|ГРИФЕР|МАГИСТР|СОЗДАТЕЛЬ|remove>");
+            sender.sendMessage("§e/donaterank <игрок> <ВИП|ПРЕМИУМ|КРЕАТИВ|КОРОЛЬ|ФЕНИКС|ГРИФЕР|МАГИСТР|СОЗДАТЕЛЬ|remove>");
             return true;
         }
         Player target = getServer().getPlayer(args[0]);
