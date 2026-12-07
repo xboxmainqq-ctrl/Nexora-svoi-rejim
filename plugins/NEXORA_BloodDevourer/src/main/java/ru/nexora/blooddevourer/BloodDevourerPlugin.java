@@ -99,7 +99,6 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
             defenseUntil = now + duration * SECOND;
             nextDefenseAt = now + Math.max(duration + 1,
                 getConfig().getInt("boss.defense.cooldown-seconds", 18)) * SECOND;
-            boss.getLevel().addSound(boss, cn.nukkit.level.Sound.BLOCK_ANVIL_LAND);
             getServer().broadcastMessage("§5☠ Кровавый пожиратель поднял кровавый щит! §dЕго защита усилена.");
         }
         Player target = findTarget();
