@@ -1,4 +1,4 @@
-config-version: 18
+config-version: 19
 cosmetics:
   chat:
     # %prefix% is replaced by the player's rank prefix; %1$s = player name, %2$s = message.
@@ -8,6 +8,7 @@ cosmetics:
       pulse: "%prefix% §b%1$s§7: §f%2$s"
       vortex: "%prefix% §3%1$s§7: §f%2$s"
       eclipse: "%prefix% §5%1$s§7: §f%2$s"
+      astral: "%prefix% §c%1$s§7: §f%2$s"
       phantom: "%prefix% §7%1$s§7: §f%2$s"
       sovereign: "%prefix% §6%1$s§7: §f%2$s"
       infinity: "%prefix% §c§l%1$s§r§7: §f%2$s"
@@ -19,6 +20,7 @@ cosmetics:
       pulse: "§b✦ %prefix% §f%player% §7появился в NEXORA!"
       vortex: "§3✦ %prefix% §f%player% §7вернулся в игру!"
       eclipse: "§5✦ %prefix% §f%player% §7вошёл в мир NEXORA!"
+      astral: "§c✦ %prefix% §f%player% §7вошёл в мир NEXORA!"
       phantom: "§7✦ %prefix% §f%player% §7возвращается из тени!"
       sovereign: "§6✦ %prefix% §f%player% §7прибыл на сервер!"
       infinity: "§eСоздатель §f%player% §7вошёл в NEXORA!"
@@ -31,6 +33,7 @@ cosmetics:
       pulse: ENDROD
       vortex: SOUL
       eclipse: ENCHANTING_TABLE_PARTICLE
+      astral: ELECTRIC_SPARK
       phantom: SCULK_SOUL
       sovereign: TOTEM
       infinity: BLUE_FLAME
@@ -42,6 +45,7 @@ cosmetics:
       pulse: ELECTRIC_SPARK
       vortex: SOUL
       eclipse: ENCHANTING_TABLE_PARTICLE
+      astral: ENDROD
       phantom: SCULK_SOUL
       sovereign: TOTEM
       infinity: EXPLOSION_DEATH
@@ -49,7 +53,7 @@ cosmetics:
 title: "§l§0✦ NEXORA §8| §fДОНАТ"
 subtitle: "§7Привилегии, команды и дополнительные возможности"
 purchase-enabled: false
-display-order: [nova, pulse, vortex, eclipse, phantom, sovereign, infinity]
+display-order: [nova, pulse, vortex, eclipse, astral, phantom, sovereign, infinity]
 managed-commands: [balance, pay, baltop, eco, sethome, home, delhome, homes, spawn, setspawn, warp, setwarp, delwarp, tpa, tpaccept, tpdeny, kit, kick, ban, unban, mute, unmute, report, reports, clan, cc, shop, msg, reply, ignore, afk, back, heal, feed, rtp, enderchest, trash, playtime, seen, rules, ping, near, fly, suicide, hat, repair, craft, anvil, top, ext, gear]
 default-commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, playtime, seen, rules, ping, suicide, report]
 
@@ -136,6 +140,16 @@ privileges:
     permissions: [nexora.survival.fly]
     description: "§7Выделяйся и пользуйся расширенным набором удобств."
     benefits: ["§5• §fДо 7 точек дома", "§5• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  astral:
+    label: "§cФЕНИКС"
+    short: "§7Возрождение из пепла"
+    homes: 8
+    kits: [start, daily, nova, pulse, vortex, eclipse, astral]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly]
+    permissions: [nexora.survival.fly]
+    description: "§7Ранг Феникса с усиленным набором и расширенными возможностями."
+    benefits: ["§c• §fДо 8 точек дома", "§c• §fPvP-кит Феникса и все предыдущие ранги"]
     price: "§eСкоро на сайте"
   phantom:
     label: "§4ГРИФЕР"
