@@ -39,3 +39,8 @@ Added a pair of huge ragged bat-like wings with separated membrane panels, inten
 ## Version 1.0.30 — Lava demon weapon
 
 Added a massive two-handed-looking volcanic great axe attached to the right hand. Its jagged obsidian blade has a molten orange-red fuller, hooked cutting edges, a reinforced grip and a long dark haft. The weapon follows the right-arm walk and attack animations.
+
+
+## Version 1.0.31 — Combat animation overhaul
+
+Rebuilt the idle and walk cycles with heavier body weight, alternating gait, weapon-arm counter-swing, wing flex and independent motion across all four back tendrils. The great-axe attack now has a longer wind-up, committed cross-body strike and recovery. Ground slam includes a clear anticipation, impact recoil and a simultaneous wing/tendril shockwave flourish. Hurt and death clips also animate the creature's silhouette rather than only the torso.
