@@ -7,7 +7,8 @@ description: "Полезные предметы для фермерства и �
 commands:
   farmitems:
     description: Выдать предметы фермерства
-    usage: "/farmitems give <игрок> <hoe|can|fertilizer|sickle|seeds>"
+    aliases: [farm]
+    usage: "/farmitems [menu|give <игрок> <тип>]"
 permissions:
   nexora.utilityitems.admin:
     description: Управление предметами фермерства
