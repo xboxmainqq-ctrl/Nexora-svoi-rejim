@@ -11,17 +11,12 @@ import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
-import cn.nukkit.form.element.ElementButton;
-import cn.nukkit.form.element.ElementButtonImageData;
-import cn.nukkit.form.handler.FormResponseHandler;
-import cn.nukkit.form.window.FormWindow;
-import cn.nukkit.form.window.FormWindowModal;
-import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.item.Item;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.potion.Effect;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +31,7 @@ import java.util.UUID;
  */
 public final class NEXORAArtifacts extends PluginBase implements Listener {
     private Wallet wallet;
+    private ChestService chest;
     private final Map<UUID, Long> lastUse = new HashMap<>();
     private double lifesteal;
     private double dodgeChance;
@@ -61,11 +57,25 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         saveDefaultConfig();
         loadSettings();
         wallet = new Wallet(this);
+        chest = new ChestService(this,
+                getConfig().getString("menu.title", "§l§dДОНАТ-МАГАЗИН"),
+                getConfig().getInt("menu.open-delay-ticks", 12),
+                getConfig().getBoolean("menu.swap-halves", false),
+                getConfig().getBoolean("menu.debug", false),
+                this::drawPage);
+        chest.register();
         getServer().getPluginManager().registerEvents(this, (Plugin) this);
         int interval = Math.max(5, getConfig().getInt("effect-interval-ticks", 10));
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, this::tick, interval);
         getLogger().info("NEXORA_Artifacts включён: " + Catalog.all().size() + " предметов, кошелёк NexCoin: "
                 + (wallet.available() ? "найден" : "не найден (покупки выключены, /donshop give работает)"));
+    }
+
+    @Override
+    public void onDisable() {
+        if (chest != null) {
+            chest.shutdown();
+        }
     }
 
     private void loadSettings() {
@@ -93,7 +103,9 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         lines[0] = "§8" + def.kind.single + " NEXORA";
         System.arraycopy(def.lore, 0, lines, 1, def.lore.length);
         lines[lines.length - 1] = def.kind == Catalog.Kind.SPHERE ? "§8ПКМ — взять в левую руку"
-                : def.kind == Catalog.Kind.TALISMAN ? "§8Действует, пока лежит в инвентаре" : "§8ПКМ — выпить";
+                : def.kind == Catalog.Kind.TALISMAN ? "§8Действует, пока лежит в инвентаре"
+                : def.kind == Catalog.Kind.POTION ? "§8ПКМ — выпить"
+                : def.kind == Catalog.Kind.SWORD ? "§8Эффект срабатывает при ударе" : "§8ПКМ — надеть";
         item.setLore(lines);
         return item;
     }
@@ -102,8 +114,8 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         if (item == null || item.isNull()) {
             return null;
         }
-        if (item instanceof Items.Art) {
-            return Catalog.get(((Items.Art) item).artId);
+        if (item instanceof Items.ArtItem) {
+            return Catalog.get(((Items.ArtItem) item).artId());
         }
         return Catalog.byNamespace(item.getNamespaceId());
     }
@@ -138,6 +150,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             if (sphere != null) {
                 applyAll(player, sphere);
             }
+            applySetBonus(player);
             Set<String> seen = new HashSet<>();
             for (Item item : player.getInventory().getContents().values()) {
                 Catalog.Def def = defOf(item);
@@ -148,8 +161,30 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         }
     }
 
+    private void applySetBonus(Player player) {
+        Item[] worn = {player.getInventory().getHelmet(), player.getInventory().getChestplate(),
+                player.getInventory().getLeggings(), player.getInventory().getBoots()};
+        String set = null;
+        for (int slot = 0; slot < 4; slot++) {
+            Catalog.Def def = defOf(worn[slot]);
+            if (def == null || def.kind != Catalog.Kind.ARMOR || def.slot != slot
+                    || (set != null && !set.equals(def.set))) {
+                return;
+            }
+            set = def.set;
+        }
+        Catalog.ArmorSet armorSet = set == null ? null : Catalog.set(set);
+        if (armorSet != null) {
+            applyAll(player, armorSet.bonus);
+        }
+    }
+
     private void applyAll(Player player, Catalog.Def def) {
-        for (Catalog.Fx fx : def.fx) {
+        applyAll(player, def.fx);
+    }
+
+    private void applyAll(Player player, Catalog.Fx[] effects) {
+        for (Catalog.Fx fx : effects) {
             Effect current = player.getEffect(fx.id);
             if (current != null) {
                 if (current.getAmplifier() > fx.amp && current.getDuration() > 40) {
@@ -166,6 +201,9 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
         Entity victim = event.getEntity();
+        if (event instanceof EntityDamageByEntityEvent && ((EntityDamageByEntityEvent) event).getDamager() instanceof Player) {
+            swordHit((EntityDamageByEntityEvent) event, (Player) ((EntityDamageByEntityEvent) event).getDamager());
+        }
         if (!(victim instanceof Player)) {
             return;
         }
@@ -185,6 +223,36 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         }
         if (hasSphere(player, "sph_magma") && attacker != null && attacker != player && igniteSeconds > 0) {
             attacker.setOnFire(igniteSeconds);
+        }
+    }
+
+    private void swordHit(EntityDamageByEntityEvent event, Player attacker) {
+        Catalog.Def def = defOf(attacker.getInventory().getItemInHand());
+        if (def == null || def.kind != Catalog.Kind.SWORD) {
+            return;
+        }
+        Entity target = event.getEntity();
+        switch (def.id) {
+            case "swd_rage":
+                target.setOnFire(4);
+                break;
+            case "swd_frost":
+                target.addEffect(Effect.getEffect(Catalog.SLOWNESS).setDuration(60).setAmplifier(1));
+                break;
+            case "swd_shadow":
+                attacker.addEffect(Effect.getEffect(Catalog.SPEED).setDuration(60).setAmplifier(1));
+                if (Math.random() < 0.15) {
+                    target.addEffect(Effect.getEffect(15).setDuration(40).setAmplifier(0));
+                }
+                break;
+            case "swd_thunder":
+                if (Math.random() < 0.20) {
+                    event.setDamage(event.getDamage() + 4);
+                    attacker.sendTip("§e⚡ Удар молнии!");
+                }
+                break;
+            default:
+                break;
         }
     }
 
@@ -211,7 +279,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         Player player = event.getPlayer();
         Item inHand = player.getInventory().getItemInHand();
         Catalog.Def def = defOf(inHand);
-        if (def == null || def.kind == Catalog.Kind.TALISMAN) {
+        if (def == null || (def.kind != Catalog.Kind.SPHERE && def.kind != Catalog.Kind.POTION)) {
             return;
         }
         event.setCancelled(true);
@@ -263,107 +331,228 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         lastUse.remove(event.getPlayer().getUniqueId());
     }
 
-    // ------------------------------------------------------------------------------------------ menu
+    // ------------------------------------------------------------------------------------ chest menu
+    /** What the chest window shows now. */
+    private record Page(String type, String arg) {
+        static final Page MAIN = new Page("main", "");
+    }
+
     private String coins(Player player) {
         long balance = wallet.balance(player.getUniqueId());
         return balance < 0 ? "§cнедоступен" : "§e" + String.format(Locale.ROOT, "%,d", balance).replace(',', ' ');
     }
 
-    private void openMain(Player player) {
-        FormWindowSimple form = new FormWindowSimple("§l§0✦ NEXORA · ДОНАТ-МАГАЗИН",
-                "§8━━━━━━━━━━━━━━━━━━\n§7Баланс NexCoin: " + coins(player) + "\n§8━━━━━━━━━━━━━━━━━━\n§7Выбери раздел:");
-        form.addButton(new ElementButton("§l§bСФЕРЫ\n§8Эффекты в левой руке"));
-        form.addButton(new ElementButton("§l§6ТАЛИСМАНЫ\n§8Работают в инвентаре"));
-        form.addButton(new ElementButton("§l§dЗЕЛЬЯ\n§8Выпить по ПКМ"));
-        form.addButton(new ElementButton("§l§7ЗАКРЫТЬ"));
-        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
-            if (form.wasClosed()) {
-                return;
-            }
-            switch (form.getResponse().getClickedButtonId()) {
-                case 0:
-                    openCategory(player, Catalog.Kind.SPHERE);
-                    break;
-                case 1:
-                    openCategory(player, Catalog.Kind.TALISMAN);
-                    break;
-                case 2:
-                    openCategory(player, Catalog.Kind.POTION);
-                    break;
-                default:
-                    break;
-            }
-        }));
-        player.showFormWindow((FormWindow) form);
+    private Item icon(Catalog.Def def, Item fallback) {
+        Item item = make(def, 1);
+        return item != null ? item : fallback;
     }
 
-    private void openCategory(Player player, Catalog.Kind kind) {
+    private void go(Player player, Page page) {
+        ChestWindow window = chest.window(player);
+        if (window == null) {
+            return;
+        }
+        window.state = page;
+        chest.redraw(player);
+    }
+
+    private void drawPage(Player player, ChestWindow window) {
+        Page page = window.state instanceof Page ? (Page) window.state : Page.MAIN;
+        window.set(4, ChestIcons.make(ChestIcons.gold(), "§l§eБаланс NexCoin", "§f" + coins(player)), null);
+        window.set(49, ChestIcons.make(ChestIcons.barrier(), "§cЗакрыть"), p -> chest.close(p));
+        switch (page.type()) {
+            case "cat":
+                drawCategory(player, window, Catalog.Kind.valueOf(page.arg()));
+                break;
+            case "sets":
+                drawSets(player, window);
+                break;
+            case "set":
+                drawSet(player, window, page.arg());
+                break;
+            case "buy":
+                drawConfirm(player, window, page.arg());
+                break;
+            default:
+                drawMain(player, window);
+                break;
+        }
+    }
+
+    private void drawMain(Player player, ChestWindow window) {
+        window.set(13, ChestIcons.make(ChestIcons.named("minecraft:nether_star", 399, 0), "§l§dДОНАТ-МАГАЗИН NEXORA",
+                "§7Сферы, талисманы, зелья,", "§7мечи и броня за NexCoin.", "", "§8Выбери раздел ниже."), null);
+        section(window, 20, "sph_titan", "§l§bСФЕРЫ", "§7Эффекты в левой руке", Catalog.Kind.SPHERE);
+        section(window, 22, "tal_aegis", "§l§6ТАЛИСМАНЫ", "§7Работают, пока лежат в инвентаре", Catalog.Kind.TALISMAN);
+        section(window, 24, "pot_heal", "§l§dЗЕЛЬЯ", "§7Выпить по ПКМ", Catalog.Kind.POTION);
+        section(window, 30, "swd_rage", "§l§cМЕЧИ", "§7Особый эффект при ударе", Catalog.Kind.SWORD);
+        window.set(32, ChestIcons.make(icon(Catalog.get("arm_dragon_chest"), ChestIcons.paper()), "§l§9БРОНЯ",
+                "§74 комплекта по 4 части", "§7Бонус за полный комплект"), p -> go(p, new Page("sets", "")));
+    }
+
+    private void section(ChestWindow window, int slot, String itemId, String name, String note, Catalog.Kind kind) {
+        window.set(slot, ChestIcons.make(icon(Catalog.get(itemId), ChestIcons.paper()), name, note, "",
+                "§8Предметов: §f" + Catalog.of(kind).size()), p -> go(p, new Page("cat", kind.name())));
+    }
+
+    private void backTo(ChestWindow window, Page page) {
+        window.set(45, ChestIcons.make(ChestIcons.arrow(), "§l§7← Назад"), p -> go(p, page));
+    }
+
+    private static final int[] GRID = {11, 13, 15, 29, 31, 33};
+
+    private void drawCategory(Player player, ChestWindow window, Catalog.Kind kind) {
         List<Catalog.Def> defs = Catalog.of(kind);
-        FormWindowSimple form = new FormWindowSimple("§l§0" + kind.title.toUpperCase(Locale.ROOT),
-                "§7Баланс NexCoin: " + coins(player) + "\n§8Выбери предмет, чтобы посмотреть и купить.");
-        for (Catalog.Def def : defs) {
-            form.addButton(new ElementButton(def.name + "\n§8" + price(def) + " NexCoin",
-                    new ElementButtonImageData("path", "textures/items/nexora_" + def.id)));
+        for (int i = 0; i < defs.size() && i < GRID.length; i++) {
+            Catalog.Def def = defs.get(i);
+            window.set(GRID[i], itemButton(def), p -> go(p, new Page("buy", def.id)));
         }
-        form.addButton(new ElementButton("§l§7← НАЗАД"));
-        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
-            if (form.wasClosed()) {
-                return;
-            }
-            int index = form.getResponse().getClickedButtonId();
-            if (index >= 0 && index < defs.size()) {
-                openItem(player, defs.get(index));
-            } else {
-                openMain(player);
-            }
-        }));
-        player.showFormWindow((FormWindow) form);
+        backTo(window, Page.MAIN);
     }
 
-    private void openItem(Player player, Catalog.Def def) {
-        StringBuilder text = new StringBuilder();
+    private Item itemButton(Catalog.Def def) {
+        Item base = icon(def, ChestIcons.paper());
+        List<String> lore = new ArrayList<>();
         for (String line : def.lore) {
-            text.append(line).append('\n');
+            lore.add(line);
         }
-        text.append("\n§7Цена: §e").append(price(def)).append(" NexCoin");
-        text.append("\n§7Баланс: ").append(coins(player));
-        if (!wallet.available()) {
-            text.append("\n§cКошелёк NexCoin сейчас недоступен.");
-        }
-        FormWindowModal form = new FormWindowModal(def.name, text.toString(), "§a§lКУПИТЬ", "§7← Назад");
-        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
-            if (form.wasClosed()) {
-                return;
-            }
-            if (form.getResponse().getClickedButtonId() == 0) {
-                buy(player, def);
-                openItem(player, def);
-            } else {
-                openCategory(player, def.kind);
-            }
-        }));
-        player.showFormWindow((FormWindow) form);
+        lore.add("");
+        lore.add("§7Цена: §e" + price(def) + " NexCoin");
+        lore.add("§aНажми, чтобы купить");
+        return ChestIcons.make(base, def.name, lore.toArray(new String[0]));
     }
 
-    private void buy(Player player, Catalog.Def def) {
+    private void drawSets(Player player, ChestWindow window) {
+        int[] slots = {19, 21, 23, 25};
+        List<Catalog.ArmorSet> sets = Catalog.sets();
+        for (int i = 0; i < sets.size() && i < slots.length; i++) {
+            Catalog.ArmorSet set = sets.get(i);
+            int total = 0;
+            for (Catalog.Def piece : Catalog.piecesOf(set.id)) {
+                total += price(piece);
+            }
+            List<String> lore = new ArrayList<>();
+            lore.add("§7Бонус полного комплекта:");
+            for (String line : set.bonusLines) {
+                lore.add(line);
+            }
+            lore.add("");
+            lore.add("§7Комплект: §e" + setPrice(set.id) + " NexCoin §8(по частям " + total + ")");
+            lore.add("§aНажми, чтобы открыть");
+            Catalog.Def chestPiece = Catalog.piecesOf(set.id).get(1);
+            window.set(slots[i], ChestIcons.make(icon(chestPiece, ChestIcons.paper()),
+                    "§l" + set.color + "Комплект «" + set.adjMasc + "»", lore.toArray(new String[0])),
+                    p -> go(p, new Page("set", set.id)));
+        }
+        backTo(window, Page.MAIN);
+    }
+
+    private int setPrice(String setId) {
+        int total = 0;
+        for (Catalog.Def piece : Catalog.piecesOf(setId)) {
+            total += price(piece);
+        }
+        double discount = Math.max(0, Math.min(0.9, getConfig().getDouble("set-discount", 0.10)));
+        return (int) Math.round(total * (1.0 - discount));
+    }
+
+    private void drawSet(Player player, ChestWindow window, String setId) {
+        Catalog.ArmorSet set = Catalog.set(setId);
+        if (set == null) {
+            drawMain(player, window);
+            return;
+        }
+        int[] slots = {19, 21, 23, 25};
+        List<Catalog.Def> pieces = Catalog.piecesOf(setId);
+        for (int i = 0; i < pieces.size() && i < slots.length; i++) {
+            Catalog.Def piece = pieces.get(i);
+            window.set(slots[i], itemButton(piece), p -> go(p, new Page("buy", piece.id)));
+        }
+        List<String> lore = new ArrayList<>();
+        lore.add("§7Бонус полного комплекта:");
+        for (String line : set.bonusLines) {
+            lore.add(line);
+        }
+        window.set(13, ChestIcons.make(ChestIcons.named("minecraft:nether_star", 399, 0),
+                "§l" + set.color + "Комплект «" + set.adjMasc + "»", lore.toArray(new String[0])), null);
+        window.set(40, ChestIcons.make(ChestIcons.emeraldBlock(), "§a§lКупить весь комплект",
+                "§7Цена: §e" + setPrice(setId) + " NexCoin", "§8Скидка за комплект"),
+                p -> go(p, new Page("buy", "set:" + setId)));
+        backTo(window, new Page("sets", ""));
+    }
+
+    private Page backOf(String arg) {
+        if (arg.startsWith("set:")) {
+            return new Page("set", arg.substring(4));
+        }
+        Catalog.Def def = Catalog.get(arg);
+        if (def == null) {
+            return Page.MAIN;
+        }
+        return def.kind == Catalog.Kind.ARMOR ? new Page("set", def.set) : new Page("cat", def.kind.name());
+    }
+
+    private void drawConfirm(Player player, ChestWindow window, String arg) {
+        List<Catalog.Def> items = new ArrayList<>();
+        long cost;
+        String title;
+        if (arg.startsWith("set:")) {
+            items.addAll(Catalog.piecesOf(arg.substring(4)));
+            cost = setPrice(arg.substring(4));
+            Catalog.ArmorSet set = Catalog.set(arg.substring(4));
+            title = set == null ? "Комплект" : "§l" + set.color + "Комплект «" + set.adjMasc + "»";
+        } else {
+            Catalog.Def def = Catalog.get(arg);
+            if (def == null) {
+                drawMain(player, window);
+                return;
+            }
+            items.add(def);
+            cost = price(def);
+            title = def.name;
+        }
+        if (items.size() == 1) {
+            window.set(22, itemButton(items.get(0)), null);
+        } else {
+            int[] slots = {19, 21, 23, 25};
+            for (int i = 0; i < items.size() && i < slots.length; i++) {
+                window.set(slots[i], ChestIcons.make(icon(items.get(i), ChestIcons.paper()), items.get(i).name), null);
+            }
+        }
+        long balance = wallet.balance(player.getUniqueId());
+        String state = !wallet.available() ? "§cКошелёк NexCoin недоступен"
+                : balance >= cost ? "§7После покупки останется: §e" + (balance - cost) : "§cНе хватает: §e" + (cost - balance);
+        window.set(38, ChestIcons.make(ChestIcons.emeraldBlock(), "§a§lКУПИТЬ", title, "§7Цена: §e" + cost + " NexCoin", state),
+                p -> purchase(p, items, cost));
+        window.set(42, ChestIcons.make(ChestIcons.redPane(), "§c§lОТМЕНА", "§7Вернуться назад"), p -> go(p, backOf(arg)));
+        backTo(window, backOf(arg));
+    }
+
+    /** Takes the money and gives the items; the window stays open on the same page. */
+    private void purchase(Player player, List<Catalog.Def> defs, long cost) {
         if (!wallet.available()) {
             player.sendMessage("§c✖ §fКошелёк NexCoin недоступен, покупка невозможна.");
             return;
         }
-        if (def.kind == Catalog.Kind.TALISMAN && ownsTalisman(player, def.id)) {
-            player.sendMessage("§c✖ §fТалисман уже лежит у тебя в инвентаре.");
-            return;
+        List<Item> stacks = new ArrayList<>();
+        for (Catalog.Def def : defs) {
+            if (def.kind == Catalog.Kind.TALISMAN && ownsTalisman(player, def.id)) {
+                player.sendMessage("§c✖ §fТалисман уже лежит у тебя в инвентаре.");
+                return;
+            }
+            Item item = make(def, 1);
+            if (item == null) {
+                player.sendMessage("§c✖ §fПредмет не загружен на сервере. Сообщи администрации.");
+                return;
+            }
+            stacks.add(item);
         }
-        Item item = make(def, 1);
-        if (item == null) {
-            player.sendMessage("§c✖ §fПредмет не загружен на сервере. Сообщи администрации.");
-            return;
-        }
-        if (!player.getInventory().canAddItem(item)) {
+        boolean room = stacks.size() == 1 ? player.getInventory().canAddItem(stacks.get(0))
+                : player.getInventory().getSize() - player.getInventory().getContents().size() >= stacks.size();
+        if (!room) {
             player.sendMessage("§c✖ §fНет места в инвентаре.");
             return;
         }
-        long cost = price(def);
         if (wallet.balance(player.getUniqueId()) < cost) {
             player.sendMessage("§c✖ §fНе хватает NexCoin. Нужно: §e" + cost);
             return;
@@ -372,8 +561,11 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             player.sendMessage("§c✖ §fНе удалось списать NexCoin.");
             return;
         }
-        player.getInventory().addItem(item);
-        player.sendMessage("§a✔ §fКуплено: " + def.name + " §7за §e" + cost + " §7NexCoin");
+        for (Item item : stacks) {
+            player.getInventory().addItem(item);
+        }
+        player.sendMessage("§a✔ §fКуплено: " + (defs.size() == 1 ? defs.get(0).name : "комплект") + " §7за §e" + cost + " §7NexCoin");
+        chest.redraw(player);
     }
 
     // ---------------------------------------------------------------------------------------- command
@@ -381,7 +573,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
             if (sender instanceof Player) {
-                openMain((Player) sender);
+                chest.open((Player) sender, Page.MAIN);
             } else {
                 sender.sendMessage("Команда для игрока. Для консоли: /donshop list | give <игрок> <id> [кол-во] | reload");
             }

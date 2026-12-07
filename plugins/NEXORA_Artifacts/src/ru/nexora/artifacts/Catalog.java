@@ -1,5 +1,7 @@
 package ru.nexora.artifacts;
 
+import cn.nukkit.item.customitem.CustomItem;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -9,7 +11,8 @@ import java.util.Map;
 /** Everything the shop sells: 6 spheres, 6 talismans, 6 potions. Names, texts, default prices and effects. */
 final class Catalog {
     enum Kind {
-        SPHERE("Сферы", "Сфера"), TALISMAN("Талисманы", "Талисман"), POTION("Зелья", "Зелье");
+        SPHERE("Сферы", "Сфера"), TALISMAN("Талисманы", "Талисман"), POTION("Зелья", "Зелье"),
+        SWORD("Мечи", "Меч"), ARMOR("Броня", "Броня");
 
         final String title;
         final String single;
@@ -41,10 +44,15 @@ final class Catalog {
         final String name;
         final String[] lore;
         final int price;
-        final Class<? extends Items.Art> cls;
+        final Class<? extends CustomItem> cls;
         final Fx[] fx;
+        /** armor: id of the set and the slot 0 helmet, 1 chestplate, 2 leggings, 3 boots */
+        String set;
+        int slot;
+        /** swords and armor */
+        int damage, durability, armor, toughness, tier;
 
-        Def(String id, Kind kind, String name, int price, Class<? extends Items.Art> cls, String[] lore, Fx... fx) {
+        Def(String id, Kind kind, String name, int price, Class<? extends CustomItem> cls, String[] lore, Fx... fx) {
             this.id = id;
             this.kind = kind;
             this.name = name;
@@ -64,6 +72,12 @@ final class Catalog {
             FIRE_RES = 12, WATER = 13, NIGHT = 16, HEALTH_BOOST = 21, ABSORPTION = 22, SATURATION = 23;
 
     private static final Map<String, Def> BY_ID = new LinkedHashMap<>();
+    private static final Map<String, ArmorSet> SETS = new LinkedHashMap<>();
+    static final String[] PIECE_SLUG = {"helmet", "chest", "legs", "boots"};
+    private static final String[] PIECE_NAME = {"шлем", "нагрудник", "поножи", "ботинки"};
+    private static final int[] PIECE_POINTS = {3, 8, 6, 3};
+    private static final int[] PIECE_DURABILITY = {363, 528, 495, 429};
+
     private static final Map<String, Def> BY_NAMESPACE = new LinkedHashMap<>();
 
     /** passive effect: given for 5 s, renewed when less than 1.5 s is left */
@@ -145,6 +159,108 @@ final class Catalog {
         add(new Def("pot_fire", Kind.POTION, "§l§6Огненная душа", 130, Items.PotFire.class,
                 new String[]{"§aОгнестойкость на 5 минут", "§aСила I на 60 секунд"},
                 drink(FIRE_RES, 0, 300), drink(STRENGTH, 0, 60)));
+
+        // ---- swords: special effect on a hit --------------------------------------------------------------
+        add(sword("swd_rage", "§l§cМеч Ярости", 1400, Items.SwdRage.class, 9, 2200,
+                new String[]{"§7Раскалённый клинок.", "§aУрон 9", "§aПоджигает цель на 4 секунды"}));
+        add(sword("swd_frost", "§l§bЛедяной клинок", 1300, Items.SwdFrost.class, 8, 2200,
+                new String[]{"§7Холод, что не отпускает.", "§aУрон 8", "§aЗамедляет цель на 3 секунды"}));
+        add(sword("swd_shadow", "§l§5Меч Теней", 1200, Items.SwdShadow.class, 7, 2000,
+                new String[]{"§7Быстрый и тихий.", "§aУрон 7", "§aПосле удара вы ускоряетесь на 3 секунды", "§aШанс ослепить цель"}));
+        add(sword("swd_thunder", "§l§eКлинок Грома", 1800, Items.SwdThunder.class, 8, 2400,
+                new String[]{"§7Небо на твоей стороне.", "§aУрон 8", "§aШанс 20% на удар молнии: +4 урона"}));
+
+        // ---- armor: 4 sets of 4 pieces, a bonus for the whole set ------------------------------------------
+        armorSet("dragon", "§c", "Драконий", "Драконьи",
+                new int[]{700, 1200, 1000, 600}, 1.5, 2,
+                new String[]{"§aСила I", "§aОгнестойкость"}, on(STRENGTH, 0), on(FIRE_RES, 0));
+        armorSet("frost", "§b", "Ледяной", "Ледяные",
+                new int[]{600, 1000, 850, 500}, 1.3, 1,
+                new String[]{"§aСопротивление I", "§aСкорость I"}, on(RESISTANCE, 0), on(SPEED, 0));
+        armorSet("shadow", "§5", "Теневой", "Теневые",
+                new int[]{650, 1100, 900, 550}, 1.1, 0,
+                new String[]{"§aСкорость II", "§aНочное зрение"}, on(SPEED, 1), night());
+        armorSet("royal", "§6", "Королевский", "Королевские",
+                new int[]{1000, 1700, 1400, 850}, 2.0, 3,
+                new String[]{"§a+4 сердца", "§aСопротивление I"}, on(HEALTH_BOOST, 1), on(RESISTANCE, 0));
+    }
+
+    static final class ArmorSet {
+        final String id, color, adjMasc, adjPlural;
+        final String[] bonusLines;
+        final Fx[] bonus;
+
+        ArmorSet(String id, String color, String adjMasc, String adjPlural, String[] bonusLines, Fx[] bonus) {
+            this.id = id;
+            this.color = color;
+            this.adjMasc = adjMasc;
+            this.adjPlural = adjPlural;
+            this.bonusLines = bonusLines;
+            this.bonus = bonus;
+        }
+    }
+
+
+    private static Def sword(String id, String name, int price, Class<? extends CustomItem> cls, int damage, int durability, String[] lore) {
+        Def d = new Def(id, Kind.SWORD, name, price, cls, lore);
+        d.damage = damage;
+        d.durability = durability;
+        d.tier = 6;
+        return d;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void armorSet(String id, String color, String adjMasc, String adjPlural, int[] prices,
+                                 double durabilityFactor, int toughness, String[] bonusLines, Fx... bonus) {
+        SETS.put(id, new ArmorSet(id, color, adjMasc, adjPlural, bonusLines, bonus));
+        for (int slot = 0; slot < 4; slot++) {
+            String itemId = "arm_" + id + "_" + PIECE_SLUG[slot];
+            String adj = slot < 2 ? adjMasc : adjPlural;
+            String name = "§l" + color + Character.toUpperCase(adj.charAt(0)) + adj.substring(1) + " " + PIECE_NAME[slot];
+            String[] lore = new String[bonusLines.length + 3];
+            lore[0] = "§7Броня: §f" + PIECE_POINTS[slot] + "§7, прочность: §f" + (int) (PIECE_DURABILITY[slot] * durabilityFactor);
+            lore[1] = "§7Бонус полного комплекта:";
+            System.arraycopy(bonusLines, 0, lore, 2, bonusLines.length);
+            lore[lore.length - 1] = "§8Надень все 4 части";
+            Class<? extends CustomItem> cls = (Class<? extends CustomItem>) armorClass(itemId);
+            Def d = new Def(itemId, Kind.ARMOR, name, prices[slot], cls, lore);
+            d.set = id;
+            d.slot = slot;
+            d.armor = PIECE_POINTS[slot];
+            d.toughness = toughness;
+            d.durability = (int) (PIECE_DURABILITY[slot] * durabilityFactor);
+            d.tier = 5;
+            add(d);
+        }
+    }
+
+    private static Class<?> armorClass(String itemId) {
+        for (Class<?> c : Items.class.getDeclaredClasses()) {
+            if (c.getSimpleName().equalsIgnoreCase(itemId.replace("_", ""))) {
+                return c;
+            }
+        }
+        throw new IllegalStateException("нет класса для " + itemId);
+    }
+
+    static ArmorSet set(String id) {
+        return SETS.get(id);
+    }
+
+    static List<ArmorSet> sets() {
+        return new ArrayList<>(SETS.values());
+    }
+
+    /** the 4 pieces of a set, helmet first */
+    static List<Def> piecesOf(String setId) {
+        List<Def> out = new ArrayList<>();
+        for (Def d : BY_ID.values()) {
+            if (setId.equals(d.set)) {
+                out.add(d);
+            }
+        }
+        out.sort((a, b) -> Integer.compare(a.slot, b.slot));
+        return out;
     }
 
     private Catalog() {

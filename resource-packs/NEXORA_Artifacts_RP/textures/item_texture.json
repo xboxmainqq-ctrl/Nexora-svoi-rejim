@@ -55,6 +55,66 @@
     },
     "nexora_pot_fire": {
       "textures": "textures/items/nexora_pot_fire"
+    },
+    "nexora_swd_rage": {
+      "textures": "textures/items/nexora_swd_rage"
+    },
+    "nexora_swd_frost": {
+      "textures": "textures/items/nexora_swd_frost"
+    },
+    "nexora_swd_shadow": {
+      "textures": "textures/items/nexora_swd_shadow"
+    },
+    "nexora_swd_thunder": {
+      "textures": "textures/items/nexora_swd_thunder"
+    },
+    "nexora_arm_dragon_helmet": {
+      "textures": "textures/items/nexora_arm_dragon_helmet"
+    },
+    "nexora_arm_dragon_chest": {
+      "textures": "textures/items/nexora_arm_dragon_chest"
+    },
+    "nexora_arm_dragon_legs": {
+      "textures": "textures/items/nexora_arm_dragon_legs"
+    },
+    "nexora_arm_dragon_boots": {
+      "textures": "textures/items/nexora_arm_dragon_boots"
+    },
+    "nexora_arm_frost_helmet": {
+      "textures": "textures/items/nexora_arm_frost_helmet"
+    },
+    "nexora_arm_frost_chest": {
+      "textures": "textures/items/nexora_arm_frost_chest"
+    },
+    "nexora_arm_frost_legs": {
+      "textures": "textures/items/nexora_arm_frost_legs"
+    },
+    "nexora_arm_frost_boots": {
+      "textures": "textures/items/nexora_arm_frost_boots"
+    },
+    "nexora_arm_shadow_helmet": {
+      "textures": "textures/items/nexora_arm_shadow_helmet"
+    },
+    "nexora_arm_shadow_chest": {
+      "textures": "textures/items/nexora_arm_shadow_chest"
+    },
+    "nexora_arm_shadow_legs": {
+      "textures": "textures/items/nexora_arm_shadow_legs"
+    },
+    "nexora_arm_shadow_boots": {
+      "textures": "textures/items/nexora_arm_shadow_boots"
+    },
+    "nexora_arm_royal_helmet": {
+      "textures": "textures/items/nexora_arm_royal_helmet"
+    },
+    "nexora_arm_royal_chest": {
+      "textures": "textures/items/nexora_arm_royal_chest"
+    },
+    "nexora_arm_royal_legs": {
+      "textures": "textures/items/nexora_arm_royal_legs"
+    },
+    "nexora_arm_royal_boots": {
+      "textures": "textures/items/nexora_arm_royal_boots"
     }
   }
 }

@@ -18,6 +18,39 @@ prices:
   pot_heal: 200
   pot_dive: 100
   pot_fire: 130
+  swd_rage: 1400
+  swd_frost: 1300
+  swd_shadow: 1200
+  swd_thunder: 1800
+  arm_dragon_helmet: 700
+  arm_dragon_chest: 1200
+  arm_dragon_legs: 1000
+  arm_dragon_boots: 600
+  arm_frost_helmet: 600
+  arm_frost_chest: 1000
+  arm_frost_legs: 850
+  arm_frost_boots: 500
+  arm_shadow_helmet: 650
+  arm_shadow_chest: 1100
+  arm_shadow_legs: 900
+  arm_shadow_boots: 550
+  arm_royal_helmet: 1000
+  arm_royal_chest: 1700
+  arm_royal_legs: 1400
+  arm_royal_boots: 850
+
+# Скидка при покупке целого комплекта брони (0.10 = 10%).
+set-discount: 0.10
+
+# Меню-сундук на 54 слота.
+menu:
+  title: "§l§dДОНАТ-МАГАЗИН"
+  # Пауза между командой и показом окна (чат на экране ещё не закрылся).
+  open-delay-ticks: 12
+  # Если верхние три ряда и нижние три ряда окна в игре поменялись местами, поставь true.
+  swap-halves: false
+  # Пишет в консоль пакеты закрытия окна от клиента. Включай только для поиска проблемы.
+  debug: false
 
 # Как часто (в тиках, 20 = 1 секунда) выдаются эффекты сфер и талисманов.
 effect-interval-ticks: 10

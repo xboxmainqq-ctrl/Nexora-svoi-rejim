@@ -1,6 +1,10 @@
 package ru.nexora.artifacts;
 
+import cn.nukkit.item.customitem.ArmorSlot;
 import cn.nukkit.item.customitem.CustomItemDefinition;
+import cn.nukkit.item.customitem.ItemCustomArmor;
+import cn.nukkit.item.customitem.ItemCustomTool;
+import cn.nukkit.item.customitem.ToolType;
 import cn.nukkit.item.customitem.ItemCustom;
 import cn.nukkit.network.protocol.types.inventory.creative.CreativeItemCategory;
 
@@ -12,8 +16,78 @@ final class Items {
     private Items() {
     }
 
-    abstract static class Art extends ItemCustom {
+    /** every item of the shop knows its id in the catalog */
+    interface ArtItem {
+        String artId();
+    }
+
+    private static Catalog.Def lookup(String namespaceId, String artId) {
+        Catalog.Def d = Catalog.byNamespace(namespaceId);
+        return d != null ? d : (artId == null ? null : Catalog.get(artId));
+    }
+
+    abstract static class ArtSword extends ItemCustomTool implements ArtItem {
         final String artId;
+
+        ArtSword(String id) {
+            super("nexora:" + id, Catalog.get(id).name, "nexora_" + id);
+            this.artId = id;
+        }
+
+        @Override
+        public String artId() {
+            return artId;
+        }
+
+        @Override
+        public CustomItemDefinition getDefinition() {
+            Catalog.Def d = lookup(getNamespaceId(), artId);
+            return CustomItemDefinition.toolBuilder(this, CreativeItemCategory.EQUIPMENT)
+                    .toolType(ToolType.SWORD)
+                    .attackDamage(d.damage)
+                    .maxDurability(d.durability)
+                    .tier(d.tier)
+                    .speed(4)
+                    .isWeapon()
+                    .handEquipped(true)
+                    .build();
+        }
+    }
+
+    abstract static class ArtArmor extends ItemCustomArmor implements ArtItem {
+        final String artId;
+
+        ArtArmor(String id) {
+            super("nexora:" + id, Catalog.get(id).name, "nexora_" + id);
+            this.artId = id;
+        }
+
+        @Override
+        public String artId() {
+            return artId;
+        }
+
+        @Override
+        public CustomItemDefinition getDefinition() {
+            Catalog.Def d = lookup(getNamespaceId(), artId);
+            ArmorSlot[] slots = {ArmorSlot.HEAD, ArmorSlot.CHEST, ArmorSlot.LEGS, ArmorSlot.FEET};
+            return CustomItemDefinition.armorBuilder(this, CreativeItemCategory.EQUIPMENT)
+                    .slot(slots[d.slot])
+                    .armorPoints(d.armor)
+                    .toughness(d.toughness)
+                    .tier(d.tier)
+                    .maxDurability(d.durability)
+                    .build();
+        }
+    }
+
+    abstract static class Art extends ItemCustom implements ArtItem {
+        final String artId;
+
+        @Override
+        public String artId() {
+            return artId;
+        }
 
         Art(String id) {
             super("nexora:" + id, Catalog.get(id).name, "nexora_" + id);
@@ -54,4 +128,26 @@ final class Items {
     static final class PotHeal extends Art { PotHeal() { super("pot_heal"); } }
     static final class PotDive extends Art { PotDive() { super("pot_dive"); } }
     static final class PotFire extends Art { PotFire() { super("pot_fire"); } }
+
+    static final class SwdRage extends ArtSword { SwdRage() { super("swd_rage"); } }
+    static final class SwdFrost extends ArtSword { SwdFrost() { super("swd_frost"); } }
+    static final class SwdShadow extends ArtSword { SwdShadow() { super("swd_shadow"); } }
+    static final class SwdThunder extends ArtSword { SwdThunder() { super("swd_thunder"); } }
+
+    static final class ArmDragonHelmet extends ArtArmor { ArmDragonHelmet() { super("arm_dragon_helmet"); } }
+    static final class ArmDragonChest extends ArtArmor { ArmDragonChest() { super("arm_dragon_chest"); } }
+    static final class ArmDragonLegs extends ArtArmor { ArmDragonLegs() { super("arm_dragon_legs"); } }
+    static final class ArmDragonBoots extends ArtArmor { ArmDragonBoots() { super("arm_dragon_boots"); } }
+    static final class ArmFrostHelmet extends ArtArmor { ArmFrostHelmet() { super("arm_frost_helmet"); } }
+    static final class ArmFrostChest extends ArtArmor { ArmFrostChest() { super("arm_frost_chest"); } }
+    static final class ArmFrostLegs extends ArtArmor { ArmFrostLegs() { super("arm_frost_legs"); } }
+    static final class ArmFrostBoots extends ArtArmor { ArmFrostBoots() { super("arm_frost_boots"); } }
+    static final class ArmShadowHelmet extends ArtArmor { ArmShadowHelmet() { super("arm_shadow_helmet"); } }
+    static final class ArmShadowChest extends ArtArmor { ArmShadowChest() { super("arm_shadow_chest"); } }
+    static final class ArmShadowLegs extends ArtArmor { ArmShadowLegs() { super("arm_shadow_legs"); } }
+    static final class ArmShadowBoots extends ArtArmor { ArmShadowBoots() { super("arm_shadow_boots"); } }
+    static final class ArmRoyalHelmet extends ArtArmor { ArmRoyalHelmet() { super("arm_royal_helmet"); } }
+    static final class ArmRoyalChest extends ArtArmor { ArmRoyalChest() { super("arm_royal_chest"); } }
+    static final class ArmRoyalLegs extends ArtArmor { ArmRoyalLegs() { super("arm_royal_legs"); } }
+    static final class ArmRoyalBoots extends ArtArmor { ArmRoyalBoots() { super("arm_royal_boots"); } }
 }

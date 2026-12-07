@@ -817,10 +817,10 @@ def build():
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "NEXORA Artifacts", "description": "Сферы, талисманы и зелья NEXORA: 3D-сферы в руке и иконки",
-            "uuid": "e4b7a1d9-3c52-4f08-9d6a-1b8e5f20c7a3", "version": [1, 0, 0], "min_engine_version": [1, 20, 0],
+            "name": "NEXORA Artifacts", "description": "Сферы, талисманы, зелья, мечи и броня NEXORA",
+            "uuid": "e4b7a1d9-3c52-4f08-9d6a-1b8e5f20c7a3", "version": [1, 1, 0], "min_engine_version": [1, 20, 0],
         },
-        "modules": [{"type": "resources", "uuid": "07d3f9c8-5a1e-4b64-8e2f-c9a4b6d13e75", "version": [1, 0, 0]}],
+        "modules": [{"type": "resources", "uuid": "07d3f9c8-5a1e-4b64-8e2f-c9a4b6d13e75", "version": [1, 1, 0]}],
     }
     write_json(os.path.join(OUT_DIR, "manifest.json"), manifest)
 
@@ -852,6 +852,8 @@ def build():
         name = f"nexora_{item_id}"
         potion_icon(item_id).save(os.path.join(OUT_DIR, "textures", "items", f"{name}.png"))
         data[name] = {"textures": f"textures/items/{name}"}
+    import GearArt
+    GearArt.build_gear(OUT_DIR, data, write_json)
     write_json(os.path.join(OUT_DIR, "textures", "item_texture.json"),
                {"resource_pack_name": "nexora_artifacts", "texture_name": "atlas.items", "texture_data": data})
 
@@ -868,11 +870,13 @@ def build():
     print("built", OUT_PACK, os.path.getsize(OUT_PACK), "bytes;", len(ORBS), "attachables;", len(TAL), "talismans;", len(POT), "potions")
 
 
-README = """NEXORA Artifacts 1.0.0 (ресурс-пак к плагину NEXORA_Artifacts)
+README = """NEXORA Artifacts 1.1.0 (ресурс-пак к плагину NEXORA_Artifacts)
 
 Сферы (3D-модель в правой и в левой руке): sph_gale, sph_magma, sph_lunar, sph_shadow, sph_vampire, sph_titan.
 Талисманы (плоская иконка-медальон): tal_hawk, tal_aqua, tal_miner, tal_satiety, tal_aegis, tal_warlord.
 Зелья (иконка-колба): pot_rage, pot_swift, pot_stone, pot_heal, pot_dive, pot_fire.
+Мечи: swd_rage, swd_frost, swd_shadow, swd_thunder.
+Броня (4 комплекта: dragon, frost, shadow, royal; шлем, нагрудник, поножи, ботинки): arm_<комплект>_<часть>.
 
 Положи NEXORA_Artifacts.mcpack в resource_packs и добавь в resource_packs.yml. Старые паки NEXORA_DonShop_Items и
 NEXORA_Orbs_3D убери вместе со старым DonShop.
