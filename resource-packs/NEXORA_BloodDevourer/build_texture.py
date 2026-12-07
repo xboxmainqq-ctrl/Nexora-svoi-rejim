@@ -340,6 +340,53 @@ def paint_tile(rect, bone, face, cube_index):
                   fill=(255,75,22,255),outline=(255,220,116,255))
         d.ellipse((cx-2,cy-2,cx+2,cy+2),fill=(255,248,196,255))
 
+
+    # Final readability pass: battle-worn plate edges, claw grooves and torn cloth.
+    if w >= 12 and h >= 12:
+        lower_bone = bone.lower()
+        if "shoulder" in lower_bone or "arm" in lower_bone:
+            # Three diagonal gouges cut through the dark armor; their cores glow.
+            for gouge in range(3):
+                gx = x0 + max(3, (gouge+1)*w//4)
+                gy = y0 + h//4 + gouge*max(1,h//8)
+                pts=[(gx-3,gy),(gx,gy+3),(gx+4,gy-4)]
+                d.line(pts,fill=(5,0,10,255),width=4)
+                d.line(pts,fill=(139,7,37,255),width=2)
+                d.line(pts,fill=(255,104,40,255),width=1)
+            # Rivet pairs catch the light on the outside edge.
+            for rivet_y in (y0+h//4,y0+3*h//4):
+                d.ellipse((x0+2,rivet_y-2,x0+5,rivet_y+1),
+                          fill=(255,195,112,255),outline=(40,9,24,255))
+        if "waist" in lower_bone:
+            # Torn cloth tips and blood-dark folds, with ember stitching.
+            hem=y0+h-4
+            for tear_x in range(x0+4,x0+w-4,max(5,w//5)):
+                d.line((tear_x,hem-4,tear_x+2,hem+1),
+                       fill=(8,0,13,255),width=2)
+                d.line((tear_x+1,hem-3,tear_x+2,hem),
+                       fill=(255,54,39,255),width=1)
+            for fold_x in (x0+w//4,x0+w//2,x0+3*w//4):
+                d.line((fold_x,y0+3,fold_x-2,y0+h-6),
+                       fill=(18,0,15,230),width=2)
+                d.line((fold_x+1,y0+4,fold_x-1,y0+h-7),
+                       fill=(128,12,43,220),width=1)
+        if "jaw" in lower_bone and face in ("north","south"):
+            # Alternate long fangs with shorter broken teeth.
+            for tooth_x in range(x0+3,x0+w-3,5):
+                tip_y=y0+h//2 + (tooth_x//5 % 2)*2
+                d.polygon([(tooth_x,tip_y),(tooth_x+3,tip_y),
+                           (tooth_x+1,tip_y+5)],
+                          fill=(246,224,184,255),outline=(67,29,34,255))
+        if "tail_tip" in lower_bone:
+            # Stinger tip: black blade silhouette with a molten central vein.
+            d.polygon([(x0+w//2,y0+1),(x0+w-2,y0+h//3),
+                       (x0+w//2,y0+h-2),(x0+2,y0+h//3)],
+                      fill=(28,1,20,255),outline=(210,40,48,255))
+            d.line((x0+w//2,y0+3,x0+w//2,y0+h-4),
+                   fill=(255,80,35,255),width=2)
+            d.line((x0+w//2,y0+5,x0+w//2,y0+h-6),
+                   fill=(255,211,113,255),width=1)
+
 cube_count = 0
 def visit(bones):
     global cube_count
