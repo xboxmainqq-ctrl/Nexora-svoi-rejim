@@ -26,6 +26,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: NEXORA_Seller
-          path: plugins/NEXORA_Seller/target/nexora-seller-1.0.1.jar
+          path: plugins/NEXORA_Seller/target/NEXORA_Seller.jar
           if-no-files-found: error
           retention-days: 90
