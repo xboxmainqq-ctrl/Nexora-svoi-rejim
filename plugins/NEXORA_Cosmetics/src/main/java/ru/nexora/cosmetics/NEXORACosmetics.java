@@ -430,9 +430,13 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     /** Shared formatter used by NEXORA_Survival's custom chat pipeline. */
     public String formatChat(Player player, String clanTag, String message) {
         UUID uuid = player.getUniqueId();
-        String prefix = formattedPrefix(player);
         String rank = staffRank(uuid);
         if (rank.isEmpty()) rank = donorRank(uuid);
+        String prefix = formattedPrefix(player);
+        if (rank.isEmpty()) {
+            String custom = customPrefix(uuid);
+            prefix = (custom.isEmpty() ? "" : custom + " ") + "§8[§7Игрок§8]";
+        }
         String rankDefault = getConfig().getString("chat.rank-colors." + rank, "§f");
         String nickColor = data.getString(path(player) + ".nickname-color", rankDefault);
         String chatColor = data.getString(path(player) + ".chat-color", "§f");
