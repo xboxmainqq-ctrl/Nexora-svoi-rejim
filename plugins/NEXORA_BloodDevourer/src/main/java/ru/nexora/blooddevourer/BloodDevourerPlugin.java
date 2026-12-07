@@ -20,6 +20,7 @@ import ru.nexora.blooddevourer.entity.BloodDevourerEntity;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class BloodDevourerPlugin extends PluginBase implements Listener {
@@ -32,6 +33,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     private Config state;
     private int tick;
     private String lastKiller;
+    private long slamSequence;
 
     @Override
     public void onEnable() {
@@ -139,8 +141,33 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
         for (Player player : getServer().getOnlinePlayers().values()) {
             if (player.getLevel() == boss.getLevel() && boss.distanceSquared(player) <= radius * radius) {
                 damagePlayer(player, damage);
-                player.sendMessage("§4Кровавая волна ударила по земле!");
+                player.sendMessage("§4Ударная волна разрывает землю под ногами!");
             }
+        }
+        final Entity source = boss;
+        final long sequence = ++slamSequence;
+        final double centerX = boss.x, centerY = boss.y, centerZ = boss.z;
+        final double[] rings = {
+            getConfig().getDouble("boss.slam.wave-one-radius", 2.4),
+            getConfig().getDouble("boss.slam.wave-two-radius", 4.5),
+            getConfig().getDouble("boss.slam.wave-three-radius", 6.5)
+        };
+        final float waveDamage = (float) getConfig().getDouble("boss.slam.wave-damage", 5.0);
+        for (int i = 0; i < rings.length; i++) {
+            final double ringRadius = rings[i];
+            getServer().getScheduler().scheduleDelayedTask(this, () -> {
+                if (boss != source || source.isClosed() || sequence != slamSequence) return;
+                source.getLevel().addSound(source, cn.nukkit.level.Sound.BLOCK_BELL_HIT);
+                for (Player player : getServer().getOnlinePlayers().values()) {
+                    if (!player.isOnline() || player.getLevel() != source.getLevel()) continue;
+                    double dx = player.x - centerX, dz = player.z - centerZ;
+                    double distance = Math.sqrt(dx * dx + dz * dz);
+                    if (Math.abs(distance - ringRadius) <= 1.35 && Math.abs(player.y - centerY) <= 3.0) {
+                        damagePlayer(player, waveDamage);
+                        player.sendMessage("§c☠ Кровавый разлом задел вас! §4-" + (int) waveDamage + " HP");
+                    }
+                }
+            }, (i + 1) * 9);
         }
     }
 
@@ -189,6 +216,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     }
 
     private void despawnBoss(String reason) {
+        slamSequence++;
         if (boss != null && !boss.isClosed()) boss.close();
         boss = null;
     }
