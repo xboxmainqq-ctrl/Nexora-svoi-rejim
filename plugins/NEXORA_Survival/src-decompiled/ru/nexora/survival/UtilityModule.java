@@ -107,6 +107,9 @@ final class UtilityModule implements Listener {
             case "rtp":
                 randomTeleport(sender);
                 return true;
+            case "vrtp":
+                teleportNearPlayer(sender);
+                return true;
             case "enderchest":
             case "ec":
                 enderChest(sender);
@@ -409,6 +412,72 @@ final class UtilityModule implements Listener {
                         p.setHealth(0f);
                     }
                 });
+    }
+
+
+    /** Teleports to a safe surface 8-16 blocks from the nearest other player in the same world. */
+    private void teleportNearPlayer(CommandSender sender) {
+        Player player = player(sender);
+        if (player == null) return;
+
+        Player nearest = null;
+        double nearestDistanceSquared = Double.MAX_VALUE;
+        for (Player online : plugin.getServer().getOnlinePlayers().values()) {
+            if (online == player || !online.isOnline() || online.getLevel() != player.getLevel()) continue;
+            double dx = online.getX() - player.getX();
+            double dy = online.getY() - player.getY();
+            double dz = online.getZ() - player.getZ();
+            double distanceSquared = dx * dx + dy * dy + dz * dz;
+            if (distanceSquared < nearestDistanceSquared) {
+                nearestDistanceSquared = distanceSquared;
+                nearest = online;
+            }
+        }
+        if (nearest == null) {
+            player.sendMessage(PREFIX + "§cВ твоём мире нет других игроков для телепортации.");
+            return;
+        }
+
+        int minDistance = Math.max(4, Math.min(64, plugin.getConfig().getInt("utilities.vrtp-min-distance", 8)));
+        int maxDistance = Math.max(minDistance, Math.min(96, plugin.getConfig().getInt("utilities.vrtp-max-distance", 16)));
+        cn.nukkit.level.Level level = nearest.getLevel();
+
+        for (int attempt = 0; attempt < 120; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            double distance = minDistance + random.nextDouble() * (maxDistance - minDistance);
+            int x = (int) Math.floor(nearest.getX() + Math.cos(angle) * distance);
+            int z = (int) Math.floor(nearest.getZ() + Math.sin(angle) * distance);
+            int y = level.getHighestBlockAt(x, z);
+            if (!isSafeVrtpSpot(level, x, y, z)) continue;
+
+            Location destination = new Location(x + 0.5, y + 1.0, z + 0.5,
+                    player.getYaw(), player.getPitch(), level);
+            if (player.teleport(destination)) {
+                player.sendMessage(PREFIX + "§aТы телепортирован рядом с игроком §f" + nearest.getName()
+                        + " §7на безопасное место.");
+                return;
+            }
+        }
+        player.sendMessage(PREFIX + "§cНе удалось найти безопасное место рядом с игроком. Попробуй позже.");
+    }
+
+    /** Requires a solid safe floor and two completely empty blocks for the player's body. */
+    private boolean isSafeVrtpSpot(cn.nukkit.level.Level level, int x, int y, int z) {
+        if (y < 1 || y > 250) return false;
+        int groundId = level.getBlockIdAt(x, y, z);
+        int feetId = level.getBlockIdAt(x, y + 1, z);
+        int headId = level.getBlockIdAt(x, y + 2, z);
+        if (feetId != 0 || headId != 0) return false;
+
+        // Never place a player on fluids, fire, cactus, portals or other known unsafe blocks.
+        if (groundId == 0 || groundId == 8 || groundId == 9 || groundId == 10 || groundId == 11
+                || groundId == 51 || groundId == 81 || groundId == 90 || groundId == 119
+                || groundId ==  magmaBlockId() || groundId == 213) return false;
+        try {
+            return level.getBlock(x, y, z).isSolid();
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     private void randomTeleport(CommandSender sender) {
