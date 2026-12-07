@@ -7,6 +7,10 @@ boss:
   spawn-max-hours: 12
   target-range: 48
   move-speed: 0.22
+  phases:
+    # Boss changes behavior at these remaining-health percentages.
+    fury-health: 0.65
+    frenzy-health: 0.30
   claw:
     damage: 8
     range: 3.2
@@ -19,6 +23,7 @@ boss:
     wave-one-radius: 2.4
     wave-two-radius: 4.5
     wave-three-radius: 6.5
+    wave-four-radius: 8.2
     wave-damage: 5
   defense:
     cooldown-seconds: 18
