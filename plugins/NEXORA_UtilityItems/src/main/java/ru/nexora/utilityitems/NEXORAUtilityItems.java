@@ -77,7 +77,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
         if (is(held, HOE)) {
             int tilled = 0;
             for (int dx=-1; dx<=1; dx++) for (int dz=-1; dz<=1; dz++) {
-                Block soil = clicked.getLevel().getBlockAt(clicked.getFloorX()+dx, clicked.getFloorY(), clicked.getFloorZ()+dz);
+                Block soil = clicked.getLevel().getBlock(clicked.getFloorX()+dx, clicked.getFloorY(), clicked.getFloorZ()+dz);
                 if (soil.getId()==3 || soil.getId()==2) {
                     clicked.getLevel().setBlock(soil, Block.get(60, 0), true, true); tilled++;
                 }
@@ -111,7 +111,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
     private int growArea(Block center, int amount) {
         int count=0;
         for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) {
-            Block crop=center.getLevel().getBlockAt(center.getFloorX()+dx, center.getFloorY(), center.getFloorZ()+dz);
+            Block crop=center.getLevel().getBlock(center.getFloorX()+dx, center.getFloorY(), center.getFloorZ()+dz);
             if(growBlock(crop, amount)) count++;
         }
         return count;
