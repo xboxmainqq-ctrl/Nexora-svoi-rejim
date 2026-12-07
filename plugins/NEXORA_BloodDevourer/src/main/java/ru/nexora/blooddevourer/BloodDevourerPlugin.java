@@ -36,6 +36,8 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     private long slamSequence;
     private long nextDefenseAt;
     private long defenseUntil;
+    // 0 = normal, 1 = blood fury, 2 = final frenzy.
+    private int bossPhase;
 
     @Override
     public void onEnable() {
@@ -94,6 +96,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
         }
         if (!(boss instanceof EntityLiving)) return;
         long now = System.currentTimeMillis();
+        updateBossPhase((EntityLiving) boss);
         if (now >= nextDefenseAt) {
             int duration = Math.max(1, getConfig().getInt("boss.defense.duration-seconds", 4));
             defenseUntil = now + duration * SECOND;
@@ -108,15 +111,18 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
         double dz = target.z - boss.z;
         double distance = Math.sqrt(dx * dx + dz * dz);
         if (distance > 0.001 && distance > 2.4) {
-            double speed = Math.max(0.05, getConfig().getDouble("boss.move-speed", 0.22));
+            double phaseSpeed = bossPhase >= 2 ? 1.35 : bossPhase == 1 ? 1.15 : 1.0;
+            double speed = Math.max(0.05, getConfig().getDouble("boss.move-speed", 0.22)) * phaseSpeed;
             boss.move(dx / distance * speed, 0, dz / distance * speed);
             boss.updateMovement();
         }
 
         if (distance <= getConfig().getDouble("boss.claw.range", 3.2) && now >= nextClawAt) {
             // Sweeping strike damages every player close to the boss.
-            double cleaveRadius = getConfig().getDouble("boss.claw.multi-target-radius", 3.6);
-            float clawDamage = (float) getConfig().getDouble("boss.claw.damage", 8);
+            double phaseDamage = bossPhase >= 2 ? 1.45 : bossPhase == 1 ? 1.2 : 1.0;
+            double phaseRadius = bossPhase >= 2 ? 1.25 : bossPhase == 1 ? 1.1 : 1.0;
+            double cleaveRadius = getConfig().getDouble("boss.claw.multi-target-radius", 3.6) * phaseRadius;
+            float clawDamage = (float) (getConfig().getDouble("boss.claw.damage", 8) * phaseDamage);
             for (Player player : getServer().getOnlinePlayers().values()) {
                 if (player.isOnline() && player.getLevel() == boss.getLevel()
                         && boss.distanceSquared(player) <= cleaveRadius * cleaveRadius) {
@@ -124,11 +130,42 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
                     player.sendMessage("§4Кровавый пожиратель рассёк вас когтями!");
                 }
             }
-            nextClawAt = now + Math.max(1, getConfig().getInt("boss.claw.cooldown-seconds", 2)) * SECOND;
+            double cooldownScale = bossPhase >= 2 ? 0.65 : bossPhase == 1 ? 0.8 : 1.0;
+            long clawCooldown = Math.max(1L, Math.round(getConfig().getInt("boss.claw.cooldown-seconds", 2) * cooldownScale));
+            nextClawAt = now + clawCooldown * SECOND;
         } else if (now >= nextSlamAt && distance <= getConfig().getDouble("boss.slam.range", 7)) {
-            slamAttack();
-            nextSlamAt = now + Math.max(3, getConfig().getInt("boss.slam.cooldown-seconds", 12)) * SECOND;
+            prepareSlamAttack();
+            double cooldownScale = bossPhase >= 2 ? 0.75 : bossPhase == 1 ? 0.9 : 1.0;
+            long slamCooldown = Math.max(4L, Math.round(getConfig().getInt("boss.slam.cooldown-seconds", 12) * cooldownScale));
+            nextSlamAt = now + slamCooldown * SECOND;
         }
+    }
+
+    private void updateBossPhase(EntityLiving living) {
+        double maxHealth = Math.max(1.0, living.getMaxHealth());
+        double healthRatio = living.getHealth() / maxHealth;
+        double furyAt = getConfig().getDouble("boss.phases.fury-health", 0.65);
+        double frenzyAt = getConfig().getDouble("boss.phases.frenzy-health", 0.30);
+        int nextPhase = healthRatio <= frenzyAt ? 2 : healthRatio <= furyAt ? 1 : 0;
+        if (nextPhase <= bossPhase) return;
+
+        bossPhase = nextPhase;
+        if (bossPhase == 1) {
+            getServer().broadcastMessage("§c☠ Кровавый пожиратель впал в §4ЯРОСТЬ§c! Его удары стали быстрее и сильнее.");
+        } else {
+            getServer().broadcastMessage("§4☠ КРОВАВЫЙ ПОЖИРАТЕЛЬ §cвпадает в §4§lКРОВАВОЕ БЕЗУМИЕ§c! Берегитесь его ударов!");
+        }
+        int hp = Math.max(0, (int) living.getHealth());
+        int max = Math.max(1, (int) living.getMaxHealth());
+        boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c❤ " + hp + "/" + max + phaseLabel());
+        boss.setNameTagVisible(true);
+        boss.setNameTagAlwaysVisible(true);
+    }
+
+    private String phaseLabel() {
+        if (bossPhase >= 2) return " §4[БЕЗУМИЕ]";
+        if (bossPhase == 1) return " §c[ЯРОСТЬ]";
+        return "";
     }
 
     private Player findTarget() {
@@ -150,11 +187,30 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
             EntityDamageEvent.DamageCause.ENTITY_ATTACK, damage));
     }
 
+    private void prepareSlamAttack() {
+        final Entity source = boss;
+        if (source == null || source.isClosed()) return;
+        source.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c⚠ ГОТОВИТ УДАР!");
+        source.getLevel().addSound(source, cn.nukkit.level.Sound.BLOCK_BELL_HIT);
+        double warningRadius = getConfig().getDouble("boss.slam.range", 7) * (bossPhase >= 2 ? 1.25 : bossPhase == 1 ? 1.1 : 1.0);
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            if (player.isOnline() && player.getLevel() == source.getLevel() && source.distanceSquared(player) <= warningRadius * warningRadius) {
+                player.sendMessage("§c☠ Кровавый пожиратель замахивается! §fУходите от него!");
+            }
+        }
+        getServer().getScheduler().scheduleDelayedTask(this, () -> {
+            if (boss != source || source.isClosed()) return;
+            slamAttack();
+        }, 18);
+    }
+
     private void slamAttack() {
-        boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c☠");
+        boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c☠" + phaseLabel());
         boss.getLevel().addSound(boss, cn.nukkit.level.Sound.BLOCK_BELL_HIT);
-        double radius = getConfig().getDouble("boss.slam.range", 7);
-        float damage = (float) getConfig().getDouble("boss.slam.damage", 14);
+        double phaseDamage = bossPhase >= 2 ? 1.45 : bossPhase == 1 ? 1.2 : 1.0;
+        double phaseRadius = bossPhase >= 2 ? 1.3 : bossPhase == 1 ? 1.12 : 1.0;
+        double radius = getConfig().getDouble("boss.slam.range", 7) * phaseRadius;
+        float damage = (float) (getConfig().getDouble("boss.slam.damage", 14) * phaseDamage);
         for (Player player : getServer().getOnlinePlayers().values()) {
             if (player.getLevel() == boss.getLevel() && boss.distanceSquared(player) <= radius * radius) {
                 damagePlayer(player, damage);
@@ -164,12 +220,20 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
         final Entity source = boss;
         final long sequence = ++slamSequence;
         final double centerX = boss.x, centerY = boss.y, centerZ = boss.z;
-        final double[] rings = {
-            getConfig().getDouble("boss.slam.wave-one-radius", 2.4),
-            getConfig().getDouble("boss.slam.wave-two-radius", 4.5),
-            getConfig().getDouble("boss.slam.wave-three-radius", 6.5)
-        };
-        final float waveDamage = (float) getConfig().getDouble("boss.slam.wave-damage", 5.0);
+        final double ringScale = bossPhase >= 2 ? 1.25 : bossPhase == 1 ? 1.1 : 1.0;
+        final double[] rings = bossPhase >= 2
+            ? new double[] {
+                getConfig().getDouble("boss.slam.wave-one-radius", 2.4) * ringScale,
+                getConfig().getDouble("boss.slam.wave-two-radius", 4.5) * ringScale,
+                getConfig().getDouble("boss.slam.wave-three-radius", 6.5) * ringScale,
+                getConfig().getDouble("boss.slam.wave-four-radius", 8.2) * ringScale
+            }
+            : new double[] {
+                getConfig().getDouble("boss.slam.wave-one-radius", 2.4) * ringScale,
+                getConfig().getDouble("boss.slam.wave-two-radius", 4.5) * ringScale,
+                getConfig().getDouble("boss.slam.wave-three-radius", 6.5) * ringScale
+            };
+        final float waveDamage = (float) (getConfig().getDouble("boss.slam.wave-damage", 5.0) * phaseDamage);
         for (int i = 0; i < rings.length; i++) {
             final double ringRadius = rings[i];
             getServer().getScheduler().scheduleDelayedTask(this, () -> {
@@ -225,6 +289,8 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
         boss.setNameTagAlwaysVisible(true);
         boss.spawnToAll();
         spawnedAt = System.currentTimeMillis();
+        bossPhase = 0;
+        lastKiller = null;
         nextClawAt = spawnedAt + 2 * SECOND;
         nextSlamAt = spawnedAt + 8 * SECOND;
         nextDefenseAt = spawnedAt + Math.max(5, getConfig().getInt("boss.defense.cooldown-seconds", 18)) * SECOND;
@@ -237,6 +303,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     private void despawnBoss(String reason) {
         slamSequence++;
         defenseUntil = 0L;
+        bossPhase = 0;
         if (boss != null && !boss.isClosed()) boss.close();
         boss = null;
     }
@@ -256,7 +323,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
             if (boss == null || boss.isClosed() || !(boss instanceof EntityLiving current)) return;
             int hp = Math.max(0, (int) current.getHealth());
             int max = Math.max(1, (int) current.getMaxHealth());
-            boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c❤ " + hp + "/" + max);
+            boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c❤ " + hp + "/" + max + phaseLabel());
         }, 1);
     }
 
