@@ -21,3 +21,8 @@ Version 1.0.25 connects the previously unused slam, hurt and death animations to
 ## Version 1.0.26 — Molten symbiote redesign
 
 The full texture atlas is redesigned around near-black living symbiote tissue, deep oxblood shadows and restrained molten orange-red channels, like lava flowing beneath a dark surface. Armor is matte obsidian; horns, claws and bone growths use scorched keratin rather than bright ivory; wounds have dark recessed centers with hot edges. Every cube face receives its own UV island with a five-pixel extruded gutter to prevent neighboring textures bleeding into it. The atlas is generated at 2048x2048 for sharper details. There are no unrelated teal, blue, violet or green material blocks.
+
+
+## Version 1.0.27 — Anatomical texture refinement
+
+The texture generator now gives living flesh stronger branching molten channels while keeping obsidian armor to rare hairline heat fractures. Horns, claws and bone growths no longer receive broad lava stripes. Added restrained muscle-fiber relief and fine anatomical striation to the head, torso, arms and legs, preserving the near-black symbiote palette.
