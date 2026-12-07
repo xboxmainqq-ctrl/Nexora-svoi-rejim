@@ -73,7 +73,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         String[] commonCommands = {
             "balance", "pay", "baltop", "sethome", "home", "delhome", "homes", "spawn", "warp",
             "tpa", "tpaccept", "tpdeny", "kit", "clan", "cc", "shop", "msg", "reply", "ignore",
-            "afk", "heal", "feed", "playtime", "seen", "rules", "ping", "near", "suicide", "report"
+            "afk", "playtime", "seen", "rules", "ping", "suicide", "report"
         };
         String[][] commands = {
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext"},
@@ -125,6 +125,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
             for (String command : commands[i]) {
                 if (!rankCommands.contains(command)) rankCommands.add(command);
             }
+            // Heal, feed and nearby-player lookup are donor perks, not free-player defaults.
+            for (String command : List.of("heal", "feed", "near")) {
+                if (!rankCommands.contains(command)) rankCommands.add(command);
+            }
             if (!rankCommands.equals(getConfig().getStringList(base + ".commands"))) {
                 getConfig().set(base + ".commands", rankCommands);
                 changed = true;
@@ -164,7 +168,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         List<String> defaults = new ArrayList<>(getConfig().getStringList("default-commands"));
         // These are donor perks, not free commands. Remove legacy defaults from old configs.
         defaults.removeAll(List.of("back", "rtp", "hat", "enderchest", "trash", "fly",
-            "repair", "craft", "anvil", "top", "ext"));
+            "repair", "craft", "anvil", "top", "ext", "heal", "feed", "near"));
         for (String command : defaultCommands) {
             if (!defaults.contains(command)) defaults.add(command);
         }
@@ -213,8 +217,8 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 }
             }
         }
-        if (getConfig().getInt("config-version", 0) < 16) {
-            getConfig().set("config-version", 16);
+        if (getConfig().getInt("config-version", 0) < 17) {
+            getConfig().set("config-version", 17);
             changed = true;
         }
         if (changed) {
