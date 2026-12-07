@@ -100,60 +100,62 @@ def draw_lava_veins(tile, mat, rng, face, bone):
     w, h = tile.size
     if w < 5 or h < 5 or mat in ("jaw", "waist"):
         return
-    # The molten channels are sparse, branching and organic rather than
-    # random red stripes. Armor gets thin fissures; living tissue gets rivers.
-    density = {
+    # Lava is strongest beneath living tissue. On hard shell and keratin it
+    # appears only as rare hairline heat fractures, never painted stripes.
+    strength = {
         "body": 3, "head": 2, "arm": 2, "leg": 2, "tail": 2,
-        "flesh": 4, "carapace": 2, "shoulder": 1, "spike": 1,
-        "horn": 1, "bone": 1, "wound": 2, "scar": 2
+        "flesh": 4, "carapace": 1, "shoulder": 1, "spike": 0,
+        "horn": 0, "bone": 0, "wound": 2, "scar": 2
     }.get(mat, 1)
-    if w < 11 or h < 11:
-        density = min(density, 1)
+    if strength == 0:
+        return
+    density = strength if min(w, h) >= 11 else 1
     layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
     ld = ImageDraw.Draw(layer)
+    living = mat in ("body", "head", "arm", "leg", "tail", "flesh", "wound", "scar")
+    width = max(2, min(4, min(w, h)//7)) if living else 1
 
     for i in range(density):
-        # A vein crosses the tile with a slow, branching flow.
         if face in ("up", "down"):
             x0 = rng.randint(1, max(1, w//3))
             points = [(x0, -1)]
-            y = -1
-            x = x0
+            y, x = -1, x0
             while y < h:
                 y += max(3, h//5)
-                x = max(1, min(w-2, x + rng.randint(-max(1,w//7), max(1,w//7))))
+                x = max(1, min(w-2, x + rng.randint(-max(1,w//8), max(1,w//8))))
                 points.append((x, min(h-1,y)))
         else:
             y0 = rng.randint(1, max(1, h-2))
             points = [(-1, y0)]
-            x = -1
-            y = y0
+            x, y = -1, y0
             while x < w:
                 x += max(3, w//5)
-                y = max(1, min(h-2, y + rng.randint(-max(1,h//7), max(1,h//7))))
+                y = max(1, min(h-2, y + rng.randint(-max(1,h//8), max(1,h//8))))
                 points.append((min(w-1,x), y))
         if len(points) < 2:
             continue
-        width = 2 if mat in ("carapace", "shoulder", "horn", "bone", "spike") else max(2, min(4, min(w,h)//7))
-        gd.line(points, fill=(255, 24, 5, 150), width=width+5, joint="curve")
-        ld.line(points, fill=(105, 8, 14, 255), width=width+2, joint="curve")
-        ld.line(points, fill=(220, 30, 9, 255), width=width, joint="curve")
-        ld.line(points, fill=(255, 105, 23, 255), width=max(1,width//2), joint="curve")
-        if min(w,h) >= 14:
-            # One fine branch grows away from each major channel.
+        if living:
+            gd.line(points, fill=(255, 28, 4, 118), width=width+5, joint="curve")
+            ld.line(points, fill=(92, 5, 13, 255), width=width+2, joint="curve")
+            ld.line(points, fill=(205, 24, 9, 255), width=width, joint="curve")
+            ld.line(points, fill=(255, 105, 22, 245), width=max(1,width//2), joint="curve")
+        else:
+            # Heat has cracked the obsidian plate; the fissure stays narrow.
+            ld.line(points, fill=(92, 8, 14, 220), width=2, joint="curve")
+            ld.line(points, fill=(235, 47, 12, 190), width=1, joint="curve")
+        if living and min(w,h) >= 14:
             for bx, by in points[1:-1]:
-                if rng.random() < 0.62:
-                    ex = max(1, min(w-2, bx + rng.choice((-1,1))*rng.randint(2,max(2,w//5))))
-                    ey = max(1, min(h-2, by + rng.choice((-1,1))*rng.randint(2,max(2,h//5))))
+                if rng.random() < 0.48:
+                    ex = max(1, min(w-2, bx + rng.choice((-1,1))*rng.randint(2,max(2,w//6))))
+                    ey = max(1, min(h-2, by + rng.choice((-1,1))*rng.randint(2,max(2,h//6))))
                     branch = [(bx,by), ((bx+ex)//2, (by+ey)//2), (ex,ey)]
-                    gd.line(branch, fill=(255, 32, 4, 115), width=width+3, joint="curve")
-                    ld.line(branch, fill=(155, 12, 13, 255), width=max(1,width-1), joint="curve")
-                    ld.line(branch, fill=(255, 91, 20, 230), width=1, joint="curve")
+                    gd.line(branch, fill=(255, 32, 4, 85), width=width+2, joint="curve")
+                    ld.line(branch, fill=(145, 10, 13, 245), width=max(1,width-1), joint="curve")
+                    ld.line(branch, fill=(255, 91, 20, 210), width=1, joint="curve")
 
-    # Soft local glow is composited only inside this face's own UV tile.
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=max(1.0, min(w,h)/18)))
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=max(1.0, min(w,h)/20)))
     tile.alpha_composite(glow)
     tile.alpha_composite(layer)
 
@@ -181,6 +183,20 @@ def paint_tile(rect, bone, face, cube_index):
             )
 
     d = ImageDraw.Draw(tile, "RGBA")
+    # Anatomical surface relief: broad muscle fibers on flesh, compact
+    # striations on limbs, and fine stress lines on the skull.
+    if mat in ("body", "arm", "leg", "head", "flesh") and w >= 12 and h >= 12:
+        fiber_color = (77, 13, 22, 92) if mat != "head" else (57, 10, 18, 105)
+        count = 3 if mat in ("body", "arm", "leg") else 2
+        for k in range(count):
+            if face in ("up", "down"):
+                xx = int((k + 1) * w / (count + 1))
+                d.line((xx, 2, max(1, xx-2), h//3, min(w-2, xx+2), 2*h//3, xx, h-3),
+                       fill=fiber_color, width=1)
+            else:
+                yy = int((k + 1) * h / (count + 1))
+                d.arc((1, yy-4, w-2, min(h-1, yy+5)), 185, 350,
+                      fill=fiber_color, width=1)
     # Fine pores and soft muscle striation, never checkerboard blocks.
     if w >= 8 and h >= 8:
         for _ in range(max(1, (w*h)//260)):
