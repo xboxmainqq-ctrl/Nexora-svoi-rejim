@@ -141,7 +141,7 @@ privileges:
     label: "§4ГРИФЕР"
     short: "§7Премиальный статус"
     homes: 10
-    kits: [start, daily, nova, pulse, vortex, eclipse, astral, phantom]
+    kits: [start, daily, nova, pulse, vortex, eclipse, phantom]
     commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly]
     permissions: [nexora.survival.fly]
     description: "§7Премиальный ранг с повышенными игровыми лимитами."
@@ -151,7 +151,7 @@ privileges:
     label: "§5МАГИСТР"
     short: "§7Высокий статус"
     homes: 12
-    kits: [start, daily, nova, pulse, vortex, eclipse, astral, phantom, sovereign]
+    kits: [start, daily, nova, pulse, vortex, eclipse, phantom, sovereign]
     commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly]
     permissions: [nexora.survival.fly]
     description: "§7Статус для тех, кто хочет максимум комфорта."
@@ -161,7 +161,7 @@ privileges:
     label: "§eСОЗДАТЕЛЬ"
     short: "§7Максимальный уровень"
     homes: 16
-    kits: [start, daily, nova, pulse, vortex, eclipse, astral, phantom, sovereign, infinity]
+    kits: [start, daily, nova, pulse, vortex, eclipse, phantom, sovereign, infinity]
     commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly]
     permissions: [nexora.survival.fly]
     description: "§7Максимальный ранг NEXORA с наибольшими лимитами."
