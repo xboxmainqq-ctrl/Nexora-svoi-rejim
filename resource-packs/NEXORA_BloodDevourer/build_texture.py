@@ -28,13 +28,29 @@ def alloc(w, h):
     row_h = max(row_h, h)
     return result
 
-# Separate but harmonized palettes for head, torso, limbs and armor.
+# A deliberately broad demon palette: wine-red flesh, violet shadows, teal shell,
+# blue-black armor, mossy mutations, ember-orange cracks and warm ivory bone.
 materials = {
-    "body": (61, 7, 25), "head": (78, 8, 27),
-    "horn": (112, 78, 67), "arm": (67, 8, 27),
-    "leg": (49, 6, 23), "shoulder": (42, 6, 22),
-    "spike": (86, 19, 34), "jaw": (126, 91, 76),
-    "tail": (58, 7, 29), "waist": (37, 5, 23), "scar": (91, 13, 30), "carapace": (34, 8, 24), "bone": (137, 103, 82), "wound": (24, 1, 13), "flesh": (83, 8, 31),
+    "body": (91, 18, 43), "head": (69, 25, 77),
+    "horn": (151, 119, 91), "arm": (25, 75, 72),
+    "leg": (38, 42, 91), "shoulder": (24, 31, 54),
+    "spike": (157, 54, 29), "jaw": (190, 157, 119),
+    "tail": (28, 91, 76), "waist": (55, 27, 67),
+    "scar": (170, 35, 91), "carapace": (20, 72, 83),
+    "bone": (205, 184, 145), "wound": (29, 4, 25),
+    "flesh": (91, 91, 37),
+}
+# Accent colors are mixed into each material so large surfaces have several
+# related shades instead of repeating one flat maroon tone.
+accents = {
+    "body": (190, 39, 67), "head": (139, 55, 165),
+    "horn": (224, 190, 142), "arm": (57, 174, 151),
+    "leg": (93, 111, 190), "shoulder": (91, 111, 153),
+    "spike": (255, 133, 38), "jaw": (245, 220, 174),
+    "tail": (83, 190, 123), "waist": (130, 69, 151),
+    "scar": (255, 77, 123), "carapace": (45, 164, 174),
+    "bone": (255, 231, 184), "wound": (139, 13, 51),
+    "flesh": (166, 157, 56),
 }
 def material_for(bone):
     b = bone.lower()
@@ -78,7 +94,14 @@ def paint_tile(rect, bone, face, cube_index):
         for xx in range(w):
             grain = rng.randint(-3,3)
             mottling = math.sin((xx+cube_index*3)*0.12 + math.sin(yy*0.11))*2
-            col = tuple(max(0,min(255,int(c*shade + grain + mottling))) for c in base)
+            # Soft diagonal color drift plus sparse colored mineral/flesh flecks.
+            wave = (math.sin(xx*0.19 + yy*0.11 + cube_index) + 1.0) * 0.5
+            accent = accents[mat]
+            mix = 0.05 + wave * 0.16
+            if (xx * 7 + yy * 11 + cube_index) % 37 == 0:
+                mix = 0.42
+            col = tuple(max(0,min(255,int((c*(1-mix) + a*mix)*shade + grain + mottling)))
+                        for c,a in zip(base,accent))
             img.putpixel((x0+xx,y0+yy), (*col,255))
     d = ImageDraw.Draw(img, "RGBA")
     # Material-specific finishes make flesh, shell, bone and open wounds visibly distinct.
