@@ -50,8 +50,8 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
             case "hoe" -> named(293, 0, HOE, "§7Обрабатывает землю в области 3×3");
             case "can" -> named(326, 0, CAN, "§7Ускоряет рост культур в области 3×3");
             case "fertilizer" -> named(351, 15, FERT, "§7Продвигает рост выбранной культуры");
-            case "sickle" -> named(292, 0, SICKLE, "§7Собирает зрелую пшеницу и пересаживает её");
-            case "seeds" -> named(295, 0, SEEDS, "§7Посади на грядку: рост будет ускорен");
+            case "sickle" -> named(292, 0, SICKLE, "§7Собирает пшеницу, морковь, картофель и свёклу");
+            case "seeds" -> named(295, 0, SEEDS, "§7Ускоряет рост пшеницы, моркови, картофеля, свёклы, арбузов и тыкв");
             default -> null;
         };
     }
@@ -94,11 +94,10 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
         } else if (is(held, SICKLE)) {
             if (harvestWheat(clicked, player)) { event.setCancelled(); player.sendMessage(PREFIX + "§6Урожай собран и пересажен."); }
         } else if (is(held, SEEDS)) {
-            Block above = clicked.getLevel().getBlockAt(clicked.getFloorX(), clicked.getFloorY()+1, clicked.getFloorZ());
-            if (clicked.getId()==60 && above.getId()==0) {
-                clicked.getLevel().setBlock(above, Block.get(59, 0), true, true);
-                event.setCancelled(); consumeOne(player, held);
-                player.sendMessage(PREFIX + "§dСемена посажены. Эта культура будет расти быстрее.");
+            if (growBlock(clicked, 3)) {
+                event.setCancelled();
+                consumeOne(player, held);
+                player.sendMessage(PREFIX + "§dРост культуры ускорен!");
             }
         }
     }
@@ -106,8 +105,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
     @EventHandler public void onNaturalGrow(BlockGrowEvent event) {
         Block block = event.getBlock();
         if (block.getId()!=59 && block.getId()!=141 && block.getId()!=142 && block.getId()!=244) return;
-        // The special seed marker is stored on the crop block metadata only through its growth bonus.
-        // Natural growth remains vanilla; watering/fertilizer provide the direct acceleration.
+        // Growth items accelerate crops directly when used; vanilla random growth remains unchanged.
     }
 
     private int growArea(Block center, int amount) {
@@ -121,8 +119,9 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
 
     private boolean growBlock(Block block, int amount) {
         int id=block.getId(), max;
-        if(id==59 || id==141 || id==142) max=7;
-        else if(id==244) max=3;
+        if(id==59 || id==141 || id==142 || id==104 || id==105) max=7;
+        else if(id==244 || id==115) max=3;
+        else if(id==127) max=2;
         else return false;
         int age=block.getDamage();
         if(age>=max) return false;
@@ -131,9 +130,11 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
     }
 
     private boolean harvestWheat(Block crop, Player player) {
-        if(crop.getId()!=59 || crop.getDamage()<7) return false;
-        player.getInventory().addItem(Item.get(296,0,1), Item.get(295,0,1 + (int)(Math.random()*3)));
-        crop.getLevel().setBlock(crop, Block.get(59,0), true, true);
+        int id = crop.getId();
+        if ((id != 59 && id != 141 && id != 142 && id != 244) || crop.getDamage() < (id == 244 ? 3 : 7)) return false;
+        Item[] drops = crop.getDrops(Item.get(0));
+        if (drops != null && drops.length > 0) player.getInventory().addItem(drops);
+        crop.getLevel().setBlock(crop, Block.get(id, 0), true, true);
         return true;
     }
 
