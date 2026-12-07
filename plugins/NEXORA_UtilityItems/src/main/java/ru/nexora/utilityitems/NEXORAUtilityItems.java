@@ -9,17 +9,38 @@ import cn.nukkit.event.Listener;
 import cn.nukkit.event.block.BlockGrowEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.item.Item;
-import cn.nukkit.inventory.ContainerInventory;
+import cn.nukkit.inventory.BaseInventory;
 import cn.nukkit.inventory.InventoryType;
 import cn.nukkit.event.inventory.InventoryClickEvent;
 import cn.nukkit.event.inventory.InventoryTransactionEvent;
 import cn.nukkit.inventory.transaction.action.InventoryAction;
 import cn.nukkit.inventory.transaction.action.SlotChangeAction;
 import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.inventory.BaseInventory;
+import cn.nukkit.level.GlobalBlockPalette;
+import cn.nukkit.level.Level;
+import cn.nukkit.math.Vector3;
+import cn.nukkit.nbt.NBTIO;
+import cn.nukkit.nbt.tag.CompoundTag;
+import cn.nukkit.network.protocol.BlockEntityDataPacket;
+import cn.nukkit.network.protocol.ContainerOpenPacket;
+import cn.nukkit.network.protocol.ContainerClosePacket;
+import cn.nukkit.network.protocol.InventoryTransactionPacket;
+import cn.nukkit.network.protocol.UpdateBlockPacket;
+import cn.nukkit.network.protocol.types.NetworkInventoryAction;
+import cn.nukkit.network.protocol.types.inventory.ContainerType;
+import cn.nukkit.event.server.DataPacketReceiveEvent;
+import java.io.IOException;
+import java.nio.ByteOrder;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 
 import java.util.Locale;
 
 public final class NEXORAUtilityItems extends PluginBase implements Listener {
+    private final Map<UUID, FarmSession> sessions = new HashMap<>();
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     private static final String HOE = "§aМотыга земледельца";
     private static final String CAN = "§bВолшебная лейка";
@@ -66,73 +87,177 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
     }
 
     private void openMenu(Player player) {
-        FarmMenu menu = new FarmMenu();
-        String[] types = {"hoe", "can", "fertilizer", "sickle", "seeds"};
-        String[] descriptions = {
-            "§7Обрабатывает землю в области 3×3",
-            "§7Ускоряет рост культур вокруг",
-            "§7Продвигает рост выбранной культуры",
-            "§7Собирает зрелую пшеницу, морковь, картофель и свёклу",
-            "§7Ускоряет рост пшеницы, корнеплодов, арбузов и тыкв"
-        };
-        for (int i = 0; i < types.length; i++) {
-            final String type = types[i];
-            Item icon = createItem(type);
-            icon.setLore(descriptions[i], "§aНажми, чтобы получить предмет");
-            menu.setItem(i + 10, icon);
+        FarmSession session = sessions.computeIfAbsent(player.getUniqueId(), id -> new FarmSession());
+        int token = ++session.token;
+        if (session.menu != null) {
+            int oldId = player.getWindowId(session.menu);
+            if (oldId >= 0) {
+                ContainerClosePacket close = new ContainerClosePacket();
+                close.windowId = oldId;
+                close.type = ContainerType.CONTAINER;
+                close.wasServerInitiated = true;
+                player.dataPacket(close);
+            }
+            player.removeWindow(session.menu);
+            session.menu = null;
         }
-        menu.setItem(22, named(399, 0, "§6§lПРЕДМЕТЫ ДЛЯ ФЕРМЫ", "§7Выбери предмет ниже"));
-        menu.setItem(40, named( barrierId(), 0, "§cЗакрыть", "§7Закрыть это меню"));
-        if (player.addWindow(menu) == -1) player.sendMessage(PREFIX + "§cНе удалось открыть меню.");
+        try {
+            showFakeChest(player, session, "§l§6NEXORA §8| §aPvE предметы");
+        } catch (IOException | RuntimeException error) {
+            getLogger().error("Не удалось подготовить окно фермерских предметов", error);
+            player.sendMessage(PREFIX + "§cНе удалось открыть меню. Подробности в консоли.");
+            return;
+        }
+        getServer().getScheduler().scheduleDelayedTask(this, () -> {
+            if (!player.isOnline() || session.token != token) return;
+            FarmMenu menu = new FarmMenu(session);
+            String[] types = {"hoe", "can", "fertilizer", "sickle", "seeds"};
+            String[] descriptions = {
+                "§7Обрабатывает землю в области 3×3",
+                "§7Ускоряет рост культур вокруг",
+                "§7Продвигает рост выбранной культуры",
+                "§7Собирает зрелую пшеницу, морковь, картофель и свёклу",
+                "§7Ускоряет рост пшеницы, корнеплодов, арбузов и тыкв"
+            };
+            for (int i = 0; i < types.length; i++) {
+                Item icon = createItem(types[i]);
+                icon.setLore(descriptions[i], "§aНажми, чтобы получить предмет");
+                menu.setItem(i + 10, icon);
+            }
+            menu.setItem(22, named(399, 0, "§6§lПРЕДМЕТЫ ДЛЯ ФЕРМЫ", "§7Выбери предмет ниже"));
+            menu.setItem(40, named(166, 0, "§cЗакрыть", "§7Закрыть это меню"));
+            session.menu = menu;
+            if (player.addWindow(menu) == -1) {
+                session.menu = null;
+                restoreFakeChest(player, session);
+                player.sendMessage(PREFIX + "§cНе удалось открыть меню. Попробуй ещё раз.");
+            }
+        }, 12);
     }
 
-    private int barrierId() { return 166; }
+    private final class FarmSession {
+        int token;
+        int x, y, z;
+        Level level;
+        boolean placed;
+        FarmMenu menu;
+    }
 
-    private final class FarmMenu extends ContainerInventory {
-        FarmMenu() { super(null, InventoryType.DOUBLE_CHEST); }
+    private final class FarmMenu extends BaseInventory {
+        private final FarmSession session;
+        FarmMenu(FarmSession session) { super(null, InventoryType.DOUBLE_CHEST); this.session = session; }
         @Override public String getTitle() { return "§l§6NEXORA §8| §aPvE предметы"; }
+        @Override public void onOpen(Player player) {
+            super.onOpen(player);
+            ContainerOpenPacket packet = new ContainerOpenPacket();
+            packet.windowId = player.getWindowId(this);
+            packet.type = getType().getNetworkType();
+            packet.x = session.x; packet.y = session.y; packet.z = session.z;
+            player.dataPacket(packet);
+            sendContents(player);
+        }
+        @Override public void onClose(Player player) {
+            super.onClose(player);
+            if (session.menu == this) session.menu = null;
+            int token = ++session.token;
+            getServer().getScheduler().scheduleDelayedTask(NEXORAUtilityItems.this, () -> {
+                if (session.token == token && session.menu == null) restoreFakeChest(player, session);
+            }, 3);
+        }
+    }
+
+    private void showFakeChest(Player player, FarmSession session, String title) throws IOException {
+        if (!session.placed) {
+            Level level = player.getLevel();
+            int x = player.getPosition().getFloorX();
+            int y = Math.min(level.getDimensionData().getMaxHeight() - 1, player.getPosition().getFloorY() + 2);
+            int z = player.getPosition().getFloorZ();
+            session.level = level; session.x = x; session.y = y; session.z = z;
+        }
+        for (int half = 0; half < 2; half++) {
+            UpdateBlockPacket block = new UpdateBlockPacket();
+            block.blockRuntimeId = GlobalBlockPalette.getOrCreateRuntimeId(player.protocol, cn.nukkit.block.BlockID.CHEST, 0);
+            block.flags = UpdateBlockPacket.FLAG_ALL_PRIORITY;
+            block.x = session.x + half; block.y = session.y; block.z = session.z;
+            player.dataPacket(block);
+            BlockEntityDataPacket data = new BlockEntityDataPacket();
+            data.x = session.x + half; data.y = session.y; data.z = session.z;
+            data.namedTag = NBTIO.write(new CompoundTag().putString("id", "Chest")
+                    .putInt("x", session.x + half).putInt("y", session.y).putInt("z", session.z)
+                    .putString("CustomName", title).putInt("pairx", session.x + (half == 0 ? 1 : 0))
+                    .putInt("pairz", session.z).putBoolean("pairlead", half == 0), ByteOrder.LITTLE_ENDIAN, true);
+            player.dataPacket(data);
+        }
+        session.placed = true;
+    }
+
+    private void restoreFakeChest(Player player, FarmSession session) {
+        if (!session.placed || !player.isOnline()) return;
+        session.placed = false;
+        Level level = session.level != null ? session.level : player.getLevel();
+        for (int half = 0; half < 2; half++) {
+            UpdateBlockPacket block = new UpdateBlockPacket();
+            block.blockRuntimeId = GlobalBlockPalette.getOrCreateRuntimeId(player.protocol,
+                    level.getBlock(new Vector3(session.x + half, session.y, session.z)).getFullId());
+            block.flags = UpdateBlockPacket.FLAG_ALL_PRIORITY;
+            block.x = session.x + half; block.y = session.y; block.z = session.z;
+            player.dataPacket(block);
+        }
+    }
+
+    @EventHandler public void onMenuPacket(DataPacketReceiveEvent event) {
+        if (!(event.getPacket() instanceof InventoryTransactionPacket packet)
+                || (packet.transactionType != InventoryTransactionPacket.TYPE_NORMAL
+                && packet.transactionType != InventoryTransactionPacket.TYPE_MISMATCH)) return;
+        Player player = event.getPlayer();
+        FarmSession session = sessions.get(player.getUniqueId());
+        FarmMenu menu = session == null ? null : session.menu;
+        if (menu == null) return;
+        int windowId = player.getWindowId(menu);
+        for (NetworkInventoryAction action : packet.actions) {
+            if (action == null || action.sourceType != NetworkInventoryAction.SOURCE_CONTAINER
+                    || action.windowId != windowId || action.inventorySlot < 0 || action.inventorySlot >= 54) continue;
+            event.setCancelled();
+            handleMenuSlot(player, menu, action.inventorySlot);
+            return;
+        }
     }
 
     @EventHandler public void onMenuClick(InventoryClickEvent event) {
-        if (!(event.getInventory() instanceof FarmMenu)) return;
+        if (!(event.getInventory() instanceof FarmMenu menu)) return;
         event.setCancelled();
-        Player player = event.getPlayer();
-        int slot = event.getSlot();
-        String[] types = {"hoe", "can", "fertilizer", "sickle", "seeds"};
-        if (slot >= 10 && slot <= 14) {
-            Item item = createItem(types[slot - 10]);
-            if (item != null) {
-                if (player.getInventory().canAddItem(item)) {
-                    player.getInventory().addItem(item);
-                    player.sendMessage(PREFIX + "§aПолучен предмет: " + item.getCustomName());
-                } else player.sendMessage(PREFIX + "§cОсвободи место в инвентаре.");
-            }
-            player.removeWindow(event.getInventory());
-        } else if (slot == 40) {
-            player.removeWindow(event.getInventory());
-        }
+        handleMenuSlot(event.getPlayer(), menu, event.getSlot());
     }
 
     @EventHandler public void onMenuTransaction(InventoryTransactionEvent event) {
         for (InventoryAction action : event.getTransaction().getActionList()) {
-            if (action instanceof SlotChangeAction change && change.getInventory() instanceof FarmMenu) {
+            if (action instanceof SlotChangeAction change && change.getInventory() instanceof FarmMenu menu) {
                 event.setCancelled();
                 Player player = event.getTransaction().getSource();
-                if (player != null) {
-                    int slot = change.getSlot();
-                    if (slot >= 10 && slot <= 14) {
-                        String[] types = {"hoe", "can", "fertilizer", "sickle", "seeds"};
-                        Item item = createItem(types[slot - 10]);
-                        if (player.getInventory().canAddItem(item)) {
-                            player.getInventory().addItem(item);
-                            player.sendMessage(PREFIX + "§aПолучен предмет: " + item.getCustomName());
-                        } else player.sendMessage(PREFIX + "§cОсвободи место в инвентаре.");
-                    }
-                    player.removeWindow(change.getInventory());
-                }
+                if (player != null) handleMenuSlot(player, menu, change.getSlot());
                 return;
             }
         }
+    }
+
+    private void handleMenuSlot(Player player, FarmMenu menu, int slot) {
+        FarmSession session = sessions.get(player.getUniqueId());
+        if (session == null || session.menu != menu) return;
+        if (slot >= 10 && slot <= 14) {
+            String[] types = {"hoe", "can", "fertilizer", "sickle", "seeds"};
+            Item item = createItem(types[slot - 10]);
+            if (player.getInventory().canAddItem(item)) {
+                player.getInventory().addItem(item);
+                player.sendMessage(PREFIX + "§aПолучен предмет: " + item.getCustomName());
+            } else player.sendMessage(PREFIX + "§cОсвободи место в инвентаре.");
+        }
+        int id = player.getWindowId(menu);
+        if (id >= 0) {
+            ContainerClosePacket close = new ContainerClosePacket();
+            close.windowId = id; close.type = ContainerType.CONTAINER; close.wasServerInitiated = true;
+            player.dataPacket(close);
+        }
+        player.removeWindow(menu);
     }
 
     private Item createItem(String type) {
