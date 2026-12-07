@@ -20,6 +20,10 @@ boss:
     wave-two-radius: 4.5
     wave-three-radius: 6.5
     wave-damage: 5
+  defense:
+    cooldown-seconds: 18
+    duration-seconds: 4
+    damage-reduction: 0.55
   rewards:
     # Команды выполняются от консоли; {player} заменяется ником убийцы.
     commands:
@@ -30,8 +34,3 @@ arena:
   x: 0
   y: 80
   z: 0
-
-  defense:
-    cooldown-seconds: 18
-    duration-seconds: 4
-    damage-reduction: 0.55
