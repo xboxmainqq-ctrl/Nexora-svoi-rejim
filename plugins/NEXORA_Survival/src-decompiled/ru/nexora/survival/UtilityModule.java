@@ -472,7 +472,7 @@ final class UtilityModule implements Listener {
         // Never place a player on fluids, fire, cactus, portals or other known unsafe blocks.
         if (groundId == 0 || groundId == 8 || groundId == 9 || groundId == 10 || groundId == 11
                 || groundId == 51 || groundId == 81 || groundId == 90 || groundId == 119
-                || groundId ==  magmaBlockId() || groundId == 213) return false;
+                || groundId == 213) return false;
         try {
             return level.getBlock(x, y, z).isSolid();
         } catch (RuntimeException ignored) {
