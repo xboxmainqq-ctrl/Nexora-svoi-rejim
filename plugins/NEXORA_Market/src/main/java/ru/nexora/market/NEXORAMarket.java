@@ -45,7 +45,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   saveDefaultConfig();
   survival=getServer().getPluginManager().getPlugin("NEXORA_Survival");
   if(survival==null||!survival.isEnabled()){getLogger().error("NEXORA_Market требует включённый NEXORA_Survival; рынок отключён.");getServer().getPluginManager().disablePlugin(this);return;}
-  data=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
+  data=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);\n  if(!data.exists("listings")){data.set("listings",new LinkedHashMap<String,Object>());data.save();}
   title=getConfig().getString("menu.title","§l§6АУКЦИОН NEXORA");
   openDelay=Math.max(1,getConfig().getInt("menu.open-delay-ticks",12));
   swapHalves=getConfig().getBoolean("menu.swap-halves",false);
