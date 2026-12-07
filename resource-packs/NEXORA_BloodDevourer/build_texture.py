@@ -387,6 +387,60 @@ def paint_tile(rect, bone, face, cube_index):
             d.line((x0+w//2,y0+5,x0+w//2,y0+h-6),
                    fill=(255,211,113,255),width=1)
 
+
+    # Distinct dorsal carapace: layered obsidian plates with molten seams.
+    if "back_spikes" in bone.lower() and w >= 8 and h >= 10:
+        mid=x0+w//2
+        d.polygon([(mid,y0+1),(x0+w-2,y0+h//3),(mid+2,y0+h-2),
+                   (x0+2,y0+h//3)],fill=(23,2,20,255),
+                  outline=(176,31,54,255))
+        d.line((mid,y0+3,mid-2,y0+h//2,mid+1,y0+h-3),
+               fill=(255,42,38,255),width=3)
+        d.line((mid,y0+4,mid-2,y0+h//2,mid+1,y0+h-4),
+               fill=(255,190,87,255),width=1)
+        for side in (-1,1):
+            d.line((mid+side*2,y0+h//3,mid+side*max(3,w//3),y0+h//2),
+                   fill=(225,170,119,255),width=2)
+        # Tiny glowing nodes at the base of each spine.
+        d.ellipse((mid-2,y0+h-7,mid+2,y0+h-3),fill=(255,86,35,255),
+                  outline=(255,211,124,255))
+    # Claw/gauntlet texture: dark keratin tips with ember channels.
+    if "arm" in bone.lower() and w >= 8 and h >= 8:
+        for claw in range(3):
+            cx=x0+2+(claw+1)*w//4
+            d.polygon([(cx-2,y0+h//2),(cx+2,y0+h//2),
+                       (cx+1,y0+h-2),(cx-2,y0+h-4)],
+                      fill=(10,1,16,255),outline=(150,27,51,255))
+            d.line((cx,y0+h//2+2,cx-1,y0+h-3),
+                   fill=(255,72,37,255),width=1)
+    # Back and chest flesh gets ribbed relief with a brighter central fissure.
+    if "body" in bone.lower() and face in ("north","south") and w >= 20 and h >= 18:
+        for rib in range(4):
+            yy=y0+h//5 + rib*max(2,h//6)
+            d.arc((x0+2,yy-3,x0+w//3,yy+7),190,350,
+                  fill=(9,0,13,255),width=3)
+            d.arc((x0+2,yy-3,x0+w//3,yy+7),190,350,
+                  fill=(180,28,58,255),width=1)
+            d.arc((x0+2*w//3,yy-3,x0+w-2,yy+7),190,350,
+                  fill=(9,0,13,255),width=3)
+            d.arc((x0+2*w//3,yy-3,x0+w-2,yy+7),190,350,
+                  fill=(180,28,58,255),width=1)
+        d.line((x0+w//2,y0+3,x0+w//2-2,y0+h//3,
+                x0+w//2+2,y0+2*h//3,x0+w//2,y0+h-3),
+               fill=(255,48,37,255),width=2)
+    # Armor gets an individually framed central plate and chipped edge highlights.
+    if "shoulder" in bone.lower() and w >= 14 and h >= 14:
+        d.rounded_rectangle((x0+3,y0+3,x0+w-4,y0+h-4),
+                            radius=max(2,min(w,h)//5),
+                            outline=(255,190,111,255),width=2)
+        d.line((x0+5,y0+h//2,cx,y0+h//2-3,x0+w-5,y0+h//2),
+               fill=(255,77,43,255),width=2)
+        for chip_x,chip_y in ((x0+4,y0+5),(x0+w-5,y0+h-6)):
+            d.line((chip_x-2,chip_y,chip_x,chip_y+3,chip_x+3,chip_y+1),
+                   fill=(12,0,12,255),width=2)
+            d.line((chip_x,chip_y+1,chip_x+2,chip_y+1),
+                   fill=(255,213,147,255),width=1)
+
 cube_count = 0
 def visit(bones):
     global cube_count
