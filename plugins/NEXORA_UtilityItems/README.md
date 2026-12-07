@@ -11,3 +11,6 @@ Admin command: `/farmitems give <player> <hoe|can|fertilizer|sickle|seeds>`
 - seeds — plants wheat on farmland; one item is consumed.
 
 Items are named vanilla items and require no resource pack. The plugin is separate from Survival and DonShop.
+
+
+Build target: Java 21 / Nukkit-MOT 1.26.60-R1.
