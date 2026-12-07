@@ -34,3 +34,8 @@ Added a pair of huge ragged bat-like wings with separated membrane panels, inten
 
 
 В 1.0.29 крылья переработаны в веерообразные перепонки с рваными краями; костяные рёбра двигаются вместе с крыльями, добавлены анимации ходьбы и покоя.
+
+
+## Version 1.0.30 — Lava demon weapon
+
+Added a massive two-handed-looking volcanic great axe attached to the right hand. Its jagged obsidian blade has a molten orange-red fuller, hooked cutting edges, a reinforced grip and a long dark haft. The weapon follows the right-arm walk and attack animations.
