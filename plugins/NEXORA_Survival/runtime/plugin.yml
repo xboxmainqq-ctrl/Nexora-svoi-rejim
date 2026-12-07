@@ -7,6 +7,12 @@ description: "Survival: economy, teleport, clans, reports, chat and kits"
 depend: [NEXORA_Donate]
 softdepend: [NEXORA_AdminRanks]
 commands:
+  music:
+    description: Toggle quiet NEXORA winter holiday music
+    usage: "/music <on|off>"
+  snow:
+    description: Toggle gentle falling snow
+    usage: "/snow <on|off>"
   balance:
     description: Show your balance
     usage: "/balance [player]"
