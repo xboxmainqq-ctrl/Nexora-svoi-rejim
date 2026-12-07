@@ -52,10 +52,12 @@ MATERIALS = {
     "wing_membrane": ((8, 4, 10), (34, 7, 16)),
     "wing_rib":      ((13, 9, 14), (48, 16, 20)),
     "tentacle":      ((11, 9, 14), (39, 12, 19)),
+    "weapon":        ((8, 7, 11), (42, 9, 15)),
 }
 
 def material_for(bone):
     b = bone.lower()
+    if "weapon" in b or "axe" in b: return "weapon"
     if "wing" in b and "rib" in b: return "wing_rib"
     if "wing" in b: return "wing_membrane"
     if "tentacle" in b: return "tentacle"
@@ -112,7 +114,7 @@ def draw_lava_veins(tile, mat, rng, face, bone):
         "body": 3, "head": 2, "arm": 2, "leg": 2, "tail": 2,
         "flesh": 4, "carapace": 1, "shoulder": 1, "spike": 0,
         "horn": 0, "bone": 0, "wound": 2, "scar": 2,
-        "wing_membrane": 2, "wing_rib": 0, "tentacle": 3
+        "wing_membrane": 2, "wing_rib": 0, "tentacle": 3, "weapon": 2
     }.get(mat, 1)
     if strength == 0:
         return
@@ -242,6 +244,15 @@ def paint_tile(rect, bone, face, cube_index):
                 d.line((xx,2,max(1,xx-2),h-3), fill=(7,5,9,180), width=1)
 
     # Open wounds are deep black-red fissures with a hot molten center.
+    if mat == "weapon" and w >= 8 and h >= 8:
+        # A brutal volcanic edge: black iron body, glowing magma fuller and hot bevels.
+        d.line((2, h//2, w-3, h//2), fill=(70,5,10,255), width=max(2,min(5,h//5)))
+        d.line((3, h//2-1, w-4, h//2-1), fill=(235,35,8,245), width=max(1,min(3,h//8)))
+        d.line((4, h//2-2, w-5, h//2-2), fill=(255,126,24,235), width=1)
+        if w >= 18 and h >= 18:
+            for k in (1, 2):
+                xx = w*k//3
+                d.line((xx, 2, max(1,xx-3), h//3, min(w-2,xx+2), 2*h//3, xx, h-3), fill=(255,66,12,210), width=2)
     if mat in ("wound", "scar") and w >= 3 and h >= 3:
         cy = h//2
         d.line((1,cy,w-2,cy), fill=(2,0,4,255), width=max(1,min(4,h//4)))
