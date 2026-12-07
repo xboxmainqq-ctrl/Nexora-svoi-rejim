@@ -72,7 +72,8 @@
         },
         "slam": {
           "animations": [
-            "slam"
+            "slam",
+            "shockwave"
           ],
           "transitions": [
             {
