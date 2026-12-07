@@ -169,6 +169,65 @@ final class UtilityModule implements Listener {
         return null;
     }
 
+    /** Commands are available from the GRIEFER donor rank and above. */
+    private boolean hasGrieferAccess(Player player) {
+        if (NEXORASurvival.isAdmin(player)) return true;
+        String rank = plugin.rankBridge().rankId(player.getUniqueId());
+        return rank.equals("phantom") || rank.equals("sovereign") || rank.equals("infinity");
+    }
+
+    private void god(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        if (!hasGrieferAccess(p)) {
+            p.sendMessage(PREFIX + "§cКоманда доступна с привилегии §4ГРИФЕР§c и выше.");
+            return;
+        }
+        UUID id = p.getUniqueId();
+        boolean enabled = !godEnabled.contains(id);
+        if (enabled) godEnabled.add(id); else godEnabled.remove(id);
+        p.sendMessage(PREFIX + (enabled ? "§aБессмертие включено." : "§eБессмертие выключено."));
+    }
+
+    @EventHandler
+    public void onGodDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player p && godEnabled.contains(p.getUniqueId())) event.setCancelled(true);
+    }
+
+    private void vanish(CommandSender sender) {
+        Player p = player(sender);
+        if (p == null) return;
+        if (!hasGrieferAccess(p)) {
+            p.sendMessage(PREFIX + "§cКоманда доступна с привилегии §4ГРИФЕР§c и выше.");
+            return;
+        }
+        UUID id = p.getUniqueId();
+        boolean hide = !vanished.contains(id);
+        if (hide) vanished.add(id); else vanished.remove(id);
+        for (Player online : plugin.getServer().getOnlinePlayers().values()) {
+            if (online != p) setHidden(online, p, hide);
+        }
+        p.sendMessage(PREFIX + (hide ? "§aВаниш включён." : "§eВаниш выключен."));
+    }
+
+    private void setHidden(Player viewer, Player target, boolean hide) {
+        try {
+            Method method = viewer.getClass().getMethod(hide ? "hidePlayer" : "showPlayer", Player.class);
+            method.invoke(viewer, target);
+        } catch (ReflectiveOperationException ex) {
+            plugin.getLogger().warning("Не удалось переключить ваниш: " + ex.getMessage());
+        }
+    }
+
+    @EventHandler
+    public void onVanishJoin(PlayerJoinEvent event) {
+        Player joining = event.getPlayer();
+        for (UUID id : vanished) {
+            Player hidden = plugin.getServer().getPlayer(id).orElse(null);
+            if (hidden != null && hidden != joining) setHidden(joining, hidden, true);
+        }
+    }
+
     private void fly(CommandSender sender) {
         Player p = player(sender);
         if (p == null) return;
