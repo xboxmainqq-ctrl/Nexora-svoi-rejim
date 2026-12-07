@@ -167,6 +167,17 @@ final class ChestService implements Listener {
                 session.current = window;
                 id = player.addWindow(window);
             }
+            if (id != -1) {
+                // the client may not be ready for the contents right after the open packet (it happens on the
+                // second opening), so the page is sent again a moment later
+                for (int later : new int[]{4, 10}) {
+                    plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+                        if (player.isOnline() && session.current == window && session.token == token) {
+                            draw(player, window);
+                        }
+                    }, later);
+                }
+            }
             if (debug) {
                 plugin.getLogger().info("[debug] окно для " + player.getName() + ": id=" + id + " сундуки " + session.x + " " + session.y + " " + session.z);
             }
@@ -202,7 +213,11 @@ final class ChestService implements Listener {
     /** Draws the page the window is on and sends it to the client. */
     void draw(Player player, ChestWindow window) {
         window.reset();
-        renderer.draw(player, window);
+        try {
+            renderer.draw(player, window);
+        } catch (RuntimeException error) {
+            plugin.getLogger().error("Ошибка при рисовании окна для " + player.getName(), error);
+        }
         window.fillFrame();
         window.sendContents(player);
     }

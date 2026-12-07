@@ -412,7 +412,6 @@ def family_icon(family, tier, size=64, ss=6):
     aura = np.zeros((n, n, 4), np.float32)
     aura[..., :3] = c["mid"]
     aura[..., 3] = gl * (110 + 30 * tier)
-    canvas.alpha_composite(_blur(Image.fromarray(aura.astype(np.uint8), "RGBA"), ss * 1.6))
 
     back = Image.new("RGBA", (n, n), (0, 0, 0, 0)); bd = ImageDraw.Draw(back)
     front = Image.new("RGBA", (n, n), (0, 0, 0, 0)); fd = ImageDraw.Draw(front)
@@ -576,12 +575,6 @@ def family_icon(family, tier, size=64, ss=6):
     for i in range(tier):
         px = 32 * u + (i - (tier - 1) / 2) * gap
         _gem(dr, px, 57.5 * u, 3.1 * u, TIER_COLORS[tier - 1])
-    # sparkles
-    _sparkle(dr, 50 * u, 45 * u, (3.6 + 0.6 * tier) * u)
-    if tier >= 2:
-        _sparkle(dr, 13 * u, 40 * u, 2.6 * u, 215)
-    if tier == 3:
-        _sparkle(dr, 20 * u, 8 * u, 2.2 * u, 200)
     return canvas.resize((size, size), Image.LANCZOS)
 
 
@@ -620,7 +613,6 @@ def talisman_icon(kind, size=64, ss=6):
     aura = np.zeros((n, n, 4), np.float32)
     aura[..., :3] = c["mid"]
     aura[..., 3] = np.clip(np.exp(-np.clip(dist - 0.95, 0, None) * 2.6) * (dist > 0.6), 0, 1) * 120
-    canvas.alpha_composite(_blur(Image.fromarray(aura.astype(np.uint8), "RGBA"), ss * 1.6))
 
     d = ImageDraw.Draw(canvas)
     # chain: two links going up to a bail ring
@@ -718,8 +710,6 @@ def talisman_icon(kind, size=64, ss=6):
     canvas.alpha_composite(_blur(hl, ss * 0.8))
     d = ImageDraw.Draw(canvas)
     _gem(d, cx, cy + R * 1.0, 3.0 * u, tuple(c["light"]))
-    _sparkle(d, 52 * u, 17 * u, 3.4 * u)
-    _sparkle(d, 12 * u, 52 * u, 2.2 * u, 205)
     return canvas.resize((size, size), Image.LANCZOS)
 
 
@@ -735,7 +725,6 @@ def potion_icon(kind, size=64, ss=6):
     aura = np.zeros((n, n, 4), np.float32)
     aura[..., :3] = c["liq"]
     aura[..., 3] = np.clip(np.exp(-np.clip(dist - 1.0, 0, None) * 2.4) * (dist > 0.7), 0, 1) * 105
-    canvas.alpha_composite(_blur(Image.fromarray(aura.astype(np.uint8), "RGBA"), ss * 1.8))
 
     # glass silhouette: round flask body plus neck
     body = Image.new("L", (n, n), 0)
@@ -796,8 +785,6 @@ def potion_icon(kind, size=64, ss=6):
     ImageDraw.Draw(hl).rectangle((cx - 3.6 * u, 15 * u, cx - 2.2 * u, 28 * u), fill=(255, 255, 255, 110))
     canvas.alpha_composite(_blur(hl, ss * 0.6))
     d = ImageDraw.Draw(canvas)
-    _sparkle(d, 52 * u, 22 * u, 3.4 * u)
-    _sparkle(d, 11 * u, 30 * u, 2.2 * u, 200)
     return canvas.resize((size, size), Image.LANCZOS)
 
 

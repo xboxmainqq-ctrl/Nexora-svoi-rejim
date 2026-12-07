@@ -56,185 +56,103 @@ def _flame(dr, cx, base_y, w, h, outer, inner, lean=0.0):
     dr.polygon(ip, fill=inner + (255,))
 
 
-# ------------------------------------------------------------------------------------------------ sword icons
+# ----------------------------------------------------------------------- pixel icons (16x16, vanilla look)
+NETH = {"o": (20, 16, 24), "d": (46, 38, 52), "m": (82, 72, 88), "l": (128, 118, 138), "L": (170, 160, 182),
+        "h": (112, 76, 44), "H": (70, 44, 24)}
+GEM = {"dragon": (255, 120, 30), "frost": (110, 220, 255), "shadow": (160, 90, 255), "royal": (255, 200, 60),
+       "netherite": (255, 200, 60), "swd_rage": (255, 120, 30), "swd_frost": (110, 220, 255),
+       "swd_shadow": (160, 90, 255), "swd_thunder": (255, 226, 70), "swd_netherite": (255, 200, 60)}
+
+
+def _grid():
+    return [[None] * 16 for _ in range(16)]
+
+
+def _to_image(g, scale=4):
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = g[y][x]
+            if v is not None:
+                px[x, y] = tuple(v) + (255,)
+    return im.resize((16 * scale, 16 * scale), Image.NEAREST)
+
+
+def _outline(g):
+    out = [row[:] for row in g]
+    for y in range(16):
+        for x in range(16):
+            if g[y][x] is None:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < 16 and 0 <= ny < 16 and g[ny][nx] is not None:
+                        out[y][x] = NETH["o"]
+                        break
+    return out
+
+
 def sword_icon(sid, size=64, ss=6):
-    c = SWORDS[sid]
-    n = size * ss
-    u = n / 64.0
-    lay = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    d = ImageDraw.Draw(lay)
-    base, dark, light, acc = c["base"], c["dark"], c["light"], c["accent"]
-
-    def P(pts):
-        return [(x * u, y * u) for x, y in pts]
-
-    # blade: left half light, right half darker, a ridge in the middle
-    blade_l = [(32, 2.5), (32, 44), (26.5, 44), (26.5, 10)]
-    blade_r = [(32, 2.5), (37.5, 10), (37.5, 44), (32, 44)]
-    d.polygon(P([(x + (0.9 if x > 32 else -0.9) if False else x, y) for x, y in blade_l]), fill=lerp(base, light, 0.55) + (255,))
-    d.polygon(P(blade_r), fill=lerp(base, dark, 0.35) + (255,))
-    d.line(P([(26.5, 10), (32, 2.5), (37.5, 10), (37.5, 44), (26.5, 44), (26.5, 10)]), fill=dark + (255,), width=int(1.3 * u))
-    d.line(P([(28.2, 11), (28.2, 42)]), fill=light + (255,), width=int(1.0 * u))
-    d.line(P([(32, 6), (32, 42)]), fill=lerp(base, dark, 0.7) + (200,), width=int(0.8 * u))
-
-    if sid == "swd_rage":
-        for x0, h in ((24.5, 9), (39.5, 8), (23.5, 17), (40.5, 15)):
-            _flame(d, x0 * u, (24 + h * 0.6) * u, 2.1 * u, h * 1.4 * u, (255, 112, 20), (255, 224, 110), lean=0.2 if x0 > 32 else -0.2)
-    elif sid == "swd_frost":
-        for y0 in (14, 22, 30, 38):
-            d.polygon(P([(26.5, y0), (21.5, y0 + 2.2), (26.5, y0 + 4.5)]), fill=lerp(light, (255, 255, 255), 0.4) + (255,))
-        for y0 in (18, 26, 34):
-            d.polygon(P([(37.5, y0), (42, y0 + 1.8), (37.5, y0 + 4)]), fill=lerp(base, light, 0.6) + (255,))
-    elif sid == "swd_shadow":
-        for y0 in (20, 30, 40):
-            d.polygon(P([(26.5, y0), (23.5, y0 + 3), (26.5, y0 + 6)]), fill=(40, 24, 80, 255))
-        d.line(P([(37.5, 10), (37.5, 44)]), fill=acc + (255,), width=int(0.9 * u))
-        d.line(P([(26.5, 10), (32, 2.5), (37.5, 10)]), fill=acc + (255,), width=int(0.9 * u))
-    else:  # thunder
-        bolt = [(34, 8), (28.5, 25), (32, 25), (29, 40), (36, 21), (32.5, 21), (35.5, 8)]
-        d.polygon(P(bolt), fill=acc + (255,))
-        d.line(P(bolt + [bolt[0]]), fill=(160, 120, 0, 255), width=int(0.6 * u))
-
+    g = _grid()
+    gem = GEM[sid]
+    for k in range(10):
+        x, y = 5 + k, 10 - k
+        g[y][x] = NETH["L"] if k % 3 == 0 else NETH["l"]
+        g[y][x + 1] = NETH["m"] if k < 9 else None
+        if y + 1 < 16 and k > 0:
+            g[y + 1][x + 1] = NETH["d"] if g[y + 1][x + 1] is None else g[y + 1][x + 1]
+    g[1][14] = NETH["L"]
     # guard
-    gl = lerp(acc, (255, 255, 255), 0.25)
-    d.polygon(P([(16, 46), (20, 43.5), (44, 43.5), (48, 46), (44, 49), (20, 49)]), fill=lerp(acc, dark, 0.35) + (255,))
-    d.polygon(P([(18, 46), (21, 44.4), (43, 44.4), (46, 46), (43, 47.4), (21, 47.4)]), fill=gl + (255,))
+    for (x, y) in ((2, 9), (3, 10), (4, 11), (5, 12), (6, 13)):
+        g[y][x] = NETH["m"]
+    for (x, y) in ((3, 9), (4, 10), (5, 11), (6, 12)):
+        if g[y][x] is None:
+            g[y][x] = NETH["d"]
+    g[11][4] = gem
     # grip and pommel
-    d.rectangle(P([(29.4, 49), (34.6, 58.5)])[0] + P([(29.4, 49), (34.6, 58.5)])[1], fill=(92, 56, 34, 255))
-    for yy in (50.6, 53.0, 55.4):
-        d.line(P([(29.4, yy), (34.6, yy + 1.4)]), fill=(52, 30, 18, 255), width=int(0.9 * u))
-    d.ellipse(P([(29, 57.5), (35, 63.5)])[0] + P([(29, 57.5), (35, 63.5)])[1], fill=lerp(acc, dark, 0.2) + (255,))
-    d.ellipse(P([(30.4, 58.6), (33.6, 61.8)])[0] + P([(30.4, 58.6), (33.6, 61.8)])[1], fill=lerp(c["glow"], (255, 255, 255), 0.5) + (255,))
-    # gem in the guard
-    d.polygon(P([(32, 43.4), (34.4, 46), (32, 48.6), (29.6, 46)]), fill=lerp(c["glow"], (255, 255, 255), 0.35) + (255,))
-
-    lay = lay.rotate(-45, resample=Image.BICUBIC, center=(n / 2, n / 2))
-    # glow behind
-    glow = np.zeros((n, n, 4), np.float32)
-    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
-    # distance to the sword axis (the diagonal through the centre)
-    dist = np.abs((xx - n / 2) + (yy - n / 2)) / math.sqrt(2) / u
-    along = np.abs((xx - n / 2) - (yy - n / 2)) / math.sqrt(2) / u
-    glow[..., :3] = c["glow"]
-    glow[..., 3] = np.clip(np.exp(-(dist / 7.5) ** 2) * (along < 30) * 150, 0, 150)
-    canvas = Image.fromarray(glow.astype(np.uint8), "RGBA")
-    canvas = _blur(canvas, ss * 1.6)
-    canvas.alpha_composite(lay)
-    dr = ImageDraw.Draw(canvas)
-    _sparkle(dr, 12 * u, 14 * u, 3.2 * u)
-    _sparkle(dr, 54 * u, 50 * u, 2.4 * u, 210)
-    return canvas.resize((size, size), Image.LANCZOS)
+    g[12][3], g[13][2], g[14][1] = NETH["h"], NETH["h"], NETH["H"]
+    g[12][4] = g[12][4] if g[12][4] else NETH["H"]
+    g[15][0] = NETH["m"]
+    return _to_image(_outline(g))
 
 
-# ------------------------------------------------------------------------------------------------ armor icons
-OUTLINES = {
-    "helmet": [(12, 42), (12, 26), (17, 15), (25, 9), (32, 7), (39, 9), (47, 15), (52, 26), (52, 42), (44, 42), (41, 33), (23, 33), (20, 42)],
-    "chest": [(6, 20), (19, 10), (26, 8), (30, 13), (34, 13), (38, 8), (45, 10), (58, 20), (55, 36), (48, 33), (47, 55), (17, 55), (16, 33), (9, 36)],
-    "legs": [(13, 9), (51, 9), (53, 32), (47, 56), (34, 56), (32, 30), (30, 56), (17, 56), (11, 32)],
+SPANS = {
+    "helmet": {2: [(5, 10)], 3: [(4, 11)], 4: [(3, 12)], 5: [(3, 12)], 6: [(3, 12)], 7: [(3, 12)],
+               8: [(3, 5), (10, 12)], 9: [(3, 5), (10, 12)], 10: [(3, 5), (10, 12)]},
+    "chest": {1: [(2, 5), (10, 13)], 2: [(1, 6), (9, 14)], 3: [(1, 14)], 4: [(1, 14)], 5: [(1, 14)], 6: [(1, 3), (4, 11), (12, 14)],
+              7: [(1, 3), (4, 11), (12, 14)], 8: [(4, 11)], 9: [(4, 11)], 10: [(4, 11)], 11: [(4, 11)], 12: [(4, 11)], 13: [(4, 11)]},
+    "legs": {2: [(3, 12)], 3: [(3, 12)], 4: [(3, 12)], 5: [(3, 12)], 6: [(3, 12)], 7: [(3, 12)],
+             8: [(3, 6), (9, 12)], 9: [(3, 6), (9, 12)], 10: [(3, 6), (9, 12)], 11: [(3, 6), (9, 12)],
+             12: [(3, 6), (9, 12)], 13: [(3, 6), (9, 12)]},
+    "boots": {8: [(2, 5), (10, 13)], 9: [(2, 5), (10, 13)], 10: [(2, 5), (10, 13)], 11: [(2, 5), (10, 13)],
+              12: [(1, 6), (9, 14)], 13: [(1, 6), (9, 14)]},
 }
-BOOT_L = [(18, 12), (30, 12), (30, 40), (31, 47), (31, 53), (8, 53), (8, 44), (18, 38)]
-
-
-def _shade(mask, c, ss):
-    """Colour a shape: light from the top left, dark at the bottom, outline around it."""
-    n = mask.size[0]
-    m = np.array(mask) > 0
-    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
-    t = np.clip(0.88 - 0.62 * yy - 0.22 * xx + 0.10, 0, 1)[..., None]
-    base, dark, light = (np.array(c[k], np.float32) for k in ("base", "dark", "light"))
-    col = np.where(t > 0.5, base + (light - base) * ((t - 0.5) / 0.5) * 0.9, dark + (base - dark) * (t / 0.5))
-    out = np.zeros((n, n, 4), np.uint8)
-    out[..., :3] = np.clip(col, 0, 255).astype(np.uint8)
-    out[..., 3] = np.where(m, 255, 0)
-    img = Image.fromarray(out, "RGBA")
-    big = mask.filter(ImageFilter.MaxFilter(int(1.6 * ss) * 2 + 1))
-    edge = np.array(big) > 0
-    ol = np.zeros((n, n, 4), np.uint8)
-    ol[..., :3] = c["dark"]
-    ol[..., 3] = np.where(edge, 255, 0)
-    res = Image.fromarray(ol, "RGBA")
-    res.alpha_composite(img)
-    # bevel: a light line at the top left edge inside the shape
-    inner = mask.filter(ImageFilter.MinFilter(int(1.2 * ss) * 2 + 1))
-    rim = np.array(mask).astype(np.int16) - np.array(inner).astype(np.int16)
-    bv = np.zeros((n, n, 4), np.uint8)
-    bv[..., :3] = c["light"]
-    bv[..., 3] = np.where((rim > 0) & (yy + xx < 0.95), 150, 0)
-    res.alpha_composite(Image.fromarray(bv, "RGBA"))
-    return res
-
-
-def _emblem(d, setid, cx, cy, r, c):
-    acc, dark = c["accent"], c["dark"]
-    if setid == "dragon":
-        d.polygon([(cx, cy - r), (cx + r * .7, cy), (cx, cy + r), (cx - r * .7, cy)], fill=dark + (255,))
-        d.polygon([(cx, cy - r * .75), (cx + r * .5, cy), (cx, cy + r * .75), (cx - r * .5, cy)], fill=acc + (255,))
-    elif setid == "frost":
-        for a in (0, 60, 120):
-            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-            d.line((cx - ca * r, cy - sa * r, cx + ca * r, cy + sa * r), fill=dark + (255,), width=int(r * .55))
-            d.line((cx - ca * r, cy - sa * r, cx + ca * r, cy + sa * r), fill=acc + (255,), width=int(r * .3))
-    elif setid == "shadow":
-        d.ellipse((cx - r, cy - r * .55, cx + r, cy + r * .55), fill=dark + (255,))
-        d.ellipse((cx - r * .8, cy - r * .42, cx + r * .8, cy + r * .42), fill=acc + (255,))
-        d.ellipse((cx - r * .3, cy - r * .3, cx + r * .3, cy + r * .3), fill=dark + (255,))
-    else:
-        d.polygon([(cx, cy - r), (cx + r * .3, cy - r * .3), (cx + r, cy), (cx + r * .3, cy + r * .3), (cx, cy + r),
-                   (cx - r * .3, cy + r * .3), (cx - r, cy), (cx - r * .3, cy - r * .3)], fill=dark + (255,))
-        d.polygon([(cx, cy - r * .75), (cx + r * .22, cy - r * .22), (cx + r * .75, cy), (cx + r * .22, cy + r * .22), (cx, cy + r * .75),
-                   (cx - r * .22, cy + r * .22), (cx - r * .75, cy), (cx - r * .22, cy - r * .22)], fill=acc + (255,))
 
 
 def armor_icon(setid, piece, size=64, ss=6):
-    c = SETS[setid]
-    n = size * ss
-    u = n / 64.0
-    mask = Image.new("L", (n, n), 0)
-    md = ImageDraw.Draw(mask)
-    if piece == "boots":
-        md.polygon([(x * u, y * u) for x, y in BOOT_L], fill=255)
-        md.polygon([((64 - x) * u, y * u) for x, y in BOOT_L], fill=255)
-    else:
-        md.polygon([(x * u, y * u) for x, y in OUTLINES[piece]], fill=255)
-    # the face opening of the helmet
-    shape = _shade(mask, c, ss)
-    d = ImageDraw.Draw(shape)
-    acc, dark = c["accent"], c["dark"]
-    if piece == "helmet":
-        d.polygon([(x * u, y * u) for x, y in [(23, 27), (41, 27), (41, 32), (23, 32)]], fill=dark + (255,))
-        d.polygon([(x * u, y * u) for x, y in [(30, 27), (34, 27), (34, 32), (30, 32)]], fill=lerp(dark, acc, 0.35) + (255,))
-        _emblem(d, setid, 32 * u, 17 * u, 4.2 * u, c)
-        # crest: a different silhouette for each set
-        crest = {"dragon": [(14, 22), (7, 8), (22, 16)], "netherite": [(24, 12), (32, 2), (40, 12)], "frost": [(26, 12), (32, 1), (38, 12)],
-                 "shadow": [(26, 10), (32, 1), (36, 10)], "royal": [(22, 12), (25, 4), (29, 10), (32, 2), (35, 10), (39, 4), (42, 12)]}[setid]
-        if setid == "dragon":
-            d.polygon([(x * u, y * u) for x, y in crest], fill=acc + (255,))
-            d.polygon([((64 - x) * u, y * u) for x, y in crest], fill=acc + (255,))
+    g = _grid()
+    filled = set()
+    for y, spans in SPANS[piece].items():
+        for x0, x1 in spans:
+            for x in range(x0, x1 + 1):
+                filled.add((x, y))
+    for (x, y) in filled:
+        left, up = (x - 1, y) not in filled, (x, y - 1) not in filled
+        right, down = (x + 1, y) not in filled, (x, y + 1) not in filled
+        if left or up:
+            col = NETH["l"]
+        elif right or down:
+            col = NETH["d"]
         else:
-            d.polygon([(x * u, y * u) for x, y in crest], fill=acc + (255,))
-    elif piece == "chest":
-        _emblem(d, setid, 32 * u, 31 * u, 6.5 * u, c)
-        d.line([(10 * u, 24 * u), (21 * u, 31 * u)], fill=acc + (255,), width=int(1.3 * u))
-        d.line([(54 * u, 24 * u), (43 * u, 31 * u)], fill=acc + (255,), width=int(1.3 * u))
-        d.line([(19 * u, 50 * u), (45 * u, 50 * u)], fill=acc + (255,), width=int(1.6 * u))
-    elif piece == "legs":
-        d.rectangle((13.5 * u, 9.5 * u, 50.5 * u, 17 * u), fill=acc + (255,))
-        d.rectangle((13.5 * u, 14.5 * u, 50.5 * u, 17 * u), fill=lerp(acc, dark, 0.45) + (255,))
-        _emblem(d, setid, 32 * u, 13 * u, 3.0 * u, c)
-        d.line([(32 * u, 20 * u), (32 * u, 30 * u)], fill=dark + (255,), width=int(1.1 * u))
-    else:
-        for x0 in (18, 46):
-            d.rectangle(((x0 - 6) * u, 11.5 * u, (x0 + 6) * u, 16 * u), fill=acc + (255,))
-        for x0 in (13, 51):
-            _emblem(d, setid, x0 * u, 46 * u, 2.4 * u, c)
-    # soft aura and sparkle
-    aura = np.zeros((n, n, 4), np.float32)
-    aura[..., :3] = c["base"]
-    aura[..., 3] = np.array(_blur(mask, ss * 2.6)).astype(np.float32) * 0.45
-    canvas = Image.fromarray(aura.astype(np.uint8), "RGBA")
-    canvas.alpha_composite(shape)
-    _sparkle(ImageDraw.Draw(canvas), 54 * u, 12 * u, 3.0 * u)
-    return canvas.resize((size, size), Image.LANCZOS)
+            col = NETH["m"] if (x + y) % 3 else NETH["d"] if (x * 7 + y * 3) % 11 == 0 else NETH["m"]
+        g[y][x] = col
+    gem = GEM[setid]
+    marks = {"helmet": [(7, 5), (8, 5)], "chest": [(7, 5), (8, 5), (7, 6), (8, 6)], "legs": [(7, 3), (8, 3)],
+             "boots": [(3, 9), (12, 9)]}[piece]
+    for (x, y) in marks:
+        if (x, y) in filled:
+            g[y][x] = gem
+    return _to_image(_outline(g))
 
 
 # --------------------------------------------------------------------------------- textures on the player
