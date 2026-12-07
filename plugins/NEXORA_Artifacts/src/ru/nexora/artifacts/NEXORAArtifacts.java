@@ -12,6 +12,7 @@ import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.item.Item;
+import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.potion.Effect;
@@ -39,27 +40,13 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     private long useCooldownMs;
 
     @Override
-    public void onLoad() {
-        // custom items have to be known before the first player joins
-        for (Catalog.Def def : Catalog.all()) {
-            try {
-                if (!Item.registerCustomItem(def.cls).ok()) {
-                    getLogger().warning("Не удалось зарегистрировать предмет " + def.namespaceId());
-                }
-            } catch (RuntimeException e) {
-                getLogger().warning("Предмет " + def.namespaceId() + ": " + e);
-            }
-        }
-    }
-
-    @Override
     public void onEnable() {
         saveDefaultConfig();
         loadSettings();
         wallet = new Wallet(this);
         chest = new ChestService(this,
                 getConfig().getString("menu.title", "§l§dДОНАТ-МАГАЗИН"),
-                getConfig().getInt("menu.open-delay-ticks", 12),
+                Math.max(30, getConfig().getInt("menu.open-delay-ticks", 30)),
                 getConfig().getBoolean("menu.swap-halves", false),
                 getConfig().getBoolean("menu.debug", false),
                 this::drawPage);
@@ -91,33 +78,37 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         return Math.max(0, getConfig().getInt("prices." + def.id, def.price));
     }
 
-    /** a fresh stack of the item, or null when the server does not know it (items were not registered) */
+    private static final String TAG = "nxid";
+
+    /** a fresh stack of the item: a plain vanilla item with a name, a lore and a hidden id tag */
     private Item make(Catalog.Def def, int count) {
-        Item item = Item.fromString(def.namespaceId());
+        Item item = Item.fromString(def.vanilla);
         if (item == null || item.isNull()) {
             return null;
         }
         item = item.clone();
         item.setCount(Math.max(1, count));
+        item.setCustomName("§r" + def.name);
         String[] lines = new String[def.lore.length + 2];
         lines[0] = "§8" + def.kind.single + " NEXORA";
         System.arraycopy(def.lore, 0, lines, 1, def.lore.length);
         lines[lines.length - 1] = def.kind == Catalog.Kind.SPHERE ? "§8ПКМ — взять в левую руку"
                 : def.kind == Catalog.Kind.TALISMAN ? "§8Действует, пока лежит в инвентаре"
                 : def.kind == Catalog.Kind.POTION ? "§8ПКМ — выпить"
-                : def.kind == Catalog.Kind.SWORD ? "§8Эффект срабатывает при ударе" : "§8ПКМ — надеть";
+                : def.kind == Catalog.Kind.SWORD ? "§8Эффект срабатывает при ударе" : "§8Бонус за полный комплект";
         item.setLore(lines);
+        CompoundTag tag = item.hasCompoundTag() ? item.getNamedTag() : new CompoundTag();
+        tag.putString(TAG, def.id);
+        item.setNamedTag(tag);
         return item;
     }
 
     private Catalog.Def defOf(Item item) {
-        if (item == null || item.isNull()) {
+        if (item == null || item.isNull() || !item.hasCompoundTag() || ChestIcons.isMarked(item)) {
             return null;
         }
-        if (item instanceof Items.ArtItem) {
-            return Catalog.get(((Items.ArtItem) item).artId());
-        }
-        return Catalog.byNamespace(item.getNamespaceId());
+        CompoundTag tag = item.getNamedTag();
+        return tag.contains(TAG) ? Catalog.get(tag.getString(TAG)) : null;
     }
 
     private Catalog.Def sphereOf(Player player) {

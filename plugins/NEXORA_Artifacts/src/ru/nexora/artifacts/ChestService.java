@@ -170,7 +170,7 @@ final class ChestService implements Listener {
             if (id != -1) {
                 // the client may not be ready for the contents right after the open packet (it happens on the
                 // second opening), so the page is sent again a moment later
-                for (int later : new int[]{4, 10}) {
+                for (int later : new int[]{10, 30}) {
                     plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
                         if (player.isOnline() && session.current == window && session.token == token) {
                             draw(player, window);
@@ -404,7 +404,7 @@ final class ChestService implements Listener {
             }
             restore(player, session, session.x);
             restore(player, session, session.x + 1);
-        }, 3);
+        }, 12);
     }
 
     private void restore(Player player, Session session, int x) {

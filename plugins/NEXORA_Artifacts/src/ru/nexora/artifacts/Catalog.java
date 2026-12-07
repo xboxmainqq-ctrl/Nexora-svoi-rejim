@@ -1,7 +1,5 @@
 package ru.nexora.artifacts;
 
-import cn.nukkit.item.customitem.CustomItem;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -44,7 +42,8 @@ final class Catalog {
         final String name;
         final String[] lore;
         final int price;
-        final Class<? extends CustomItem> cls;
+        /** the vanilla item the thing is made of */
+        final String vanilla;
         final Fx[] fx;
         /** armor: id of the set and the slot 0 helmet, 1 chestplate, 2 leggings, 3 boots */
         String set;
@@ -52,12 +51,12 @@ final class Catalog {
         /** swords and armor */
         int damage, durability, armor, toughness, tier;
 
-        Def(String id, Kind kind, String name, int price, Class<? extends CustomItem> cls, String[] lore, Fx... fx) {
+        Def(String id, Kind kind, String name, int price, String vanilla, String[] lore, Fx... fx) {
             this.id = id;
             this.kind = kind;
             this.name = name;
             this.price = price;
-            this.cls = cls;
+            this.vanilla = vanilla;
             this.lore = lore;
             this.fx = fx;
         }
@@ -74,6 +73,7 @@ final class Catalog {
     private static final Map<String, Def> BY_ID = new LinkedHashMap<>();
     private static final Map<String, ArmorSet> SETS = new LinkedHashMap<>();
     static final String[] PIECE_SLUG = {"helmet", "chest", "legs", "boots"};
+    private static final String[] VANILLA_ARMOR = {"helmet", "chestplate", "leggings", "boots"};
     private static final String[] PIECE_NAME = {"шлем", "нагрудник", "поножи", "ботинки"};
     private static final int[] PIECE_POINTS = {3, 8, 6, 3};
     private static final int[] PIECE_DURABILITY = {363, 528, 495, 429};
@@ -102,75 +102,75 @@ final class Catalog {
 
     static {
         // ---- spheres: work in the LEFT hand --------------------------------------------------------------
-        add(new Def("sph_gale", Kind.SPHERE, "§l§bСфера Вихря", 600, Items.SphGale.class,
+        add(new Def("sph_gale", Kind.SPHERE, "§l§bСфера Вихря", 600, "minecraft:feather",
                 new String[]{"§7Лёгкость ветра.", "§aПрыжок II и скорость I", "§aНет урона от падения"},
                 on(JUMP, 1), on(SPEED, 0)));
-        add(new Def("sph_magma", Kind.SPHERE, "§l§6Сфера Магмы", 700, Items.SphMagma.class,
+        add(new Def("sph_magma", Kind.SPHERE, "§l§6Сфера Магмы", 700, "minecraft:magma_cream",
                 new String[]{"§7Жар земных глубин.", "§aОгнестойкость", "§aТот, кто ударил вас, загорается"},
                 on(FIRE_RES, 0)));
-        add(new Def("sph_lunar", Kind.SPHERE, "§l§fЛунная сфера", 800, Items.SphLunar.class,
+        add(new Def("sph_lunar", Kind.SPHERE, "§l§fЛунная сфера", 800, "minecraft:clock",
                 new String[]{"§7Свет луны в ладони.", "§aНочное зрение", "§aРегенерация I"},
                 night(), on(REGEN, 0)));
-        add(new Def("sph_shadow", Kind.SPHERE, "§l§5Сфера Тени", 1100, Items.SphShadow.class,
+        add(new Def("sph_shadow", Kind.SPHERE, "§l§5Сфера Тени", 1100, "minecraft:echo_shard",
                 new String[]{"§7Тень не поймать.", "§aСкорость II", "§aШанс уклониться от удара"},
                 on(SPEED, 1)));
-        add(new Def("sph_vampire", Kind.SPHERE, "§l§cСфера Вампира", 1500, Items.SphVampire.class,
+        add(new Def("sph_vampire", Kind.SPHERE, "§l§cСфера Вампира", 1500, "minecraft:fermented_spider_eye",
                 new String[]{"§7Жажда крови.", "§aВозвращает часть нанесённого урона", "§aкак здоровье"}));
-        add(new Def("sph_titan", Kind.SPHERE, "§l§6Сфера Титана", 1800, Items.SphTitan.class,
+        add(new Def("sph_titan", Kind.SPHERE, "§l§6Сфера Титана", 1800, "minecraft:heart_of_the_sea",
                 new String[]{"§7Сила гор.", "§aСопротивление II, +2 сердца", "§cМедлительность I"},
                 on(RESISTANCE, 1), on(HEALTH_BOOST, 0), on(SLOWNESS, 0)));
 
         // ---- talismans: work while they lie ANYWHERE in the inventory ---------------------------------------
-        add(new Def("tal_hawk", Kind.TALISMAN, "§l§bТалисман Ястреба", 500, Items.TalHawk.class,
+        add(new Def("tal_hawk", Kind.TALISMAN, "§l§bТалисман Ястреба", 500, "minecraft:phantom_membrane",
                 new String[]{"§7Зоркий и быстрый.", "§aСкорость I и прыжок I"},
                 on(SPEED, 0), on(JUMP, 0)));
-        add(new Def("tal_aqua", Kind.TALISMAN, "§l§3Талисман Водолаза", 400, Items.TalAqua.class,
+        add(new Def("tal_aqua", Kind.TALISMAN, "§l§3Талисман Водолаза", 400, "minecraft:nautilus_shell",
                 new String[]{"§7Вода — дом.", "§aДыхание под водой"},
                 on(WATER, 0)));
-        add(new Def("tal_miner", Kind.TALISMAN, "§l§6Талисман Шахтёра", 600, Items.TalMiner.class,
+        add(new Def("tal_miner", Kind.TALISMAN, "§l§6Талисман Шахтёра", 600, "minecraft:amethyst_shard",
                 new String[]{"§7Кирка поёт сама.", "§aСпешка II"},
                 on(HASTE, 1)));
-        add(new Def("tal_satiety", Kind.TALISMAN, "§l§eТалисман Сытости", 500, Items.TalSatiety.class,
+        add(new Def("tal_satiety", Kind.TALISMAN, "§l§eТалисман Сытости", 500, "minecraft:honeycomb",
                 new String[]{"§7Голод больше не страшен.", "§aНасыщение"},
                 new Fx(SATURATION, 0, 60, 20)));
-        add(new Def("tal_aegis", Kind.TALISMAN, "§l§9Талисман Эгиды", 900, Items.TalAegis.class,
+        add(new Def("tal_aegis", Kind.TALISMAN, "§l§9Талисман Эгиды", 900, "minecraft:iron_nugget",
                 new String[]{"§7Невидимый щит.", "§aСопротивление I", "§aОгнестойкость"},
                 on(RESISTANCE, 0), on(FIRE_RES, 0)));
-        add(new Def("tal_warlord", Kind.TALISMAN, "§l§cТалисман Воителя", 1000, Items.TalWarlord.class,
+        add(new Def("tal_warlord", Kind.TALISMAN, "§l§cТалисман Воителя", 1000, "minecraft:blaze_powder",
                 new String[]{"§7Сила в каждом ударе.", "§aСила I"},
                 on(STRENGTH, 0)));
 
         // ---- potions: right click to drink ---------------------------------------------------------------
-        add(new Def("pot_rage", Kind.POTION, "§l§cЗелье Ярости", 150, Items.PotRage.class,
+        add(new Def("pot_rage", Kind.POTION, "§l§cЗелье Ярости", 150, "minecraft:sugar",
                 new String[]{"§aСила II и скорость I", "§760 секунд"},
                 drink(STRENGTH, 1, 60), drink(SPEED, 0, 60)));
-        add(new Def("pot_swift", Kind.POTION, "§l§bЗелье Стремительности", 120, Items.PotSwift.class,
+        add(new Def("pot_swift", Kind.POTION, "§l§bЗелье Стремительности", 120, "minecraft:glowstone_dust",
                 new String[]{"§aСкорость III и прыжок II", "§790 секунд"},
                 drink(SPEED, 2, 90), drink(JUMP, 1, 90)));
-        add(new Def("pot_stone", Kind.POTION, "§l§7Зелье Каменной кожи", 150, Items.PotStone.class,
+        add(new Def("pot_stone", Kind.POTION, "§l§7Зелье Каменной кожи", 150, "minecraft:gunpowder",
                 new String[]{"§aСопротивление II", "§cМедлительность I", "§760 секунд"},
                 drink(RESISTANCE, 1, 60), drink(SLOWNESS, 0, 60)));
-        add(new Def("pot_heal", Kind.POTION, "§l§dЭликсир Жизни", 200, Items.PotHeal.class,
+        add(new Def("pot_heal", Kind.POTION, "§l§dЭликсир Жизни", 200, "minecraft:ghast_tear",
                 new String[]{"§aМгновенно лечит до полного здоровья", "§aРегенерация III, поглощение II"},
                 drink(REGEN, 2, 15), drink(ABSORPTION, 1, 120)));
-        add(new Def("pot_dive", Kind.POTION, "§l§9Зелье Глубины", 100, Items.PotDive.class,
+        add(new Def("pot_dive", Kind.POTION, "§l§9Зелье Глубины", 100, "minecraft:prismarine_shard",
                 new String[]{"§aДыхание под водой и ночное зрение", "§75 минут"},
                 drink(WATER, 0, 300), drink(NIGHT, 0, 300)));
-        add(new Def("pot_fire", Kind.POTION, "§l§6Огненная душа", 130, Items.PotFire.class,
+        add(new Def("pot_fire", Kind.POTION, "§l§6Огненная душа", 130, "minecraft:blaze_rod",
                 new String[]{"§aОгнестойкость на 5 минут", "§aСила I на 60 секунд"},
                 drink(FIRE_RES, 0, 300), drink(STRENGTH, 0, 60)));
 
         // ---- swords: special effect on a hit --------------------------------------------------------------
-        add(sword("swd_rage", "§l§cМеч Ярости", 1400, Items.SwdRage.class, 9, 2200,
+        add(sword("swd_rage", "§l§cМеч Ярости", 1400, "minecraft:netherite_sword", 9, 2200,
                 new String[]{"§7Раскалённый клинок.", "§aУрон 9", "§aПоджигает цель на 4 секунды"}));
-        add(sword("swd_frost", "§l§bЛедяной клинок", 1300, Items.SwdFrost.class, 8, 2200,
+        add(sword("swd_frost", "§l§bЛедяной клинок", 1300, "minecraft:netherite_sword", 8, 2200,
                 new String[]{"§7Холод, что не отпускает.", "§aУрон 8", "§aЗамедляет цель на 3 секунды"}));
-        add(sword("swd_shadow", "§l§5Меч Теней", 1200, Items.SwdShadow.class, 7, 2000,
+        add(sword("swd_shadow", "§l§5Меч Теней", 1200, "minecraft:netherite_sword", 7, 2000,
                 new String[]{"§7Быстрый и тихий.", "§aУрон 7", "§aПосле удара вы ускоряетесь на 3 секунды", "§aШанс ослепить цель"}));
-        add(sword("swd_thunder", "§l§eКлинок Грома", 1800, Items.SwdThunder.class, 8, 2400,
+        add(sword("swd_thunder", "§l§eКлинок Грома", 1800, "minecraft:netherite_sword", 8, 2400,
                 new String[]{"§7Небо на твоей стороне.", "§aУрон 8", "§aШанс 20% на удар молнии: +4 урона"}));
 
-        add(sword("swd_netherite", "§l§8Незеритовый меч", 2200, Items.SwdNetherite.class, 10, 3000,
+        add(sword("swd_netherite", "§l§8Незеритовый меч", 2200, "minecraft:netherite_sword", 10, 3000,
                 new String[]{"§7Тёмный металл глубин.", "§aУрон 10", "§aШанс иссушить цель (Иссушение, 3 секунды)"}));
 
         // ---- armor: 4 sets of 4 pieces, a bonus for the whole set ------------------------------------------
@@ -207,7 +207,7 @@ final class Catalog {
     }
 
 
-    private static Def sword(String id, String name, int price, Class<? extends CustomItem> cls, int damage, int durability, String[] lore) {
+    private static Def sword(String id, String name, int price, String cls, int damage, int durability, String[] lore) {
         Def d = new Def(id, Kind.SWORD, name, price, cls, lore);
         d.damage = damage;
         d.durability = durability;
@@ -215,7 +215,6 @@ final class Catalog {
         return d;
     }
 
-    @SuppressWarnings("unchecked")
     private static void armorSet(String id, String color, String adjMasc, String adjPlural, int[] prices,
                                  double durabilityFactor, int toughness, String[] bonusLines, Fx... bonus) {
         SETS.put(id, new ArmorSet(id, color, adjMasc, adjPlural, bonusLines, bonus));
@@ -228,7 +227,7 @@ final class Catalog {
             lore[1] = "§7Бонус полного комплекта:";
             System.arraycopy(bonusLines, 0, lore, 2, bonusLines.length);
             lore[lore.length - 1] = "§8Надень все 4 части";
-            Class<? extends CustomItem> cls = (Class<? extends CustomItem>) armorClass(itemId);
+            String cls = "minecraft:netherite_" + VANILLA_ARMOR[slot];
             Def d = new Def(itemId, Kind.ARMOR, name, prices[slot], cls, lore);
             d.set = id;
             d.slot = slot;
@@ -238,15 +237,6 @@ final class Catalog {
             d.tier = 5;
             add(d);
         }
-    }
-
-    private static Class<?> armorClass(String itemId) {
-        for (Class<?> c : Items.class.getDeclaredClasses()) {
-            if (c.getSimpleName().equalsIgnoreCase(itemId.replace("_", ""))) {
-                return c;
-            }
-        }
-        throw new IllegalStateException("нет класса для " + itemId);
     }
 
     static ArmorSet set(String id) {
