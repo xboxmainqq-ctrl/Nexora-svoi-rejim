@@ -34,6 +34,8 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     private int tick;
     private String lastKiller;
     private long slamSequence;
+    private long nextDefenseAt;
+    private long defenseUntil;
 
     @Override
     public void onEnable() {
@@ -91,6 +93,15 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
             return;
         }
         if (!(boss instanceof EntityLiving)) return;
+        long now = System.currentTimeMillis();
+        if (now >= nextDefenseAt) {
+            int duration = Math.max(1, getConfig().getInt("boss.defense.duration-seconds", 4));
+            defenseUntil = now + duration * SECOND;
+            nextDefenseAt = now + Math.max(duration + 1,
+                getConfig().getInt("boss.defense.cooldown-seconds", 18)) * SECOND;
+            boss.getLevel().addSound(boss, cn.nukkit.level.Sound.BLOCK_ANVIL_LAND);
+            getServer().broadcastMessage("§5☠ Кровавый пожиратель поднял кровавый щит! §dЕго защита усилена.");
+        }
         Player target = findTarget();
         if (target == null) return;
 
@@ -103,11 +114,18 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
             boss.updateMovement();
         }
 
-        long now = System.currentTimeMillis();
         if (distance <= getConfig().getDouble("boss.claw.range", 3.2) && now >= nextClawAt) {
-            damagePlayer(target, (float) getConfig().getDouble("boss.claw.damage", 8));
+            // Sweeping strike damages every player close to the boss.
+            double cleaveRadius = getConfig().getDouble("boss.claw.multi-target-radius", 3.6);
+            float clawDamage = (float) getConfig().getDouble("boss.claw.damage", 8);
+            for (Player player : getServer().getOnlinePlayers().values()) {
+                if (player.isOnline() && player.getLevel() == boss.getLevel()
+                        && boss.distanceSquared(player) <= cleaveRadius * cleaveRadius) {
+                    damagePlayer(player, clawDamage);
+                    player.sendMessage("§4Кровавый пожиратель рассёк вас когтями!");
+                }
+            }
             nextClawAt = now + Math.max(1, getConfig().getInt("boss.claw.cooldown-seconds", 2)) * SECOND;
-            boss.setNameTag("§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ §c⚔");
         } else if (now >= nextSlamAt && distance <= getConfig().getDouble("boss.slam.range", 7)) {
             slamAttack();
             nextSlamAt = now + Math.max(3, getConfig().getInt("boss.slam.cooldown-seconds", 12)) * SECOND;
@@ -210,6 +228,8 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
         spawnedAt = System.currentTimeMillis();
         nextClawAt = spawnedAt + 2 * SECOND;
         nextSlamAt = spawnedAt + 8 * SECOND;
+        nextDefenseAt = spawnedAt + Math.max(5, getConfig().getInt("boss.defense.cooldown-seconds", 18)) * SECOND;
+        defenseUntil = 0L;
         getServer().broadcastMessage("§4☠ §lКРОВАВЫЙ ПОЖИРАТЕЛЬ §r§cпоявился на арене! У вас есть 15 минут!");
         scheduleNextSpawn();
         return true;
@@ -217,6 +237,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
 
     private void despawnBoss(String reason) {
         slamSequence++;
+        defenseUntil = 0L;
         if (boss != null && !boss.isClosed()) boss.close();
         boss = null;
     }
@@ -226,6 +247,11 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
         if (boss == null || event.getEntity() != boss || !(boss instanceof EntityLiving living)) return;
         if (event.getDamager() instanceof Player player) {
             lastKiller = player.getName();
+        }
+        if (System.currentTimeMillis() < defenseUntil) {
+            double reduction = Math.max(0.0, Math.min(0.9,
+                getConfig().getDouble("boss.defense.damage-reduction", 0.55)));
+            event.setDamage((float) (event.getDamage() * (1.0 - reduction)));
         }
         getServer().getScheduler().scheduleDelayedTask(this, () -> {
             if (boss == null || boss.isClosed() || !(boss instanceof EntityLiving current)) return;
