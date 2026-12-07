@@ -114,10 +114,10 @@ extends PluginBase {
 
     private void ensureDonateKit() {
         // Keep stable internal kit IDs, but always refresh the player-facing names.
-        String[] ids = {"nova", "pulse", "vortex", "eclipse", "phantom", "sovereign", "infinity"};
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
         String[] names = {
             "§aВИП §8| §fPvP", "§bПРЕМИУМ §8| §fPvP", "§dКРЕАТИВ §8| §fPvP",
-            "§6КОРОЛЬ §8| §fPvP", "§4ГРИФЕР §8| §fPvP",
+            "§6КОРОЛЬ §8| §fPvP", "§cФЕНИКС §8| §fPvP", "§4ГРИФЕР §8| §fPvP",
             "§5МАГИСТР §8| §fPvP", "§eСОЗДАТЕЛЬ §8| §fPvP"
         };
         boolean changed = false;
