@@ -31,32 +31,32 @@ def alloc(w, h):
 # A deliberately broad demon palette: wine-red flesh, violet shadows, teal shell,
 # blue-black armor, mossy mutations, ember-orange cracks and warm ivory bone.
 materials = {
-    "body": (91, 18, 43), "head": (69, 25, 77),
-    "horn": (151, 119, 91), "arm": (25, 75, 72),
-    "leg": (38, 42, 91), "shoulder": (24, 31, 54),
-    "spike": (157, 54, 29), "jaw": (190, 157, 119),
-    "tail": (28, 91, 76), "waist": (55, 27, 67),
-    "scar": (170, 35, 91), "carapace": (20, 72, 83),
-    "bone": (205, 184, 145), "wound": (29, 4, 25),
-    "flesh": (91, 91, 37),
+    "body": (76, 19, 35), "head": (55, 25, 48),
+    "horn": (112, 82, 61), "arm": (49, 65, 61),
+    "leg": (43, 48, 61), "shoulder": (25, 29, 39),
+    "spike": (104, 35, 34), "jaw": (164, 139, 108),
+    "tail": (37, 70, 61), "waist": (49, 31, 45),
+    "scar": (130, 35, 58), "carapace": (31, 57, 59),
+    "bone": (181, 160, 125), "wound": (24, 5, 17),
+    "flesh": (91, 48, 43),
 }
 # Accent colors are mixed into each material so large surfaces have several
 # related shades instead of repeating one flat maroon tone.
 accents = {
-    "body": (190, 39, 67), "head": (139, 55, 165),
-    "horn": (224, 190, 142), "arm": (57, 174, 151),
-    "leg": (93, 111, 190), "shoulder": (91, 111, 153),
-    "spike": (255, 133, 38), "jaw": (245, 220, 174),
-    "tail": (83, 190, 123), "waist": (130, 69, 151),
-    "scar": (255, 77, 123), "carapace": (45, 164, 174),
-    "bone": (255, 231, 184), "wound": (139, 13, 51),
-    "flesh": (166, 157, 56),
+    "body": (143, 43, 57), "head": (103, 55, 76),
+    "horn": (174, 137, 96), "arm": (91, 117, 103),
+    "leg": (83, 91, 109), "shoulder": (65, 73, 87),
+    "spike": (166, 70, 51), "jaw": (218, 191, 151),
+    "tail": (75, 116, 94), "waist": (101, 63, 77),
+    "scar": (194, 66, 83), "carapace": (62, 108, 104),
+    "bone": (222, 201, 164), "wound": (105, 13, 37),
+    "flesh": (135, 75, 61),
 }
 def material_for(bone):
     b = bone.lower()
     if "scar" in b: return "scar"
     if "wound" in b: return "wound"
-    if "bone" in b or "spur" in b or "knuckle" in b: return "bone"
+    if "bone" in b or "spur" in b or "knuckle" in b or "fang" in b or "claw" in b: return "bone"
     if "carapace" in b or "rib_cage" in b: return "carapace"
     if "lesion" in b or "tendon" in b: return "flesh"
     if "hump" in b or "growth" in b or "nodule" in b or "bulge" in b or "ridge" in b: return "flesh"
