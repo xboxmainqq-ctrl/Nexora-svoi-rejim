@@ -230,8 +230,19 @@ public final class NEXORADonate extends PluginBase implements Listener {
     private void migrateRemovedPhoenixRank() {
         boolean changed = false;
         for (String key : ranks.getSection("players").getKeys(false)) {
-            if ("astral".equalsIgnoreCase(ranks.getString("players." + key, ""))) {
-                ranks.set("players." + key, "phantom");
+            String stored = ranks.getString("players." + key, "").trim().toLowerCase(Locale.ROOT);
+            String normalized = switch (stored) {
+                case "vip", "вип" -> "nova";
+                case "premium", "премиум" -> "pulse";
+                case "creative", "креатив" -> "vortex";
+                case "king", "король" -> "eclipse";
+                case "astral", "phoenix", "феникс", "griefer", "грифер" -> "phantom";
+                case "sovereign", "magister", "магистр" -> "sovereign";
+                case "infinity", "creator", "создатель" -> "infinity";
+                default -> stored;
+            };
+            if (!normalized.equals(stored)) {
+                ranks.set("players." + key, normalized);
                 changed = true;
             }
         }
