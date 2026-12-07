@@ -4,8 +4,45 @@
     "controller.animation.nexora.blood_devourer": {
       "initial_state": "idle",
       "states": {
-        "idle": { "animations": ["idle"], "transitions": [{ "walk": "query.modified_move_speed > 0.02" }] },
-        "walk": { "animations": ["walk"], "transitions": [{ "idle": "query.modified_move_speed <= 0.02" }] }
+        "idle": {
+          "animations": [
+            "idle"
+          ],
+          "transitions": [
+            {
+              "attack": "query.is_attacking"
+            },
+            {
+              "walk": "query.modified_move_speed > 0.02"
+            }
+          ]
+        },
+        "walk": {
+          "animations": [
+            "walk"
+          ],
+          "transitions": [
+            {
+              "attack": "query.is_attacking"
+            },
+            {
+              "idle": "query.modified_move_speed <= 0.02"
+            }
+          ]
+        },
+        "attack": {
+          "animations": [
+            "attack"
+          ],
+          "transitions": [
+            {
+              "walk": "query.modified_move_speed > 0.02 && !query.is_attacking"
+            },
+            {
+              "idle": "!query.is_attacking && query.modified_move_speed <= 0.02"
+            }
+          ]
+        }
       }
     }
   }
