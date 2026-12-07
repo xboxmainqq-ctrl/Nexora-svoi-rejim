@@ -230,7 +230,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
     }
 
     /** Normalize legacy Phoenix names without downgrading the Phoenix rank. */
-    private void migrateRemovedPhoenixRank() {
+    private void migrateLegacyPhoenixRank() {
         boolean changed = false;
         for (String key : ranks.getSection("players").getKeys(false)) {
             String stored = ranks.getString("players." + key, "").trim().toLowerCase(Locale.ROOT);
