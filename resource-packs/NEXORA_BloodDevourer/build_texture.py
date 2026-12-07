@@ -49,10 +49,16 @@ MATERIALS = {
     "wound":     ((5, 3, 7), (27, 5, 12)),
     "scar":      ((20, 7, 13), (55, 10, 18)),
     "waist":     ((12, 11, 16), (30, 12, 18)),
+    "wing_membrane": ((8, 4, 10), (34, 7, 16)),
+    "wing_rib":      ((13, 9, 14), (48, 16, 20)),
+    "tentacle":      ((11, 9, 14), (39, 12, 19)),
 }
 
 def material_for(bone):
     b = bone.lower()
+    if "wing" in b and "rib" in b: return "wing_rib"
+    if "wing" in b: return "wing_membrane"
+    if "tentacle" in b: return "tentacle"
     if "wound" in b: return "wound"
     if "scar" in b: return "scar"
     if any(k in b for k in ("bone", "spur", "knuckle", "fang", "claw")): return "bone"
@@ -105,7 +111,8 @@ def draw_lava_veins(tile, mat, rng, face, bone):
     strength = {
         "body": 3, "head": 2, "arm": 2, "leg": 2, "tail": 2,
         "flesh": 4, "carapace": 1, "shoulder": 1, "spike": 0,
-        "horn": 0, "bone": 0, "wound": 2, "scar": 2
+        "horn": 0, "bone": 0, "wound": 2, "scar": 2,
+        "wing_membrane": 2, "wing_rib": 0, "tentacle": 3
     }.get(mat, 1)
     if strength == 0:
         return
@@ -114,7 +121,7 @@ def draw_lava_veins(tile, mat, rng, face, bone):
     glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
     ld = ImageDraw.Draw(layer)
-    living = mat in ("body", "head", "arm", "leg", "tail", "flesh", "wound", "scar")
+    living = mat in ("body", "head", "arm", "leg", "tail", "flesh", "wound", "scar", "tentacle")
     width = max(2, min(4, min(w, h)//7)) if living else 1
 
     for i in range(density):
@@ -185,7 +192,7 @@ def paint_tile(rect, bone, face, cube_index):
     d = ImageDraw.Draw(tile, "RGBA")
     # Anatomical surface relief: broad muscle fibers on flesh, compact
     # striations on limbs, and fine stress lines on the skull.
-    if mat in ("body", "arm", "leg", "head", "flesh") and w >= 12 and h >= 12:
+    if mat in ("body", "arm", "leg", "head", "flesh", "tentacle") and w >= 12 and h >= 12:
         fiber_color = (77, 13, 22, 92) if mat != "head" else (57, 10, 18, 105)
         count = 3 if mat in ("body", "arm", "leg") else 2
         for k in range(count):
@@ -208,6 +215,16 @@ def paint_tile(rect, bone, face, cube_index):
                 d.arc((1, yy-3, w-2, min(h-1, yy+5)), 5, 170,
                       fill=(61,12,22,105), width=1)
 
+    # Torn wing membrane: stretched sinew grain and ragged dark-red stress folds.
+    if mat == "wing_membrane" and w >= 8 and h >= 8:
+        for k in range(3):
+            yy = int((k + 1) * h / 4)
+            d.arc((1, yy-5, w-2, min(h-1, yy+7)), 185, 345,
+                  fill=(83, 12, 25, 115), width=1)
+        if w >= 18 and h >= 18:
+            d.line((2, h//3, w//3, h//2, 2*w//3, h//2-2, w-3, 2*h//3),
+                   fill=(105, 13, 27, 105), width=1)
+
     # Matte obsidian plates: bevel and shallow segmented grooves, no bright trim.
     if mat in ("carapace", "shoulder") and w >= 7 and h >= 7:
         d.line((1,1,w-2,1), fill=(66,20,25,220), width=1)
@@ -217,7 +234,7 @@ def paint_tile(rect, bone, face, cube_index):
             d.line((w//3,3,w//2,h//2,w-4,h//3), fill=(4,3,7,220), width=2)
 
     # Scorched keratin: dark striations instead of ivory spikes.
-    if mat in ("bone", "horn", "spike") and w >= 5 and h >= 5:
+    if mat in ("bone", "horn", "spike", "wing_rib") and w >= 5 and h >= 5:
         d.line((1,h-2,w//3,h//2,w-2,1), fill=(87,43,37,190), width=1)
         if w >= 10:
             for k in range(1,3):
