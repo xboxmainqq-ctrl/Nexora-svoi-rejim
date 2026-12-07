@@ -7,3 +7,6 @@ Includes idle and walking cycles, a claw-swipe attack, ground-slam, hurt and dea
 The slam attack also creates three expanding damaging shockwave rings after the initial impact. Ring radii and bonus damage are configurable in the plugin `config.yml`.
 
 Build output: `NEXORA_BloodDevourer.mcpack`.
+
+
+Texture palette expanded in pack version 1.0.23: burgundy, violet, teal, blue, moss, ember-orange and ivory materials.
