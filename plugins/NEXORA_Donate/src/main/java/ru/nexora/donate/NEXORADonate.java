@@ -54,6 +54,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         ensureRankDefaults();
         ensureCosmeticDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
+        migrateRemovedPhoenixRank();
         nexCoins = new NexCoinsModule(this);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(nexCoins, this);
@@ -66,10 +67,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
      * Fill only missing keys so server owners keep their custom descriptions and prices.
      */
     private void ensureRankDefaults() {
-        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "phantom", "sovereign", "infinity"};
         String[] oldLabels = {"§8[§a§lNOVA§8]", "§8[§b§lPULSE§8]", "§8[§3§lVORTEX§8]", "§8[§5§lECLIPSE§8]", "§8[§d§lASTRAL§8]", "§8[§7§lPHANTOM§8]", "§8[§6§lSOVEREIGN§8]", "§8[§c§lINFINITY§8]", "§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
-        String[] labels = {"§aВИП", "§bПРЕМИУМ", "§dКРЕАТИВ", "§6КОРОЛЬ", "§cФЕНИКС", "§4ГРИФЕР", "§5МАГИСТР", "§eСОЗДАТЕЛЬ"};
-        int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
+        String[] labels = {"§aВИП", "§bПРЕМИУМ", "§dКРЕАТИВ", "§6КОРОЛЬ", "§4ГРИФЕР", "§5МАГИСТР", "§eСОЗДАТЕЛЬ"};
+        int[] homes = {4, 5, 6, 7, 10, 12, 16};
         String[] commonCommands = {
             "balance", "pay", "baltop", "sethome", "home", "delhome", "homes", "spawn", "warp",
             "tpa", "tpaccept", "tpdeny", "kit", "clan", "cc", "shop", "msg", "reply", "ignore",
@@ -79,7 +80,6 @@ public final class NEXORADonate extends PluginBase implements Listener {
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash"},
-            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
@@ -98,7 +98,6 @@ public final class NEXORADonate extends PluginBase implements Listener {
             {},
             {},
             {},
-            {"nexora.survival.fly"},
             {"nexora.survival.fly"},
             {"nexora.survival.fly"},
             {"nexora.survival.fly"},
@@ -146,10 +145,9 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 List.of("start", "daily", "nova", "pulse"),
                 List.of("start", "daily", "nova", "pulse", "vortex"),
                 List.of("start", "daily", "nova", "pulse", "vortex", "eclipse"),
-                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral"),
-                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom"),
-                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign"),
-                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity")
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "phantom"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "phantom", "sovereign"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "phantom", "sovereign", "infinity")
             );
             List<String> currentKits = getConfig().getStringList(base + ".kits");
             if (currentKits.isEmpty() || currentKits.contains("vip") || currentKits.equals(List.of("start", "daily"))) {
@@ -177,7 +175,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             changed = true;
         }
         List<String> order = getConfig().getStringList("display-order");
-        if (order.isEmpty() || !order.contains("nova") || !order.contains("infinity")) {
+        if (!order.equals(List.of(ids))) {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
@@ -217,19 +215,32 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 }
             }
         }
-        if (getConfig().getInt("config-version", 0) < 17) {
-            getConfig().set("config-version", 17);
+        getConfig().remove("privileges.astral");
+        if (getConfig().getInt("config-version", 0) < 18) {
+            getConfig().set("config-version", 18);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки рангов обновлены до версии 16: добавлены команды и права без удаления пользовательских настроек.");
+            getLogger().info("Настройки привилегий обновлены до версии 18: 7 рангов, команды, права и киты.");
         }
+    }
+
+    /** The old Phoenix tier no longer exists; preserve its owners as Griefer. */
+    private void migrateRemovedPhoenixRank() {
+        boolean changed = false;
+        for (String key : ranks.getSection("players").getKeys(false)) {
+            if ("astral".equalsIgnoreCase(ranks.getString("players." + key, ""))) {
+                ranks.set("players." + key, "phantom");
+                changed = true;
+            }
+        }
+        if (changed) ranks.save();
     }
 
     /** Add new cosmetic settings to existing installations without overwriting custom values. */
     private void ensureCosmeticDefaults() {
-        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "phantom", "sovereign", "infinity"};
         String[] aura = {"HEART", "ENDROD", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ELECTRIC_SPARK", "SCULK_SOUL", "TOTEM", "BLUE_FLAME"};
         String[] kills = {"HEART", "ELECTRIC_SPARK", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ENDROD", "SCULK_SOUL", "TOTEM", "EXPLOSION_DEATH"};
         boolean changed = false;
@@ -258,7 +269,8 @@ public final class NEXORADonate extends PluginBase implements Listener {
             }
         }
         if (changed) {
-            getConfig().set("config-version", 16);
+            getConfig().remove("cosmetics.aura.ranks.astral");
+            getConfig().remove("cosmetics.kill.ranks.astral");
             saveConfig();
             getLogger().info("Добавлены настройки донат-косметики (ауры и эффекты убийства).");
         }
@@ -298,7 +310,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             return true;
         }
         if (args.length < 2) {
-            sender.sendMessage("§e/donaterank <игрок> <ВИП|ПРЕМИУМ|КРЕАТИВ|КОРОЛЬ|ФЕНИКС|ГРИФЕР|МАГИСТР|СОЗДАТЕЛЬ|remove>");
+            sender.sendMessage("§e/donaterank <игрок> <ВИП|ПРЕМИУМ|КРЕАТИВ|КОРОЛЬ|ГРИФЕР|МАГИСТР|СОЗДАТЕЛЬ|remove>");
             return true;
         }
         Player target = getServer().getPlayer(args[0]);
@@ -324,7 +336,6 @@ public final class NEXORADonate extends PluginBase implements Listener {
             case "премиум", "premium" -> "pulse";
             case "креатив", "creative" -> "vortex";
             case "король", "king" -> "eclipse";
-            case "феникс", "phoenix" -> "astral";
             case "грифер", "griefer" -> "phantom";
             case "магистр", "magister" -> "sovereign";
             case "создатель", "creator" -> "infinity";
@@ -527,7 +538,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
     /** Grant a donation rank only when it is strictly higher than the player's current rank. */
     public boolean grantRankIfHigher(UUID uuid, String requestedRank) {
         if (uuid == null || requestedRank == null) return false;
-        String[] order = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] order = {"nova", "pulse", "vortex", "eclipse", "phantom", "sovereign", "infinity"};
         String target = requestedRank.toLowerCase(Locale.ROOT);
         int targetLevel = -1;
         int currentLevel = -1;
