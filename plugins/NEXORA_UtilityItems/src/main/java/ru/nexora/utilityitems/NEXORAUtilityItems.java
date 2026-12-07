@@ -16,6 +16,7 @@ import cn.nukkit.event.inventory.InventoryTransactionEvent;
 import cn.nukkit.inventory.transaction.action.InventoryAction;
 import cn.nukkit.inventory.transaction.action.SlotChangeAction;
 import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.plugin.Plugin;
 import cn.nukkit.inventory.BaseInventory;
 import cn.nukkit.level.GlobalBlockPalette;
 import cn.nukkit.level.Level;
@@ -31,6 +32,8 @@ import cn.nukkit.network.protocol.types.NetworkInventoryAction;
 import cn.nukkit.network.protocol.types.inventory.ContainerType;
 import cn.nukkit.event.server.DataPacketReceiveEvent;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.Map;
@@ -44,9 +47,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     private static final String HOE = "§aМотыга земледельца";
     private static final String CAN = "§bВолшебная лейка";
-    private static final String FERT = "§eЭлитное удобрение";
     private static final String SICKLE = "§6Серп жатвы";
-    private static final String SEEDS = "§dСемена быстрого роста";
 
     @Override public void onEnable() {
         saveDefaultConfig();
@@ -70,7 +71,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
                 return true;
             }
             if (args.length != 3) {
-                sender.sendMessage(PREFIX + "§f/farmitems give <игрок> <hoe|can|fertilizer|sickle|seeds>");
+                sender.sendMessage(PREFIX + "§f/farmitems give <игрок> <hoe|can|sickle>");
                 return true;
             }
             Player target = getServer().getPlayer(args[1]);
@@ -111,13 +112,11 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
         getServer().getScheduler().scheduleDelayedTask(this, () -> {
             if (!player.isOnline() || session.token != token) return;
             FarmMenu menu = new FarmMenu(session);
-            String[] types = {"hoe", "can", "fertilizer", "sickle", "seeds"};
+            String[] types = {"hoe", "can", "sickle"};
             String[] descriptions = {
-                "§7Обрабатывает землю в области 3×3",
+                "§7Вспахивает 3×3 только внутри твоего привата",
                 "§7Ускоряет рост культур вокруг",
-                "§7Продвигает рост выбранной культуры",
-                "§7Собирает зрелую пшеницу, морковь, картофель и свёклу",
-                "§7Ускоряет рост пшеницы, корнеплодов, арбузов и тыкв"
+                "§7Собирает зрелую пшеницу, морковь, картофель и свёклу"
             };
             for (int i = 0; i < types.length; i++) {
                 Item icon = createItem(types[i]);
@@ -244,7 +243,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
         FarmSession session = sessions.get(player.getUniqueId());
         if (session == null || session.menu != menu) return;
         if (slot >= 10 && slot <= 14) {
-            String[] types = {"hoe", "can", "fertilizer", "sickle", "seeds"};
+            String[] types = {"hoe", "can", "sickle"};
             Item item = createItem(types[slot - 10]);
             if (player.getInventory().canAddItem(item)) {
                 player.getInventory().addItem(item);
@@ -264,9 +263,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
         return switch (type.toLowerCase(Locale.ROOT)) {
             case "hoe" -> named(293, 0, HOE, "§7Обрабатывает землю в области 3×3");
             case "can" -> named(326, 0, CAN, "§7Ускоряет рост культур в области 3×3");
-            case "fertilizer" -> named(351, 15, FERT, "§7Продвигает рост выбранной культуры");
             case "sickle" -> named(292, 0, SICKLE, "§7Собирает пшеницу, морковь, картофель и свёклу");
-            case "seeds" -> named(295, 0, SEEDS, "§7Ускоряет рост пшеницы, моркови, картофеля, свёклы, арбузов и тыкв");
             default -> null;
         };
     }
@@ -290,6 +287,12 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
         if (clicked == null || held == null) return;
 
         if (is(held, HOE)) {
+            // Отменяем ванильное действие всегда: кастомная мотыга не должна работать вне своего региона.
+            event.setCancelled();
+            if (!isHoeAreaInsideOwnedRegion(player, clicked)) {
+                player.sendMessage(PREFIX + "§cМотыга работает только в твоём привате. Вся область 3×3 должна находиться внутри одного твоего региона.");
+                return;
+            }
             int tilled = 0;
             for (int dx=-1; dx<=1; dx++) for (int dz=-1; dz<=1; dz++) {
                 Block soil = clicked.getLevel().getBlock(clicked.getFloorX()+dx, clicked.getFloorY(), clicked.getFloorZ()+dz);
@@ -297,19 +300,61 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
                     clicked.getLevel().setBlock(soil, Block.get(60, 0), true, true); tilled++;
                 }
             }
-            if (tilled > 0) { event.setCancelled(); player.sendMessage(PREFIX + "§aОбработано блоков: §f" + tilled); }
+            if (tilled > 0) player.sendMessage(PREFIX + "§aОбработано блоков: §f" + tilled);
+            else player.sendMessage(PREFIX + "§eВ области 3×3 нет подходящей земли.");
         } else if (is(held, CAN)) {
             int grown = growArea(clicked, 1);
             if (grown > 0) { event.setCancelled(); player.sendMessage(PREFIX + "§bЛейка ускорила рост культур: §f" + grown); }
-        } else if (is(held, FERT) || is(held, SEEDS)) {
-            if (growBlock(clicked, 3)) {
-                event.setCancelled();
-                consumeOne(player, held);
-                player.sendMessage(PREFIX + (is(held, FERT) ? "§aУдобрение ускорило рост культуры!" : "§dРост культуры ускорен!"));
-            }
         } else if (is(held, SICKLE)) {
             if (harvestWheat(clicked, player)) { event.setCancelled(); player.sendMessage(PREFIX + "§6Урожай собран и пересажен."); }
         }
+    }
+
+    /**
+     * Возвращает ID региона только если координата принадлежит именно игроку.
+     * Используем фактическую проверку NEXORA_Regions, не дублируя формат regions.yml.
+     */
+    private String ownedRegionAt(Player player, Level level, int x, int z) {
+        Plugin regionsPlugin = getServer().getPluginManager().getPlugin("NEXORA_Regions");
+        if (regionsPlugin == null || !regionsPlugin.isEnabled()) return null;
+        try {
+            Field moduleField = regionsPlugin.getClass().getDeclaredField("regions");
+            moduleField.setAccessible(true);
+            Object module = moduleField.get(regionsPlugin);
+            if (module == null) return null;
+
+            Method claimMethod = module.getClass().getDeclaredMethod("claimKeyAt", Level.class, int.class, int.class);
+            claimMethod.setAccessible(true);
+            Object claimValue = claimMethod.invoke(module, level, x, z);
+            if (!(claimValue instanceof String claimId) || claimId.isEmpty()) return null;
+
+            Method ownerMethod = module.getClass().getDeclaredMethod("ownerOf", String.class);
+            ownerMethod.setAccessible(true);
+            Object ownerValue = ownerMethod.invoke(module, claimId);
+            return player.getUniqueId().toString().equals(ownerValue) ? claimId : null;
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().warning("Не удалось проверить регион для мотыги: " + error.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Все девять блоков области должны находиться в одном и том же привате игрока.
+     * Если хотя бы один блок выходит за границу, вспашка всей области запрещается.
+     */
+    private boolean isHoeAreaInsideOwnedRegion(Player player, Block center) {
+        Level level = center.getLevel();
+        String regionId = ownedRegionAt(player, level, center.getFloorX(), center.getFloorZ());
+        if (regionId == null) return false;
+
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                String candidate = ownedRegionAt(player, level,
+                        center.getFloorX() + dx, center.getFloorZ() + dz);
+                if (!regionId.equals(candidate)) return false;
+            }
+        }
+        return true;
     }
 
     @EventHandler public void onNaturalGrow(BlockGrowEvent event) {
