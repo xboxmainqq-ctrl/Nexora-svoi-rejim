@@ -28,12 +28,16 @@ final class NewbieProtectionModule implements Listener {
         UUID id = player.getUniqueId();
         String path = "players." + id + ".protected-until";
         long until = this.store.cfg.getLong(path, 0L);
-        if (until <= 0L) {
+        if (until <= 0L && !player.hasPlayedBefore()) {
             until = System.currentTimeMillis() + PROTECTION_MILLIS;
             this.store.cfg.set(path, until);
             this.store.touch();
             this.store.flush();
             player.sendMessage(NEXORAPvP.PREFIX + "§aЗащита новичка активирована на 15 минут. §7Ты не можешь атаковать игроков и получать от них урон.");
+        } else if (until <= 0L) {
+            this.store.cfg.set(path, 0L);
+            this.store.touch();
+            this.store.flush();
         } else if (until > System.currentTimeMillis()) {
             player.sendMessage(NEXORAPvP.PREFIX + "§aЗащита новичка: §f" + seconds(until - System.currentTimeMillis()) + " сек.");
         }
