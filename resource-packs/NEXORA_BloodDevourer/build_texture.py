@@ -146,6 +146,35 @@ def paint_tile(rect, bone, face, cube_index):
     if bone.startswith("tail_") and face in ("north","south") and w >= 8 and h >= 8:
         d.line((x0+2,y0+h//2,x0+w-3,y0+h//2),fill=(20,0,15,230),width=2)
         d.line((x0+2,y0+h//2-1,x0+w-3,y0+h//2-1),fill=(148,19,43,220),width=1)
+    # Anatomical accents: restrained and confined to their own part UV tiles.
+    if bone == "head" and face == "north" and w >= 20 and h >= 18:
+        cx=x0+w//2; ey=y0+h//3
+        # Raised brow ridge and narrow molten eye highlights.
+        d.line((x0+2,ey-5,cx-3,ey-2),fill=(9,0,12,255),width=4)
+        d.line((cx+3,ey-2,x0+w-3,ey-5),fill=(9,0,12,255),width=4)
+        for ex in (x0+w//4,x0+3*w//4):
+            d.ellipse((ex-5,ey-4,ex+5,ey+4),fill=(7,0,10,255),outline=(178,12,39,255),width=1)
+            d.ellipse((ex-3,ey-2,ex+3,ey+2),fill=(255,73,18,255))
+            d.line((ex,ey-3,ex,ey+3),fill=(255,241,177,255),width=1)
+        # Symmetrical cheek scars lead into the mouth.
+        for side in (-1,1):
+            sx=cx+side*(w//3); sy=y0+h//2
+            d.line((sx,sy,sx-side*3,sy+5,sx-side*5,sy+8),fill=(8,0,12,255),width=3)
+            d.line((sx,sy,sx-side*3,sy+5),fill=(255,61,34,220),width=1)
+    if bone == "body" and face == "north" and w >= 24 and h >= 20:
+        # A single sternum line ties the rib plates together.
+        cx=x0+w//2
+        d.line((cx,y0+3,cx-1,y0+h//3,cx+1,y0+2*h//3),fill=(15,0,13,255),width=3)
+        d.line((cx,y0+4,cx,y0+2*h//3),fill=(160,17,43,235),width=1)
+    if bone in ("arm_left","arm_right") and face == "north" and w >= 10 and h >= 18:
+        # One clean vambrace seam, instead of scattered ornament.
+        d.line((x0+3,y0+h//2,x0+w-4,y0+h//2),fill=(13,0,13,255),width=3)
+        d.line((x0+4,y0+h//2-1,x0+w-5,y0+h//2-1),fill=(135,17,42,235),width=1)
+    if bone in ("leg_left","leg_right") and face == "north" and w >= 10 and h >= 18:
+        # Greave center groove and one muted edge highlight.
+        cx=x0+w//2
+        d.line((cx,y0+2,cx-1,y0+h-3),fill=(10,0,12,255),width=3)
+        d.line((cx-2,y0+3,cx-3,y0+h-4),fill=(112,17,39,220),width=1)
     # Restrained face-specific features.
     if bone == "head" and face == "north" and w >= 20 and h >= 18:
         d.rectangle((x0,y0,x0+w-1,y0+h-1),fill=(35,4,22,255))
