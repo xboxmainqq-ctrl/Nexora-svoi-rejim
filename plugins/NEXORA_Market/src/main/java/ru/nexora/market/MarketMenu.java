@@ -8,7 +8,7 @@ import java.util.Arrays;
 final class MarketMenu extends ContainerInventory {
  static final int SIZE=54;
  private final NEXORAMarket plugin; private final String title; private final MarketButton[] buttons=new MarketButton[SIZE];
- String page="browse"; int index=0; String selectedId;
+ String page="browse"; int index=0; String selectedId; String query="";
  MarketMenu(NEXORAMarket plugin,String title){super(null,InventoryType.DOUBLE_CHEST);this.plugin=plugin;this.title=title;}
  @Override public String getTitle(){return title;}
  private int physical(int slot){return plugin.swapHalves()?(slot+27)%SIZE:slot;}
