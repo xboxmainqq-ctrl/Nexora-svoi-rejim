@@ -74,9 +74,9 @@ final class KitModule {
      * Protection/Sharpness matching its level, plus the requested utility supplies.
      */
     private void migrateDonateKitContents() {
-        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 8) return;
+        if (plugin.getConfig().getInt("kits.schema-version", 0) >= 9) return;
 
-        String[] ids = {"nova", "pulse", "vortex", "eclipse", "phantom", "sovereign", "infinity"};
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
         for (int tier = 1; tier <= ids.length; tier++) {
             String path = "kits." + ids[tier - 1] + ".items";
             List<String> upgraded = new ArrayList<>();
@@ -130,10 +130,9 @@ final class KitModule {
         for (String id : ids) {
             plugin.getConfig().set("kits." + id + ".cooldown-hours", 48);
         }
-        plugin.getConfig().remove("kits.astral");
-        plugin.getConfig().set("kits.schema-version", 8);
+        plugin.getConfig().set("kits.schema-version", 9);
         plugin.saveConfig();
-        plugin.getLogger().info("Донат-киты обновлены: 7 привилегий, предметы и уровни чар по рангу.");
+        plugin.getLogger().info("Донат-киты обновлены: 8 привилегий, предметы и уровни чар по рангу.");
     }
 
     private int enchantedAppleCount(int tier) {
