@@ -64,9 +64,13 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         String rank = donorRank(player.getUniqueId());
         String message = getConfig().getString("join.messages." + rank, "");
         if (message != null && !message.isBlank()) {
+            String prefix = currentDonorJoinPrefix(player.getUniqueId());
+            // Older installed templates sometimes contain the internal English rank ID
+            // instead of the current rank placeholder.
+            message = message.replace(rank.toUpperCase(Locale.ROOT), prefix);
             event.setJoinMessage(message
                 .replace("%player%", player.getName())
-                .replace("%prefix%", currentDonorJoinPrefix(player.getUniqueId())));
+                .replace("%prefix%", prefix));
         }
     }
 
