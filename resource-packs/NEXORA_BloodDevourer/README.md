@@ -9,4 +9,7 @@ The slam attack also creates three expanding damaging shockwave rings after the 
 Build output: `NEXORA_BloodDevourer.mcpack`.
 
 
-Texture palette expanded in pack version 1.0.23: burgundy, violet, teal, blue, moss, ember-orange and ivory materials.
+Texture palette expanded in pack version 1.0.24: burgundy, violet, teal, blue, moss, ember-orange and ivory materials.
+ 
+
+Version 1.0.24 enlarges the creature by 25% and adds layered brow, cheek, fang, forearm, shin, neck and spine geometry. Materials are now coordinated around muted blood-red flesh, charcoal armor, aged bone and subdued teal accents.
