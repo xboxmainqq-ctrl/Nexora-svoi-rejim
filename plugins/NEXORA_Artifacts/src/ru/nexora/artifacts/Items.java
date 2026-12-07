@@ -150,4 +150,9 @@ final class Items {
     static final class ArmRoyalChest extends ArtArmor { ArmRoyalChest() { super("arm_royal_chest"); } }
     static final class ArmRoyalLegs extends ArtArmor { ArmRoyalLegs() { super("arm_royal_legs"); } }
     static final class ArmRoyalBoots extends ArtArmor { ArmRoyalBoots() { super("arm_royal_boots"); } }
+    static final class SwdNetherite extends ArtSword { SwdNetherite() { super("swd_netherite"); } }
+    static final class ArmNetheriteHelmet extends ArtArmor { ArmNetheriteHelmet() { super("arm_netherite_helmet"); } }
+    static final class ArmNetheriteChest extends ArtArmor { ArmNetheriteChest() { super("arm_netherite_chest"); } }
+    static final class ArmNetheriteLegs extends ArtArmor { ArmNetheriteLegs() { super("arm_netherite_legs"); } }
+    static final class ArmNetheriteBoots extends ArtArmor { ArmNetheriteBoots() { super("arm_netherite_boots"); } }
 }

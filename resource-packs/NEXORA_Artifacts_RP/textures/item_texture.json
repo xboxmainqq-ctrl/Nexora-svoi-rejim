@@ -65,6 +65,9 @@
     "nexora_swd_shadow": {
       "textures": "textures/items/nexora_swd_shadow"
     },
+    "nexora_swd_netherite": {
+      "textures": "textures/items/nexora_swd_netherite"
+    },
     "nexora_swd_thunder": {
       "textures": "textures/items/nexora_swd_thunder"
     },
@@ -103,6 +106,18 @@
     },
     "nexora_arm_shadow_boots": {
       "textures": "textures/items/nexora_arm_shadow_boots"
+    },
+    "nexora_arm_netherite_helmet": {
+      "textures": "textures/items/nexora_arm_netherite_helmet"
+    },
+    "nexora_arm_netherite_chest": {
+      "textures": "textures/items/nexora_arm_netherite_chest"
+    },
+    "nexora_arm_netherite_legs": {
+      "textures": "textures/items/nexora_arm_netherite_legs"
+    },
+    "nexora_arm_netherite_boots": {
+      "textures": "textures/items/nexora_arm_netherite_boots"
     },
     "nexora_arm_royal_helmet": {
       "textures": "textures/items/nexora_arm_royal_helmet"

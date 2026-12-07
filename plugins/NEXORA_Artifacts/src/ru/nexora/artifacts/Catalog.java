@@ -170,6 +170,9 @@ final class Catalog {
         add(sword("swd_thunder", "§l§eКлинок Грома", 1800, Items.SwdThunder.class, 8, 2400,
                 new String[]{"§7Небо на твоей стороне.", "§aУрон 8", "§aШанс 20% на удар молнии: +4 урона"}));
 
+        add(sword("swd_netherite", "§l§8Незеритовый меч", 2200, Items.SwdNetherite.class, 10, 3000,
+                new String[]{"§7Тёмный металл глубин.", "§aУрон 10", "§aШанс иссушить цель (Иссушение, 3 секунды)"}));
+
         // ---- armor: 4 sets of 4 pieces, a bonus for the whole set ------------------------------------------
         armorSet("dragon", "§c", "Драконий", "Драконьи",
                 new int[]{700, 1200, 1000, 600}, 1.5, 2,
@@ -183,6 +186,9 @@ final class Catalog {
         armorSet("royal", "§6", "Королевский", "Королевские",
                 new int[]{1000, 1700, 1400, 850}, 2.0, 3,
                 new String[]{"§a+4 сердца", "§aСопротивление I"}, on(HEALTH_BOOST, 1), on(RESISTANCE, 0));
+        armorSet("netherite", "§8", "Незеритовый", "Незеритовые",
+                new int[]{1300, 2200, 1800, 1100}, 2.5, 3,
+                new String[]{"§aСопротивление II", "§aСила I", "§aОгнестойкость"}, on(RESISTANCE, 1), on(STRENGTH, 0), on(FIRE_RES, 0));
     }
 
     static final class ArmorSet {

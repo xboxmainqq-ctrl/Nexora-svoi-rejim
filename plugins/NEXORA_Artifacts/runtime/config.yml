@@ -22,6 +22,11 @@ prices:
   swd_frost: 1300
   swd_shadow: 1200
   swd_thunder: 1800
+  swd_netherite: 2200
+  arm_netherite_helmet: 1300
+  arm_netherite_chest: 2200
+  arm_netherite_legs: 1800
+  arm_netherite_boots: 1100
   arm_dragon_helmet: 700
   arm_dragon_chest: 1200
   arm_dragon_legs: 1000

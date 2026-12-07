@@ -17,12 +17,14 @@ SETS = {
     "dragon": {"base": (168, 26, 38), "dark": (66, 8, 18), "light": (240, 92, 74), "accent": (255, 204, 70)},
     "frost":  {"base": (118, 188, 236), "dark": (44, 96, 160), "light": (238, 251, 255), "accent": (170, 240, 255)},
     "shadow": {"base": (56, 44, 92), "dark": (14, 9, 30), "light": (122, 100, 184), "accent": (96, 240, 255)},
+    "netherite": {"base": (78, 70, 84), "dark": (24, 20, 30), "light": (150, 140, 160), "accent": (176, 96, 230)},
     "royal":  {"base": (236, 190, 62), "dark": (134, 90, 14), "light": (255, 242, 176), "accent": (64, 150, 255)},
 }
 SWORDS = {
     "swd_rage":    {"base": (232, 80, 24), "dark": (96, 14, 6), "light": (255, 214, 120), "accent": (255, 232, 130), "glow": (255, 110, 30), "set": "dragon"},
     "swd_frost":   {"base": (150, 214, 248), "dark": (48, 100, 170), "light": (244, 253, 255), "accent": (190, 245, 255), "glow": (90, 200, 255), "set": "frost"},
     "swd_shadow":  {"base": (84, 62, 140), "dark": (18, 10, 42), "light": (160, 130, 224), "accent": (100, 240, 255), "glow": (130, 80, 230), "set": "shadow"},
+    "swd_netherite": {"base": (92, 84, 100), "dark": (26, 22, 32), "light": (170, 160, 182), "accent": (176, 96, 230), "glow": (160, 80, 230), "set": "netherite"},
     "swd_thunder": {"base": (196, 206, 230), "dark": (66, 76, 120), "light": (252, 254, 255), "accent": (255, 232, 70), "glow": (255, 224, 80), "set": "royal"},
 }
 PIECES = ["helmet", "chest", "legs", "boots"]
@@ -203,7 +205,7 @@ def armor_icon(setid, piece, size=64, ss=6):
         d.polygon([(x * u, y * u) for x, y in [(30, 27), (34, 27), (34, 32), (30, 32)]], fill=lerp(dark, acc, 0.35) + (255,))
         _emblem(d, setid, 32 * u, 17 * u, 4.2 * u, c)
         # crest: a different silhouette for each set
-        crest = {"dragon": [(14, 22), (7, 8), (22, 16)], "frost": [(26, 12), (32, 1), (38, 12)],
+        crest = {"dragon": [(14, 22), (7, 8), (22, 16)], "netherite": [(24, 12), (32, 2), (40, 12)], "frost": [(26, 12), (32, 1), (38, 12)],
                  "shadow": [(26, 10), (32, 1), (36, 10)], "royal": [(22, 12), (25, 4), (29, 10), (32, 2), (35, 10), (39, 4), (42, 12)]}[setid]
         if setid == "dragon":
             d.polygon([(x * u, y * u) for x, y in crest], fill=acc + (255,))
@@ -326,12 +328,7 @@ def build_gear(out_dir, texture_data, write_json):
         name = f"nexora_{sid}"
         sword_icon(sid).save(os.path.join(items, f"{name}.png"))
         texture_data[name] = {"textures": f"textures/items/{name}"}
-    models = os.path.join(out_dir, "textures", "models", "armor")
-    os.makedirs(models, exist_ok=True)
     for setid in SETS:
-        l1, l2 = armor_layers(setid)
-        l1.save(os.path.join(models, f"nexora_{setid}_1.png"))
-        l2.save(os.path.join(models, f"nexora_{setid}_2.png"))
         for piece in PIECES:
             name = f"nexora_arm_{setid}_{piece}"
             armor_icon(setid, piece).save(os.path.join(items, f"{name}.png"))

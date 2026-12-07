@@ -245,6 +245,11 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
                     target.addEffect(Effect.getEffect(15).setDuration(40).setAmplifier(0));
                 }
                 break;
+            case "swd_netherite":
+                if (Math.random() < 0.25) {
+                    target.addEffect(Effect.getEffect(20).setDuration(60).setAmplifier(0));
+                }
+                break;
             case "swd_thunder":
                 if (Math.random() < 0.20) {
                     event.setDamage(event.getDamage() + 4);
@@ -387,7 +392,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         section(window, 24, "pot_heal", "§l§dЗЕЛЬЯ", "§7Выпить по ПКМ", Catalog.Kind.POTION);
         section(window, 30, "swd_rage", "§l§cМЕЧИ", "§7Особый эффект при ударе", Catalog.Kind.SWORD);
         window.set(32, ChestIcons.make(icon(Catalog.get("arm_dragon_chest"), ChestIcons.paper()), "§l§9БРОНЯ",
-                "§74 комплекта по 4 части", "§7Бонус за полный комплект"), p -> go(p, new Page("sets", "")));
+                "§75 комплектов по 4 части", "§7Бонус за полный комплект"), p -> go(p, new Page("sets", "")));
     }
 
     private void section(ChestWindow window, int slot, String itemId, String name, String note, Catalog.Kind kind) {
@@ -423,7 +428,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     }
 
     private void drawSets(Player player, ChestWindow window) {
-        int[] slots = {19, 21, 23, 25};
+        int[] slots = {11, 13, 15, 29, 31};
         List<Catalog.ArmorSet> sets = Catalog.sets();
         for (int i = 0; i < sets.size() && i < slots.length; i++) {
             Catalog.ArmorSet set = sets.get(i);
