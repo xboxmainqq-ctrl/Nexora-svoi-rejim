@@ -29,16 +29,17 @@ def alloc(w, h):
     return result
 
 materials = {
-    "body": (91, 13, 37),
-    "head": (72, 8, 29),
-    "horn": (177, 139, 99),
-    "arm": (83, 10, 31),
-    "leg": (62, 8, 27),
-    "shoulder": (31, 12, 34),
-    "spike": (58, 12, 36),
-    "jaw": (129, 83, 70),
-    "tail": (70, 9, 36),
-    "waist": (47, 10, 42),
+    # One shared palette: charred crimson hide, oxblood plates, aged bone.
+    "body": (73, 9, 29),
+    "head": (78, 8, 27),
+    "horn": (139, 101, 82),
+    "arm": (73, 9, 29),
+    "leg": (68, 8, 27),
+    "shoulder": (49, 7, 25),
+    "spike": (58, 8, 27),
+    "jaw": (125, 91, 78),
+    "tail": (70, 8, 31),
+    "waist": (54, 7, 30),
 }
 def material_for(bone):
     b = bone.lower()
