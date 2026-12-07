@@ -34,12 +34,16 @@ materials = {
     "horn": (112, 78, 67), "arm": (67, 8, 27),
     "leg": (49, 6, 23), "shoulder": (42, 6, 22),
     "spike": (86, 19, 34), "jaw": (126, 91, 76),
-    "tail": (58, 7, 29), "waist": (37, 5, 23), "scar": (91, 13, 30),
+    "tail": (58, 7, 29), "waist": (37, 5, 23), "scar": (91, 13, 30), "carapace": (34, 8, 24), "bone": (137, 103, 82), "wound": (24, 1, 13), "flesh": (83, 8, 31),
 }
 def material_for(bone):
     b = bone.lower()
     if "scar" in b: return "scar"
-    if "hump" in b or "growth" in b or "nodule" in b or "bulge" in b or "ridge" in b: return "body"
+    if "wound" in b: return "wound"
+    if "bone" in b or "spur" in b or "knuckle" in b: return "bone"
+    if "carapace" in b or "rib_cage" in b: return "carapace"
+    if "lesion" in b or "tendon" in b: return "flesh"
+    if "hump" in b or "growth" in b or "nodule" in b or "bulge" in b or "ridge" in b: return "flesh"
     if "armor" in b: return "shoulder"
     if "horn" in b or "crown" in b: return "horn"
     if "jaw" in b: return "jaw"
@@ -77,6 +81,34 @@ def paint_tile(rect, bone, face, cube_index):
             col = tuple(max(0,min(255,int(c*shade + grain + mottling))) for c in base)
             img.putpixel((x0+xx,y0+yy), (*col,255))
     d = ImageDraw.Draw(img, "RGBA")
+    # Material-specific finishes make flesh, shell, bone and open wounds visibly distinct.
+    if mat == "carapace" and w >= 4 and h >= 4:
+        d.rectangle((x0+1,y0+1,x0+w-2,y0+h-2),outline=(112,25,48,255),width=max(1,min(2,w//18)))
+        d.line((x0+2,y0+2,x0+w//3,y0+1,x0+2*w//3,y0+2),fill=(164,48,61,230),width=1)
+        if w >= 9 and h >= 9:
+            for k in (1,2):
+                xx=x0+k*w//3
+                d.line((xx,y0+3,xx-1,y0+h//2,xx+2,y0+h-3),fill=(11,0,13,230),width=1)
+            d.polygon([(x0+w//2,y0+h//3),(x0+2*w//3,y0+h//2),(x0+w//2,y0+2*h//3),(x0+w//3,y0+h//2)],outline=(126,24,48,220))
+    elif mat == "bone" and w >= 3 and h >= 3:
+        d.line((x0+1,y0+1,x0+w//3,y0+h//3,x0+2*w//3,y0+2*h//3,x0+w-2,y0+h-2),fill=(222,188,148,255),width=1)
+        if w >= 7:
+            for xx in range(x0+3,x0+w-2,5):
+                d.line((xx,y0+2,xx-1,y0+h-3),fill=(82,43,43,190),width=1)
+        d.point((x0+w//2,y0+h//2),fill=(246,218,177,255))
+    elif mat == "wound" and w >= 2 and h >= 2:
+        cx=x0+w//2; cy=y0+h//2
+        d.line((x0+1,cy,x0+w-2,cy),fill=(5,0,9,255),width=max(1,min(4,h//4)))
+        if h >= 4:
+            d.line((x0+1,cy-2,x0+w//3,cy-1,cx,cy-3,x0+2*w//3,cy-1,x0+w-2,cy-2),fill=(160,12,39,255),width=1)
+            d.point((cx,cy-1),fill=(255,55,34,255))
+    elif mat == "flesh" and w >= 5 and h >= 5:
+        for _ in range(max(2,(w*h)//90)):
+            px=x0+rng.randrange(w); py=y0+rng.randrange(h)
+            rr=rng.choice((1,1,2))
+            d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=(126,20,47,100))
+        if w >= 10 and h >= 10:
+            d.arc((x0+2,y0+2,x0+w-3,y0+h-3),20,155,fill=(154,31,53,180),width=1)
     if w >= 8 and h >= 8:
         # Fine pores and restrained material grain, never a tiled checker pattern.
         for _ in range(max(1,(w*h)//180)):
