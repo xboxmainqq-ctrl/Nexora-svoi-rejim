@@ -7,6 +7,7 @@ import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
+import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.item.enchantment.Enchantment;
 import cn.nukkit.level.GameRule;
@@ -37,6 +38,17 @@ final class CombatModule implements Listener {
 
     void flush() {
         this.store.flush();
+    }
+
+    @EventHandler
+    public void onCommand(PlayerCommandPreprocessEvent event) {
+        if (!event.getMessage().startsWith("/")) {
+            return;
+        }
+        if (this.isTagged(event.getPlayer().getUniqueId())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(NEXORAPvP.PREFIX + "§cКоманды недоступны во время PvP! §7Дождись окончания боя.");
+        }
     }
 
     @EventHandler
