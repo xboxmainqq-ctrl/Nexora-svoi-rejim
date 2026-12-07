@@ -124,6 +124,9 @@ commands:
   rtp:
     description: Teleport to a random safe location
     usage: "/rtp"
+  vrtp:
+    description: Teleport to a safe location near the nearest player
+    usage: "/vrtp"
   enderchest:
     description: Open your ender chest
     usage: "/enderchest"
