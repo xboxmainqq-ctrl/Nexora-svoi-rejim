@@ -67,4 +67,4 @@ join:
     astral: "§d✦ %prefix% §f%player% §7присоединился к серверу!"
     phantom: "§7✦ %prefix% §f%player% §7возвращается из тени!"
     sovereign: "§6✦ %prefix% §f%player% §7прибыл на сервер!"
-    infinity: "§c✦ §lINFINITY §r§f%player% §7вошёл в NEXORA!"
+    infinity: "§e✦ %prefix% §f%player% §7вошёл в NEXORA!"
