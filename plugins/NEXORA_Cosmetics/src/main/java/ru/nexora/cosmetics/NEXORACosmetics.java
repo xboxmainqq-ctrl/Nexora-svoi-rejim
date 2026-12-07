@@ -501,13 +501,13 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             case "GP" -> "§6";
             default -> "§7";
         };
-        String small = switch (platform) {
-            case "PE" -> "ᴾᴱ";
-            case "PC" -> "ᴾᶜ";
-            case "GP" -> "ᴳᴾ";
-            default -> platform;
+        String compact = switch (platform) {
+            case "PE" -> "pe";
+            case "PC" -> "pc";
+            case "GP" -> "gp";
+            default -> platform.toLowerCase(Locale.ROOT);
         };
-        return " " + color + "[" + small + "]";
+        return " " + color + compact;
     }
 
     private String formattedPrefix(Player player) {
