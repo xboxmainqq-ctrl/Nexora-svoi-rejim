@@ -47,6 +47,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        migrateJoinMessages();
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
         data = new Config(new File(getDataFolder(), "players.yml"), Config.YAML);
         disableLegacyPlayerAura();
@@ -54,6 +55,24 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         getServer().getScheduler().scheduleRepeatingTask(this, this::tickAuras,
             Math.max(5, Math.min(20, getConfig().getInt("aura.interval-ticks", 5))));
         getLogger().info("NEXORA Cosmetics 1.0.0 loaded.");
+    }
+
+    /**
+     * Refresh the built-in join templates once for servers carrying older configs.
+     * Rank IDs and assigned privileges are not changed; only stale join-message text is migrated.
+     */
+    private void migrateJoinMessages() {
+        if (getConfig().getInt("config-version", 1) >= 2) return;
+        getConfig().set("join.messages.nova", "§a✦ %prefix% §f%player% §7зашёл на сервер!");
+        getConfig().set("join.messages.pulse", "§b✦ %prefix% §f%player% §7появился в NEXORA!");
+        getConfig().set("join.messages.vortex", "§3✦ %prefix% §f%player% §7вернулся в игру!");
+        getConfig().set("join.messages.eclipse", "§5✦ %prefix% §f%player% §7вошёл в мир NEXORA!");
+        getConfig().set("join.messages.astral", "§d✦ %prefix% §f%player% §7присоединился к серверу!");
+        getConfig().set("join.messages.phantom", "§7✦ %prefix% §f%player% §7возвращается из тени!");
+        getConfig().set("join.messages.sovereign", "§6✦ %prefix% §f%player% §7прибыл на сервер!");
+        getConfig().set("join.messages.infinity", "§e✦ %prefix% §f%player% §7вошёл в NEXORA!");
+        getConfig().set("config-version", 2);
+        saveConfig();
     }
 
     @EventHandler
