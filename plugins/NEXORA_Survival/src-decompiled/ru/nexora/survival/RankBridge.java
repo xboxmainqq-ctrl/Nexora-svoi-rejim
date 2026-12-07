@@ -128,18 +128,19 @@ final class RankBridge {
             catch (IllegalArgumentException ex) {
                 continue;
             }
-            if ((old = (switch (old = players.getString(rawUuid, "").toLowerCase(Locale.ROOT)) {
-                case "vip", "aurvex" -> "nova";
-                case "zyreth" -> "pulse";
-                case "premium", "veloria" -> "vortex";
-                case "kryon" -> "eclipse";
-                case "nymeris" -> "phantom";
-                case "elite", "solvex" -> "phantom";
-                case "eclyra" -> "sovereign";
-                case "legend", "nexorion" -> "infinity";
+            old = players.getString(rawUuid, "").toLowerCase(Locale.ROOT);
+            old = switch (old) {
+                case "vip", "вип", "aurvex" -> "nova";
+                case "premium", "премиум", "zyreth", "veloria" -> "pulse";
+                case "creative", "креатив" -> "vortex";
+                case "king", "король", "kryon" -> "eclipse";
+                case "nymeris", "astral", "phoenix", "феникс", "griefer", "грифер", "elite", "solvex" -> "phantom";
+                case "magister", "магистр", "eclyra" -> "sovereign";
+                case "creator", "создатель", "legend", "nexorion" -> "infinity";
                 case "chief_admin" -> "staff";
                 default -> old;
-            })).isEmpty() || old.equals("player")) continue;
+            };
+            if (old.isEmpty() || old.equals("player")) continue;
             if (this.isStaff(old)) {
                 if (!this.id(this.staff, "getAdminRankId", uuid).isEmpty()) continue;
                 this.call(this.staff, "setRank", new Class[]{UUID.class, String.class}, uuid, old);
