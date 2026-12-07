@@ -646,16 +646,19 @@ public final class NEXORADonate extends PluginBase implements Listener {
 
         String staffRank = getStaffRankId(uuid);
         if (!staffRank.isEmpty()) {
-            List<String> allowed = getConfig().getStringList("staff-ranks." + staffRank + ".commands");
-            // Empty legacy staff lists are treated as unrestricted; use a non-empty allow-list to restrict.
-            return allowed.isEmpty() || allowed.contains("*") || allowed.contains(normalized);
+            List<String> staffAllowed = getConfig().getStringList("staff-ranks." + staffRank + ".commands");
+            if (staffAllowed.isEmpty() || staffAllowed.contains("*") || staffAllowed.contains(normalized)) {
+                return true;
+            }
         }
 
+        // Administrative and donation ranks are independent: combine their access instead of
+        // allowing a staff rank to erase commands granted by a donor rank.
         String rank = getRankId(uuid);
-        List<String> allowed = rank.isEmpty()
+        List<String> donorAllowed = rank.isEmpty()
             ? getConfig().getStringList("default-commands")
             : getConfig().getStringList("privileges." + rank + ".commands");
-        return allowed.contains("*") || allowed.contains(normalized);
+        return donorAllowed.contains("*") || donorAllowed.contains(normalized);
     }
 
     /** Unified permission-node check for donation and administrative ranks. */
@@ -665,12 +668,14 @@ public final class NEXORADonate extends PluginBase implements Listener {
 
         String staffRank = getStaffRankId(uuid);
         if (!staffRank.isEmpty()) {
-            List<String> allowed = getConfig().getStringList("staff-ranks." + staffRank + ".permissions");
-            return allowed.contains("*") || allowed.contains(normalized);
+            List<String> staffAllowed = getConfig().getStringList("staff-ranks." + staffRank + ".permissions");
+            if (staffAllowed.contains("*") || staffAllowed.contains(normalized)) return true;
         }
 
+        // Keep donor permissions (for example fly) even when the player also has a staff rank.
         String rank = getRankId(uuid);
-        return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".permissions").contains(normalized);
+        return !rank.isEmpty()
+            && getConfig().getStringList("privileges." + rank + ".permissions").contains(normalized);
     }
 
     /** Alias for plugins that prefer an access-oriented API name. */
