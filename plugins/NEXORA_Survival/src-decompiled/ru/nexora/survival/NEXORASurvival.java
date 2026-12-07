@@ -89,11 +89,11 @@ extends PluginBase {
     }
 
     /**
-     * Version 2 of the price list: every sell price is about twice as high (farm three times). The shop and the
-     * seller (NEXORA_Seller) follow these numbers, so an older config is brought up to date once.
+     * Version 3: increase the version-2 sell prices by 2.5x once. The seller follows these caps,
+     * and the shop recalculates its minimum markup from the updated values.
      */
     private void ensureSellPrices() {
-        if (this.getConfig().getInt("economy.sell-prices-version", 1) >= 2) {
+        if (this.getConfig().getInt("economy.sell-prices-version", 1) >= 3) {
             return;
         }
         int[][] prices = {
@@ -105,11 +105,11 @@ extends PluginBase {
             {334, 6}, {341, 8}, {367, 2}, {375, 6}
         };
         for (int[] price : prices) {
-            this.getConfig().set("economy.sell-prices." + price[0] + ".price", price[1]);
+            this.getConfig().set("economy.sell-prices." + price[0] + ".price", (int) Math.round(price[1] * 2.5d));
         }
-        this.getConfig().set("economy.sell-prices-version", 2);
+        this.getConfig().set("economy.sell-prices-version", 3);
         this.saveConfig();
-        this.getLogger().info("Цены скупки обновлены до версии 2 (примерно x2, ферма x3).");
+        this.getLogger().info("Цены скупки повышены в 2,5 раза (версия 3).");
     }
 
     private void ensureDonateKit() {
