@@ -1,0 +1,32 @@
+# NEXORA_Artifacts: цены в NexCoin. Название предмета: сумма.
+prices:
+  sph_gale: 600
+  sph_magma: 700
+  sph_lunar: 800
+  sph_shadow: 1100
+  sph_vampire: 1500
+  sph_titan: 1800
+  tal_hawk: 500
+  tal_aqua: 400
+  tal_miner: 600
+  tal_satiety: 500
+  tal_aegis: 900
+  tal_warlord: 1000
+  pot_rage: 150
+  pot_swift: 120
+  pot_stone: 150
+  pot_heal: 200
+  pot_dive: 100
+  pot_fire: 130
+
+# Как часто (в тиках, 20 = 1 секунда) выдаются эффекты сфер и талисманов.
+effect-interval-ticks: 10
+
+# Сфера Вампира: какая часть нанесённого урона возвращается здоровьем (0.25 = 25%).
+vampire-lifesteal: 0.25
+# Сфера Тени: шанс уклониться от удара (0.12 = 12%).
+shadow-dodge-chance: 0.12
+# Сфера Магмы: сколько секунд горит тот, кто ударил владельца.
+magma-ignite-seconds: 4
+# Пауза между двумя правыми кликами (телефоны шлют клик дважды).
+use-cooldown-ms: 400

@@ -1,0 +1,60 @@
+{
+  "resource_pack_name": "nexora_artifacts",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "nexora_sph_gale": {
+      "textures": "textures/items/nexora_sph_gale"
+    },
+    "nexora_sph_magma": {
+      "textures": "textures/items/nexora_sph_magma"
+    },
+    "nexora_sph_lunar": {
+      "textures": "textures/items/nexora_sph_lunar"
+    },
+    "nexora_sph_shadow": {
+      "textures": "textures/items/nexora_sph_shadow"
+    },
+    "nexora_sph_vampire": {
+      "textures": "textures/items/nexora_sph_vampire"
+    },
+    "nexora_sph_titan": {
+      "textures": "textures/items/nexora_sph_titan"
+    },
+    "nexora_tal_hawk": {
+      "textures": "textures/items/nexora_tal_hawk"
+    },
+    "nexora_tal_aqua": {
+      "textures": "textures/items/nexora_tal_aqua"
+    },
+    "nexora_tal_miner": {
+      "textures": "textures/items/nexora_tal_miner"
+    },
+    "nexora_tal_satiety": {
+      "textures": "textures/items/nexora_tal_satiety"
+    },
+    "nexora_tal_aegis": {
+      "textures": "textures/items/nexora_tal_aegis"
+    },
+    "nexora_tal_warlord": {
+      "textures": "textures/items/nexora_tal_warlord"
+    },
+    "nexora_pot_rage": {
+      "textures": "textures/items/nexora_pot_rage"
+    },
+    "nexora_pot_swift": {
+      "textures": "textures/items/nexora_pot_swift"
+    },
+    "nexora_pot_stone": {
+      "textures": "textures/items/nexora_pot_stone"
+    },
+    "nexora_pot_heal": {
+      "textures": "textures/items/nexora_pot_heal"
+    },
+    "nexora_pot_dive": {
+      "textures": "textures/items/nexora_pot_dive"
+    },
+    "nexora_pot_fire": {
+      "textures": "textures/items/nexora_pot_fire"
+    }
+  }
+}

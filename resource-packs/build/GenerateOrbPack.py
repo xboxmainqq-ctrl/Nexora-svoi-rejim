@@ -26,9 +26,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-OUT_DIR = os.path.join(ROOT, "resource-packs", "NEXORA_Orbs_3D")
-OUT_PACK = os.path.join(ROOT, "resource-packs", "NEXORA_Orbs_3D.mcpack")
-DIST_PACK = os.path.join(ROOT, "dist", "resource-packs", "NEXORA_Orbs_3D.mcpack")
+OUT_DIR = os.path.join(ROOT, "resource-packs", "NEXORA_Artifacts_RP")
+OUT_PACK = os.path.join(ROOT, "resource-packs", "NEXORA_Artifacts.mcpack")
+DIST_PACK = os.path.join(ROOT, "dist", "resource-packs", "NEXORA_Artifacts.mcpack")
 
 # ---------------------------------------------------------------------------------------------------------
 # HAND TUNING. Units are 1/16 of a block. If the sphere sits wrong in the hand, change these and run again.
@@ -78,17 +78,44 @@ TYPES["vital"] = {
     "dark": (8, 90, 45), "mid": (40, 200, 100), "light": (170, 255, 190), "accent": (235, 255, 230),
     "bead": (120, 240, 150), "shard": (220, 255, 225),
 }
+# --- NEXORA_Artifacts: own spheres (item ids nexora:sph_*) -----------------------------------------------
+TYPES["vampire"] = {"dark": (60, 0, 16), "mid": (170, 10, 45), "light": (255, 110, 130), "accent": (255, 200, 205),
+                    "bead": (230, 40, 70), "shard": (255, 160, 170)}
+TYPES["shadow"] = {"dark": (8, 6, 28), "mid": (60, 36, 130), "light": (150, 120, 230), "accent": (110, 235, 255),
+                   "bead": (120, 90, 220), "shard": (150, 240, 255)}
+TYPES["titan"] = {"dark": (110, 70, 10), "mid": (232, 170, 40), "light": (255, 232, 150), "accent": (255, 250, 215),
+                  "bead": (255, 200, 70), "shard": (255, 240, 170)}
+TYPES["gale"] = {"dark": (30, 110, 110), "mid": (110, 225, 205), "light": (225, 255, 248), "accent": (255, 255, 255),
+                 "bead": (190, 250, 238), "shard": (245, 255, 252)}
+TYPES["magma"] = {"dark": (40, 10, 6), "mid": (170, 40, 10), "light": (255, 140, 40), "accent": (255, 230, 90),
+                  "bead": (255, 110, 30), "shard": (255, 200, 80)}
+TYPES["lunar"] = {"dark": (50, 50, 90), "mid": (170, 175, 225), "light": (240, 242, 255), "accent": (255, 255, 235),
+                  "bead": (210, 215, 255), "shard": (250, 250, 225)}
+ART_SPHERES = {
+    "sph_gale": ("gale", 1), "sph_magma": ("magma", 2), "sph_lunar": ("lunar", 2),
+    "sph_shadow": ("shadow", 2), "sph_vampire": ("vampire", 3), "sph_titan": ("titan", 3),
+}
+# --- NEXORA_Artifacts: talismans (item ids nexora:tal_*), flat 2D icons ------------------------------------
+TAL = {
+    "tal_hawk":    {"dark": (20, 90, 150), "mid": (70, 175, 245), "light": (190, 232, 255), "accent": (255, 255, 255)},
+    "tal_aqua":    {"dark": (5, 80, 100), "mid": (20, 190, 200), "light": (150, 245, 240), "accent": (235, 255, 255)},
+    "tal_miner":   {"dark": (70, 45, 25), "mid": (160, 110, 60), "light": (235, 190, 120), "accent": (255, 240, 200)},
+    "tal_satiety": {"dark": (120, 40, 5), "mid": (240, 120, 30), "light": (255, 205, 110), "accent": (255, 248, 220)},
+    "tal_aegis":   {"dark": (40, 50, 85), "mid": (110, 135, 190), "light": (210, 225, 250), "accent": (255, 255, 255)},
+    "tal_warlord": {"dark": (90, 5, 20), "mid": (205, 30, 55), "light": (255, 140, 150), "accent": (255, 232, 232)},
+}
+POT = {
+    "pot_rage":  {"liq": (235, 50, 30), "liq2": (255, 150, 40), "glass": (255, 225, 215)},
+    "pot_swift": {"liq": (30, 190, 255), "liq2": (170, 250, 255), "glass": (225, 250, 255)},
+    "pot_stone": {"liq": (120, 118, 130), "liq2": (200, 196, 205), "glass": (235, 235, 245)},
+    "pot_heal":  {"liq": (255, 60, 130), "liq2": (255, 170, 205), "glass": (255, 228, 240)},
+    "pot_dive":  {"liq": (20, 90, 215), "liq2": (60, 215, 230), "glass": (215, 238, 255)},
+    "pot_fire":  {"liq": (255, 150, 10), "liq2": (255, 232, 90), "glass": (255, 242, 210)},
+}
 TIER_COLORS = [(90, 220, 90), (255, 205, 60), (255, 70, 70)]   # I green, II yellow, III red, like the shop names
 
-# Item id -> (type, tier). "o_life" etc. are the single shop spheres, they get the middle tier look.
-ORBS = {
-    "o_life": ("life", 2), "o_storm": ("storm", 2), "o_fury": ("fury", 2), "o_abyss": ("abyss", 2),
-    "o_power_1": ("power", 1), "o_power_2": ("power", 2), "o_power_3": ("power", 3),
-    "o_guard_1": ("guard", 1), "o_guard_2": ("guard", 2), "o_guard_3": ("guard", 3),
-    "o_vital_1": ("vital", 1), "o_vital_2": ("vital", 2), "o_vital_3": ("vital", 3),
-}
-# Icon names used by NEXORA_DonShop (CustomItems$Don texture argument) -> type
-ICONS = {"nexora_o_life": "life", "nexora_o_storm": "storm", "nexora_o_fury": "fury", "nexora_o_abyss": "abyss"}
+ORBS = {}
+ORBS.update(ART_SPHERES)
 
 TIER_RADIUS = {1: 3.1, 2: 3.5, 3: 3.9}
 LAYERS = 8
@@ -425,6 +452,78 @@ def family_icon(family, tier, size=64, ss=6):
                     x0, y0 = cx + sgn * R * 1.25, cy + R * dy * 0.7
                     bd.polygon([(x0, y0 - 1.3 * u), (x0 + sgn * ln * u, y0 + (k - 1) * 3 * u), (x0, y0 + 1.3 * u)],
                                fill=lerp(ring_col, (255, 255, 255), 0.4) + (255,))
+    elif family == "vampire":  # bat wings behind, a blood drop in front
+        wing, edge, k = (46, 6, 22), (235, 50, 80), 0.84
+        for sgn in (-1, 1):
+            def P(a, b):
+                return (cx + sgn * R * a * k, cy + R * b * k)
+            pts = [P(0.85, -0.2), P(1.55, -1.25), P(2.05, -0.85), P(1.95, -0.1), P(1.65, 0.2),
+                   P(1.45, 0.75), P(1.2, 0.3), P(0.95, 0.75), P(0.85, 0.4)]
+            bd.polygon(pts, fill=wing + (255,))
+            bd.line(pts + [pts[0]], fill=edge + (255,), width=int(1.3 * u))
+        px, py, rr = cx + R * 0.02, cy + R * 0.12, R * 0.30
+        drop = [(px, py - rr * 2.0)] + [(px + rr * math.cos(math.radians(t)), py + rr * 0.15 + rr * math.sin(math.radians(t)))
+                                          for t in range(210, -31, -12)]
+        fd.polygon(drop, fill=(255, 226, 230, 235))
+        fd.polygon([(x * 0.0 + px + (x - px) * 0.62, py + (y - py) * 0.62 + rr * 0.1) for x, y in drop],
+                   fill=(150, 8, 36, 235))
+    elif family == "shadow":   # dark wisps above, two glowing eyes
+        for i, t in enumerate((-0.7, 0.0, 0.7)):
+            _flame(bd, cx + t * R * 0.85, cy - R * 0.2 + abs(t) * R * 0.3, R * 0.34,
+                   R * (1.5 - 0.35 * abs(t)), (36, 20, 90), (90, 230, 255), lean=t * 0.3)
+        for sgn in (-1, 1):
+            ex, ey = cx + sgn * R * 0.34, cy + R * 0.02
+            fd.polygon([(ex - R * 0.2, ey + R * 0.06), (ex + sgn * R * 0.05, ey - R * 0.12), (ex + R * 0.2, ey + R * 0.06),
+                        (ex, ey + R * 0.14)], fill=(150, 245, 255, 255))
+    elif family == "titan":    # golden crown spikes behind, a gold band across
+        gold, gold_dk = (255, 215, 90), (130, 85, 10)
+        for i in range(5):
+            sx0 = cx + (i - 2) * R * 0.52
+            h = R * (0.85 if i % 2 == 0 else 0.58)
+            bd.polygon([(sx0 - R * 0.3, cy - R * 0.55), (sx0, cy - R * 0.55 - h), (sx0 + R * 0.3, cy - R * 0.55)],
+                       fill=gold + (255,))
+            bd.polygon([(sx0 - R * 0.12, cy - R * 0.55), (sx0, cy - R * 0.55 - h * 0.7), (sx0 + R * 0.12, cy - R * 0.55)],
+                       fill=(255, 245, 190, 255))
+        rx, ry = R * 1.12, R * 0.34
+        bbox = (cx - rx, cy + R * 0.10 - ry, cx + rx, cy + R * 0.10 + ry)
+        w = int(max(2, 2.2 * u))
+        fd.arc(bbox, 8, 172, fill=gold_dk + (255,), width=w + int(u))
+        fd.arc(bbox, 8, 172, fill=gold + (255,), width=w)
+        for ang in (35, 90, 145):
+            a = math.radians(ang)
+            fd.ellipse((cx + math.cos(a) * rx - 1.3 * u, cy + R * 0.10 + math.sin(a) * ry - 1.3 * u,
+                        cx + math.cos(a) * rx + 1.3 * u, cy + R * 0.10 + math.sin(a) * ry + 1.3 * u),
+                       fill=(255, 250, 200, 255))
+    elif family == "gale":     # wind arcs curling around the sphere
+        wc = (240, 255, 250)
+        for bb, a0, a1, wd in (((-1.55, -1.1, 1.55, 1.1), 200, 330, 1.7), ((-1.38, -0.95, 1.38, 0.95), 15, 135, 1.5),
+                               ((-1.75, -0.6, 1.75, 1.4), 150, 215, 1.3)):
+            box = (cx + bb[0] * R, cy + bb[1] * R, cx + bb[2] * R, cy + bb[3] * R)
+            fd.arc(box, a0, a1, fill=wc + (235,), width=int(wd * u))
+            ex = cx + math.cos(math.radians(a1)) * bb[2] * R
+            ey = cy + math.sin(math.radians(a1)) * bb[3] * R
+            fd.ellipse((ex - 1.4 * u, ey - 1.4 * u, ex + 1.4 * u, ey + 1.4 * u), fill=wc + (235,))
+    elif family == "magma":    # dark fire above, glowing cracks on the sphere
+        for i, t in enumerate((-0.6, 0.0, 0.6)):
+            _flame(bd, cx + t * R * 0.8, cy - R * 0.25 + abs(t) * R * 0.35, R * 0.3,
+                   R * (1.25 - 0.4 * abs(t)), (150, 25, 0), (255, 160, 25), lean=t * 0.3)
+        for line, wd in ((((-0.55, -0.45), (-0.2, -0.1), (-0.38, 0.2), (0.0, 0.36), (0.12, 0.7)), 1.5),
+                         (((-0.2, -0.1), (0.15, -0.16), (0.42, -0.5)), 1.2), (((0.0, 0.36), (0.4, 0.3), (0.62, 0.5)), 1.1)):
+            pts = [(cx + a * R, cy + b * R) for a, b in line]
+            fd.line(pts, fill=(255, 120, 10, 220), width=int((wd + 1.4) * u))
+            fd.line(pts, fill=(255, 235, 110, 255), width=int(wd * u))
+    elif family == "lunar":    # crescent moon and stars
+        mask = Image.new("L", (n, n), 0)
+        md = ImageDraw.Draw(mask)
+        mx, my, mr = cx + R * 1.12, cy - R * 0.95, R * 0.62
+        md.ellipse((mx - mr, my - mr, mx + mr, my + mr), fill=255)
+        md.ellipse((mx - mr * 0.55, my - mr * 1.05, mx + mr * 1.35, my + mr * 0.85), fill=0)
+        moon = Image.new("RGBA", (n, n), (255, 252, 225, 255))
+        moon.putalpha(mask)
+        front.alpha_composite(moon)
+        _sparkle(fd, cx - R * 1.15, cy - R * 0.9, 2.8 * u)
+        _sparkle(fd, cx + R * 0.1, cy - R * 1.45, 2.0 * u, 210)
+        _sparkle(fd, cx - R * 1.3, cy + R * 0.5, 2.0 * u, 200)
     else:                      # vital: hearts and leaves
         heart_col, heart_hi = (255, 70, 112), (255, 205, 220)
         spots = [(51, 13, 4.8), (12, 17, 3.8), (55, 36, 3.4)][:tier]
@@ -486,6 +585,222 @@ def family_icon(family, tier, size=64, ss=6):
     return canvas.resize((size, size), Image.LANCZOS)
 
 
+# ------------------------------------------------------------------------------------- talisman icons
+def _rot(pts, deg, cx, cy, R):
+    a = math.radians(deg)
+    ca, sa = math.cos(a), math.sin(a)
+    return [(cx + (x * ca - y * sa) * R, cy + (x * sa + y * ca) * R) for x, y in pts]
+
+
+def _leaf(x0, y0, deg, ln, w):
+    a = math.radians(deg)
+    dx, dy = math.cos(a), math.sin(a)
+    nx, ny = -dy, dx
+    out = []
+    for i in range(9):
+        t = i / 8
+        out.append((x0 + dx * ln * t + nx * w * math.sin(math.pi * t) ** 0.8, y0 + dy * ln * t + ny * w * math.sin(math.pi * t) ** 0.8))
+    for i in range(8, -1, -1):
+        t = i / 8
+        out.append((x0 + dx * ln * t - nx * w * math.sin(math.pi * t) ** 0.8, y0 + dy * ln * t - ny * w * math.sin(math.pi * t) ** 0.8))
+    return out
+
+
+def talisman_icon(kind, size=64, ss=6):
+    """A gold medallion on a chain. The picture in the middle tells the effect."""
+    n = size * ss
+    u = n / 64.0
+    c = TAL[kind]
+    cx, cy, R = 32 * u, 37 * u, 20.5 * u
+    gold, gold_dk, gold_lt = (240, 190, 70), (120, 78, 12), (255, 238, 160)
+    canvas = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    dist = np.sqrt((x - cx) ** 2 + (y - cy) ** 2) / R
+
+    aura = np.zeros((n, n, 4), np.float32)
+    aura[..., :3] = c["mid"]
+    aura[..., 3] = np.clip(np.exp(-np.clip(dist - 0.95, 0, None) * 2.6) * (dist > 0.6), 0, 1) * 120
+    canvas.alpha_composite(_blur(Image.fromarray(aura.astype(np.uint8), "RGBA"), ss * 1.6))
+
+    d = ImageDraw.Draw(canvas)
+    # chain: two links going up to a bail ring
+    chain_dk, chain = (110, 110, 125, 255), (215, 218, 232, 255)
+    for k in range(4):
+        ly = (13 - 3.2 * k) * u
+        d.ellipse((cx - 2.0 * u, ly - 2.0 * u, cx + 2.0 * u, ly + 2.0 * u), outline=chain_dk, width=int(1.5 * u))
+        d.ellipse((cx - 2.0 * u + 0.4 * u, ly - 2.0 * u, cx + 2.0 * u + 0.4 * u, ly + 2.0 * u), outline=chain, width=int(0.9 * u))
+    d.ellipse((cx - 4.2 * u, 14.5 * u, cx + 4.2 * u, 20.5 * u), outline=gold_dk + (255,), width=int(2.1 * u))
+    d.ellipse((cx - 4.2 * u, 14.5 * u, cx + 4.2 * u, 20.5 * u), outline=gold + (255,), width=int(1.2 * u))
+
+    # gold rim, shaded from top left (light) to bottom right (dark)
+    ang = np.arctan2(y - cy, x - cx)
+    shade = 0.5 + 0.5 * np.cos(ang - math.radians(-135))
+    rim = np.zeros((n, n, 4), np.float32)
+    g0, g1, g2 = (np.array(v, np.float32) for v in (gold_dk, gold, gold_lt))
+    t = shade[..., None]
+    rim[..., :3] = np.where(t < 0.5, g0 + (g1 - g0) * (t / 0.5), g1 + (g2 - g1) * ((t - 0.5) / 0.5))
+    rim[..., 3] = np.where(dist <= 1.0, 255, 0)
+    canvas.alpha_composite(Image.fromarray(np.clip(rim, 0, 255).astype(np.uint8), "RGBA"))
+    d.ellipse((cx - R * 0.80, cy - R * 0.80, cx + R * 0.80, cy + R * 0.80), fill=gold_dk + (255,))
+
+    # inner coloured disc
+    r_in = 0.74
+    disc = np.zeros((n, n, 4), np.float32)
+    dx, dy = (x - cx) / R, (y - cy) / R
+    tt = np.clip(0.30 + 0.62 * (1.0 - dist / r_in) - 0.22 * (dx + dy), 0, 1)[..., None]
+    dk, md, lt = (np.array(c[k], np.float32) for k in ("dark", "mid", "light"))
+    disc[..., :3] = np.where(tt < 0.5, dk + (md - dk) * (tt / 0.5), md + (lt - md) * ((tt - 0.5) / 0.5))
+    disc[..., 3] = np.where(dist <= r_in, 255, 0)
+    canvas.alpha_composite(Image.fromarray(np.clip(disc, 0, 255).astype(np.uint8), "RGBA"))
+
+    # picture in the middle
+    pic = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(pic)
+    acc = tuple(c["accent"]) + (255,)
+    sh = tuple(c["dark"]) + (200,)
+    sx = 0.9 * u
+
+    def draw_poly(pts, fill=acc):
+        pd.polygon([(px + sx, py + sx) for px, py in pts], fill=sh)
+        pd.polygon(pts, fill=fill)
+
+    def draw_line(pts, w, fill=acc):
+        pd.line([(px + sx, py + sx) for px, py in pts], fill=sh, width=int(w))
+        pd.line(pts, fill=fill, width=int(w))
+
+    if kind == "tal_hawk":                         # three feathers of a wing
+        for deg, ln, wd in ((-100, 0.95, 0.15), (-78, 1.12, 0.16), (-56, 1.18, 0.16), (-34, 1.08, 0.15), (-12, 0.9, 0.14)):
+            draw_poly(_leaf(cx - 0.55 * R + (deg + 100) * 0.0, cy + 0.5 * R, deg, ln * R, wd * R))
+    elif kind == "tal_aqua":                       # water drop and a wave
+        px, py, rr = cx, cy + 0.12 * R, 0.34 * R
+        drop = [(px, py - 0.78 * R)] + [(px + rr * math.cos(math.radians(t)), py + 0.08 * R + rr * math.sin(math.radians(t)))
+                                        for t in range(212, -33, -10)]
+        draw_poly(drop)
+        pd.ellipse((px - rr * 0.55, py - 0.12 * R, px - rr * 0.15, py + 0.2 * R), fill=tuple(c["light"]) + (255,))
+        for off in (0.5,):
+            wave = [(cx + (i - 6) / 6 * 0.5 * R, cy + off * R + math.sin(i / 6 * math.pi * 2) * 0.05 * R) for i in range(13)]
+            draw_line(wave, 1.5 * u)
+    elif kind == "tal_miner":                      # pickaxe
+        handle = _rot([(-0.07, -0.55), (0.07, -0.55), (0.07, 0.72), (-0.07, 0.72)], 38, cx, cy, R)
+        head = _rot([(-0.78, -0.30), (-0.48, -0.60), (0.0, -0.72), (0.48, -0.60), (0.78, -0.30), (0.5, -0.36),
+                     (0.16, -0.44), (-0.16, -0.44), (-0.5, -0.36)], 38, cx, cy, R)
+        draw_poly(handle, fill=(255, 226, 170, 255))
+        draw_poly(head, fill=(235, 238, 248, 255))
+    elif kind == "tal_satiety":                    # apple with a leaf
+        for ox in (-0.17, 0.17):
+            rr = 0.37 * R
+            pts = [(cx + ox * R + rr * math.cos(math.radians(t)), cy + 0.16 * R + rr * math.sin(math.radians(t))) for t in range(0, 360, 15)]
+            draw_poly(pts)
+        draw_line([(cx, cy - 0.18 * R), (cx + 0.05 * R, cy - 0.5 * R)], 1.6 * u)
+        draw_poly(_leaf(cx + 0.06 * R, cy - 0.42 * R, -25, 0.5 * R, 0.14 * R))
+    elif kind == "tal_aegis":                      # shield with a cross
+        outer = [(cx - 0.5 * R, cy - 0.55 * R), (cx + 0.5 * R, cy - 0.55 * R), (cx + 0.5 * R, cy + 0.02 * R),
+                 (cx, cy + 0.72 * R), (cx - 0.5 * R, cy + 0.02 * R)]
+        draw_poly(outer)
+        inner = [(cx - 0.36 * R, cy - 0.42 * R), (cx + 0.36 * R, cy - 0.42 * R), (cx + 0.36 * R, cy - 0.02 * R),
+                 (cx, cy + 0.52 * R), (cx - 0.36 * R, cy - 0.02 * R)]
+        pd.polygon(inner, fill=tuple(c["mid"]) + (255,))
+        pd.rectangle((cx - 0.05 * R, cy - 0.4 * R, cx + 0.05 * R, cy + 0.42 * R), fill=acc)
+        pd.rectangle((cx - 0.30 * R, cy - 0.16 * R, cx + 0.30 * R, cy - 0.06 * R), fill=acc)
+    else:                                          # warlord: two crossed swords
+        for sgn in (-1, 1):
+            blade = _rot([(-0.07, -0.72), (0.0, -0.86), (0.07, -0.72), (0.07, 0.45), (-0.07, 0.45)], sgn * 42, cx, cy, R)
+            guard = _rot([(-0.26, 0.45), (0.26, 0.45), (0.26, 0.54), (-0.26, 0.54)], sgn * 42, cx, cy, R)
+            grip = _rot([(-0.05, 0.54), (0.05, 0.54), (0.05, 0.80), (-0.05, 0.80)], sgn * 42, cx, cy, R)
+            draw_poly(blade, fill=(240, 244, 255, 255))
+            draw_poly(guard, fill=(255, 214, 90, 255))
+            draw_poly(grip, fill=(150, 90, 40, 255))
+    canvas.alpha_composite(pic)
+
+    # glass shine and a small gem at the bottom
+    hl = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ImageDraw.Draw(hl).ellipse((cx - R * 0.62, cy - R * 0.66, cx - R * 0.12, cy - R * 0.30), fill=(255, 255, 255, 105))
+    canvas.alpha_composite(_blur(hl, ss * 0.8))
+    d = ImageDraw.Draw(canvas)
+    _gem(d, cx, cy + R * 1.0, 3.0 * u, tuple(c["light"]))
+    _sparkle(d, 52 * u, 17 * u, 3.4 * u)
+    _sparkle(d, 12 * u, 52 * u, 2.2 * u, 205)
+    return canvas.resize((size, size), Image.LANCZOS)
+
+
+# --------------------------------------------------------------------------------------------- potion icons
+def potion_icon(kind, size=64, ss=6):
+    n = size * ss
+    u = n / 64.0
+    c = POT[kind]
+    canvas = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    cx, cy, R = 32 * u, 41 * u, 17 * u
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    dist = np.sqrt((x - cx) ** 2 + (y - cy) ** 2) / R
+    aura = np.zeros((n, n, 4), np.float32)
+    aura[..., :3] = c["liq"]
+    aura[..., 3] = np.clip(np.exp(-np.clip(dist - 1.0, 0, None) * 2.4) * (dist > 0.7), 0, 1) * 105
+    canvas.alpha_composite(_blur(Image.fromarray(aura.astype(np.uint8), "RGBA"), ss * 1.8))
+
+    # glass silhouette: round flask body plus neck
+    body = Image.new("L", (n, n), 0)
+    bd = ImageDraw.Draw(body)
+    bd.ellipse((cx - R, cy - R, cx + R, cy + R), fill=255)
+    bd.rectangle((cx - 5.2 * u, 12 * u, cx + 5.2 * u, 30 * u), fill=255)
+    bd.rectangle((cx - 7 * u, 11 * u, cx + 7 * u, 14.5 * u), fill=255)
+    glass = Image.new("RGBA", (n, n), tuple(c["glass"]) + (70,))
+    glass.putalpha(body.point(lambda v: int(v * 70 / 255)))
+    canvas.alpha_composite(glass)
+
+    # liquid
+    level = 33 * u
+    liq = np.zeros((n, n, 4), np.float32)
+    t = np.clip((y - level) / (cy + R - level), 0, 1)[..., None]
+    l1, l2 = np.array(c["liq2"], np.float32), np.array(c["liq"], np.float32)
+    shade = np.clip(0.75 - 0.4 * ((x - cx) / R + 1) / 2, 0, 1)[..., None]
+    liq[..., :3] = (l1 + (l2 - l1) * np.clip(t * 1.4, 0, 1)) * (0.72 + 0.28 * shade)
+    wave = level + np.sin((x / u) * 0.55) * 0.9 * u
+    liq_mask = (np.array(body) > 0) & (y > wave)
+    liq[..., 3] = np.where(liq_mask, 245, 0)
+    canvas.alpha_composite(Image.fromarray(np.clip(liq, 0, 255).astype(np.uint8), "RGBA"))
+
+    d = ImageDraw.Draw(canvas)
+    # glass outline
+    edge = np.array(body.filter(ImageFilter.MaxFilter(int(1.6 * u) | 1))) - np.array(body)
+    outl = np.zeros((n, n, 4), np.uint8)
+    outl[..., :3] = c["glass"]
+    outl[..., 3] = np.where(edge > 0, 215, 0)
+    canvas.alpha_composite(Image.fromarray(outl, "RGBA"))
+    # cork
+    d.rounded_rectangle((cx - 5.2 * u, 5 * u, cx + 5.2 * u, 12.5 * u), radius=int(1.6 * u), fill=(176, 120, 64, 255), outline=(98, 60, 28, 255), width=int(1.0 * u))
+    d.line((cx - 3.4 * u, 7.5 * u, cx + 3.4 * u, 7.5 * u), fill=(214, 160, 100, 255), width=int(0.9 * u))
+    # emblem on the flask
+    ac = (255, 255, 255, 235)
+    ex, ey = cx, cy + 3 * u
+    if kind == "pot_rage":
+        _flame(d, ex, ey + 7 * u, 4.8 * u, 13 * u, (255, 240, 200), (255, 120, 30), lean=0.15)
+    elif kind == "pot_swift":
+        bolt = [(36, 31), (27, 43), (32, 43), (28, 54), (39, 40), (34, 40), (38, 31)]
+        d.polygon([(px * u, py * u) for px, py in bolt], fill=ac)
+    elif kind == "pot_stone":
+        d.polygon([(ex - 7 * u, ey + 6 * u), (ex - 5 * u, ey - 4 * u), (ex + 1 * u, ey - 8 * u), (ex + 7 * u, ey - 3 * u), (ex + 8 * u, ey + 6 * u)], fill=(245, 245, 250, 235))
+        d.line((ex - 1 * u, ey - 7 * u, ex - 2 * u, ey + 6 * u), fill=(120, 118, 130, 255), width=int(1.1 * u))
+    elif kind == "pot_heal":
+        heart(d, ex, ey + 1 * u, 8.4 * u, ac, (255, 120, 170, 255))
+    elif kind == "pot_dive":
+        px_, py_, rr = ex, ey + 3 * u, 4.6 * u
+        drop = [(px_, py_ - 10 * u)] + [(px_ + rr * math.cos(math.radians(t)), py_ + 0.4 * u + rr * math.sin(math.radians(t))) for t in range(212, -33, -12)]
+        d.polygon(drop, fill=ac)
+    else:
+        _sparkle(d, ex, ey + 1 * u, 8.5 * u, 245)
+    # bubbles and shine
+    for bx, by, br in ((cx - 7 * u, 47 * u, 1.5 * u), (cx + 8 * u, 43 * u, 1.1 * u), (cx - 3 * u, 54 * u, 1.0 * u)):
+        d.ellipse((bx - br, by - br, bx + br, by + br), outline=(255, 255, 255, 190), width=max(1, int(0.5 * u)))
+    hl = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ImageDraw.Draw(hl).ellipse((cx - 13 * u, cy - 11 * u, cx - 7.5 * u, cy + 1 * u), fill=(255, 255, 255, 120))
+    ImageDraw.Draw(hl).rectangle((cx - 3.6 * u, 15 * u, cx - 2.2 * u, 28 * u), fill=(255, 255, 255, 110))
+    canvas.alpha_composite(_blur(hl, ss * 0.6))
+    d = ImageDraw.Draw(canvas)
+    _sparkle(d, 52 * u, 22 * u, 3.4 * u)
+    _sparkle(d, 11 * u, 30 * u, 2.2 * u, 200)
+    return canvas.resize((size, size), Image.LANCZOS)
+
+
 # ------------------------------------------------------------------------------------------------------ build
 def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -502,11 +817,10 @@ def build():
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "NEXORA Orbs 3D",
-            "description": "3D-сферы для NEXORA_DonShop: видны в правой и в левой руке",
-            "uuid": "5a1d7c42-9be3-4f60-8c1a-3e7d2b90f6a5", "version": [1, 0, 0], "min_engine_version": [1, 20, 0],
+            "name": "NEXORA Artifacts", "description": "Сферы, талисманы и зелья NEXORA: 3D-сферы в руке и иконки",
+            "uuid": "e4b7a1d9-3c52-4f08-9d6a-1b8e5f20c7a3", "version": [1, 0, 0], "min_engine_version": [1, 20, 0],
         },
-        "modules": [{"type": "resources", "uuid": "c2f8e6b1-47d9-4a35-b0e2-7a19d4c3e8f6", "version": [1, 0, 0]}],
+        "modules": [{"type": "resources", "uuid": "07d3f9c8-5a1e-4b64-8e2f-c9a4b6d13e75", "version": [1, 0, 0]}],
     }
     write_json(os.path.join(OUT_DIR, "manifest.json"), manifest)
 
@@ -517,26 +831,29 @@ def build():
     for item_id, (kind, tier) in ORBS.items():
         write_json(os.path.join(OUT_DIR, "attachables", f"{item_id}.json"), attachable(item_id, kind, tier))
 
-    for kind, colors in TYPES.items():
+    for kind in sorted({k for k, _ in ORBS.values()}):
         p = os.path.join(OUT_DIR, "textures", "models", "orbs", f"{kind}.png")
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        model_texture(colors).save(p)
+        model_texture(TYPES[kind]).save(p)
 
     data = {}
-    for fam in ("power", "guard", "vital"):
-        for tier in (1, 2, 3):
-            name = f"nexora_o_{fam}_{tier}"
-            p = os.path.join(OUT_DIR, "textures", "items", f"{name}.png")
-            os.makedirs(os.path.dirname(p), exist_ok=True)
-            family_icon(fam, tier).save(p)
-            data[name] = {"textures": f"textures/items/{name}"}
-    for name, kind in ICONS.items():
+    for item_id, (kind, tier) in ART_SPHERES.items():
+        name = f"nexora_{item_id}"
         p = os.path.join(OUT_DIR, "textures", "items", f"{name}.png")
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        icon(kind, TYPES[kind]).save(p)
+        family_icon(kind, tier).save(p)
+        data[name] = {"textures": f"textures/items/{name}"}
+    for item_id in TAL:
+        name = f"nexora_{item_id}"
+        p = os.path.join(OUT_DIR, "textures", "items", f"{name}.png")
+        talisman_icon(item_id).save(p)
+        data[name] = {"textures": f"textures/items/{name}"}
+    for item_id in POT:
+        name = f"nexora_{item_id}"
+        potion_icon(item_id).save(os.path.join(OUT_DIR, "textures", "items", f"{name}.png"))
         data[name] = {"textures": f"textures/items/{name}"}
     write_json(os.path.join(OUT_DIR, "textures", "item_texture.json"),
-               {"resource_pack_name": "nexora_orbs_3d", "texture_name": "atlas.items", "texture_data": data})
+               {"resource_pack_name": "nexora_artifacts", "texture_name": "atlas.items", "texture_data": data})
 
     with open(os.path.join(OUT_DIR, "README.txt"), "w", encoding="utf-8") as f:
         f.write(README)
@@ -548,17 +865,17 @@ def build():
                 full = os.path.join(d, fn)
                 z.write(full, os.path.relpath(full, OUT_DIR))
     shutil.copy(OUT_PACK, DIST_PACK)
-    print("built", OUT_PACK, os.path.getsize(OUT_PACK), "bytes;", len(ORBS), "attachables")
+    print("built", OUT_PACK, os.path.getsize(OUT_PACK), "bytes;", len(ORBS), "attachables;", len(TAL), "talismans;", len(POT), "potions")
 
 
-README = """NEXORA Orbs 3D 1.0.0
+README = """NEXORA Artifacts 1.0.0 (ресурс-пак к плагину NEXORA_Artifacts)
 
-3D-модели сфер из NEXORA_DonShop. Один и тот же предмет показывается в правой руке и в левой руке.
-Ставь пак ВЫШЕ NEXORA_DonShop_Items в resource_packs.yml. Для отдельных иконок 9 сфер нужен NEXORA_DonShop 1.5.3
-(plugins/NEXORA_DonShop/NEXORA_DonShop-1.5.3.jar): в нём каждая сфера ссылается на свою иконку.
+Сферы (3D-модель в правой и в левой руке): sph_gale, sph_magma, sph_lunar, sph_shadow, sph_vampire, sph_titan.
+Талисманы (плоская иконка-медальон): tal_hawk, tal_aqua, tal_miner, tal_satiety, tal_aegis, tal_warlord.
+Зелья (иконка-колба): pot_rage, pot_swift, pot_stone, pot_heal, pot_dive, pot_fire.
 
-Идентификаторы: nexora:o_life, o_storm, o_fury, o_abyss, o_power_1..3, o_guard_1..3, o_vital_1..3.
-I ступень: сфера и одно кольцо. II: два кольца. III: два кольца и четыре осколка.
+Положи NEXORA_Artifacts.mcpack в resource_packs и добавь в resource_packs.yml. Старые паки NEXORA_DonShop_Items и
+NEXORA_Orbs_3D убери вместе со старым DonShop.
 
 Если сфера сидит в руке не там, поправь блок HAND TUNING в resource-packs/build/GenerateOrbPack.py
 и запусти скрипт ещё раз.
