@@ -162,7 +162,8 @@ final class RankBridge {
 
     private boolean isStaff(String id) {
         return switch (id) {
-            case "helper", "junior_moder", "moder", "senior_moder", "admin", "staff", "chief_admin" -> true;
+            case "junior_helper", "helper", "senior_helper", "junior_moder",
+                 "moder", "senior_moder", "admin", "staff", "chief_admin" -> true;
             default -> false;
         };
     }
