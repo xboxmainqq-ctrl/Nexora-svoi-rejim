@@ -117,11 +117,11 @@ final class ReportModule {
         ArrayList<Integer> ids = new ArrayList<Integer>();
         for (String key : all.getKeys(false)) {
             try {
-                id2 = Integer.parseInt(key);
+                int parsedId = Integer.parseInt(key);
                 if (!this.store.cfg.getString("reports." + key + ".status", "open").equals("open")) continue;
-                ids.add(id2);
+                ids.add(parsedId);
             }
-            catch (NumberFormatException id2) {}
+            catch (NumberFormatException ignored) {}
         }
         ids.sort(Comparator.reverseOrder());
         sender.sendMessage("\u00a78\u00a7m------------------------");
