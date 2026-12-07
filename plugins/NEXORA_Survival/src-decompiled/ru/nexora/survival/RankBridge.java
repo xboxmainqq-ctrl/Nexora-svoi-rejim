@@ -134,7 +134,8 @@ final class RankBridge {
                 case "premium", "премиум", "zyreth", "veloria" -> "pulse";
                 case "creative", "креатив" -> "vortex";
                 case "king", "король", "kryon" -> "eclipse";
-                case "nymeris", "astral", "phoenix", "феникс", "griefer", "грифер", "elite", "solvex" -> "phantom";
+                case "nymeris", "astral", "phoenix", "феникс" -> "astral";
+                case "griefer", "грифер", "elite", "solvex" -> "phantom";
                 case "magister", "магистр", "eclyra" -> "sovereign";
                 case "creator", "создатель", "legend", "nexorion" -> "infinity";
                 case "chief_admin" -> "staff";
@@ -171,7 +172,7 @@ final class RankBridge {
 
     private boolean isDonate(String id) {
         return switch (id) {
-            case "nova", "pulse", "vortex", "eclipse", "phantom", "sovereign", "infinity" -> true;
+            case "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity" -> true;
             default -> false;
         };
     }
