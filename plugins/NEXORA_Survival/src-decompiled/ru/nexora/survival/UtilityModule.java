@@ -14,6 +14,7 @@ import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.level.Location;
 import cn.nukkit.item.Item;
 import cn.nukkit.event.player.PlayerJoinEvent;
+import cn.nukkit.potion.Effect;
 
 import java.io.File;
 import java.util.Arrays;
@@ -140,7 +141,7 @@ final class UtilityModule implements Listener {
                 return true;
             case "v":
             case "vanish":
-                vanish(sender);
+                vanish(sender, args);
                 return true;
             case "suicide":
                 suicide(sender);
@@ -207,37 +208,42 @@ final class UtilityModule implements Listener {
         if (event.getEntity() instanceof Player p && godEnabled.contains(p.getUniqueId())) event.setCancelled(true);
     }
 
-    private void vanish(CommandSender sender) {
+    private void vanish(CommandSender sender, String[] args) {
         Player p = player(sender);
         if (p == null) return;
         if (!hasGrieferAccess(p)) {
             p.sendMessage(PREFIX + "§cКоманда доступна с привилегии §4ГРИФЕР§c и выше.");
             return;
         }
+
         UUID id = p.getUniqueId();
-        boolean hide = !vanished.contains(id);
-        if (hide) vanished.add(id); else vanished.remove(id);
-        for (Player online : plugin.getServer().getOnlinePlayers().values()) {
-            if (online != p) setHidden(online, p, hide);
+        boolean turnOff = args.length > 0 && args[0].equalsIgnoreCase("off");
+        boolean enabled = vanished.contains(id);
+        if (turnOff) {
+            if (enabled) {
+                vanished.remove(id);
+                p.removeEffect(Effect.INVISIBILITY);
+            }
+            p.sendMessage(PREFIX + "§eНевидимость выключена.");
+            return;
         }
-        p.sendMessage(PREFIX + (hide ? "§aВаниш включён." : "§eВаниш выключен."));
-    }
 
-    private void setHidden(Player viewer, Player target, boolean hide) {
-        try {
-            Method method = viewer.getClass().getMethod(hide ? "hidePlayer" : "showPlayer", Player.class);
-            method.invoke(viewer, target);
-        } catch (ReflectiveOperationException ex) {
-            plugin.getLogger().warning("Не удалось переключить ваниш: " + ex.getMessage());
-        }
-    }
-
-    @EventHandler
-    public void onVanishJoin(PlayerJoinEvent event) {
-        Player joining = event.getPlayer();
-        for (UUID id : vanished) {
-            Player hidden = plugin.getServer().getPlayer(id).orElse(null);
-            if (hidden != null && hidden != joining) setHidden(joining, hidden, true);
+        if (enabled) {
+            vanished.remove(id);
+            p.removeEffect(Effect.INVISIBILITY);
+            p.sendMessage(PREFIX + "§eНевидимость выключена. Используй §f/v §eдля повторного включения.");
+        } else {
+            Effect invisibility = Effect.getEffect(Effect.INVISIBILITY);
+            if (invisibility == null) {
+                p.sendMessage(PREFIX + "§cЭффект невидимости недоступен на этом ядре.");
+                return;
+            }
+            invisibility.setDuration(Integer.MAX_VALUE);
+            invisibility.setAmplifier(0);
+            invisibility.setVisible(false);
+            p.addEffect(invisibility);
+            vanished.add(id);
+            p.sendMessage(PREFIX + "§aНевидимость включена. Выключить: §f/v off");
         }
     }
 
