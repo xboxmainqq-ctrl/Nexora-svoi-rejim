@@ -60,7 +60,7 @@ commands:
   kit:
     description: Receive a kit
     usage: "/kit [name] | /kit preview <name> | /kit give <player> <name> (admin)"
-    aliases: ["kits"]
+    aliases: ["kits", "набор", "наборы"]
   kick:
     description: Kick a player (admin)
     usage: "/kick <player> <reason>"
