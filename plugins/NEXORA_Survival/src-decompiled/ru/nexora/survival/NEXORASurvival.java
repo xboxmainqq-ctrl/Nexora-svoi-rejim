@@ -175,7 +175,7 @@ extends PluginBase {
         if (sender instanceof Player player && !isAdmin(sender)
                 && !this.rankBridge.hasCommand(player.getUniqueId(), name)
                 && !(name.equals("fly") && player.hasPermission("nexora.survival.fly"))
-                && !name.equals("rtp") && !name.equals("music") && !name.equals("snow")
+                && !name.equals("rtp") && !name.equals("vrtp") && !name.equals("music") && !name.equals("snow")
                 && !name.equals("god") && !name.equals("v") && !name.equals("vanish")) {
             player.sendMessage(PREFIX + "§cЭта команда недоступна для твоей привилегии.");
             return true;
