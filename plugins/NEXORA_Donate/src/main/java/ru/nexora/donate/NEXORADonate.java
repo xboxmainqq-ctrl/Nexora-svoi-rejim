@@ -182,7 +182,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
         String[] staffRanks = {"junior_helper", "helper", "senior_helper", "junior_moder", "moder", "senior_moder", "admin", "staff"};
         for (String staffRank : staffRanks) {
             String staffPath = "staff-ranks." + staffRank;
-            if (!getConfig().exists(staffPath + ".commands")) {
+            List<String> staffCommands = getConfig().getStringList(staffPath + ".commands");
+            // An empty legacy list must not lock every staff member out of every command.
+            // Use an explicit non-empty list to restrict a staff rank.
+            if (!getConfig().exists(staffPath + ".commands") || staffCommands.isEmpty()) {
                 getConfig().set(staffPath + ".commands", List.of("*"));
                 changed = true;
             }
@@ -637,13 +640,17 @@ public final class NEXORADonate extends PluginBase implements Listener {
             default -> normalized;
         };
 
+        // Only commands explicitly listed as managed are subject to rank restrictions.
+        // This lets other plugins keep their own commands (for example /cosmetics) working.
+        if (!getConfig().getStringList("managed-commands").contains(normalized)) return true;
+
         String staffRank = getStaffRankId(uuid);
         if (!staffRank.isEmpty()) {
             List<String> allowed = getConfig().getStringList("staff-ranks." + staffRank + ".commands");
-            return allowed.contains("*") || allowed.contains(normalized);
+            // Empty legacy staff lists are treated as unrestricted; use a non-empty allow-list to restrict.
+            return allowed.isEmpty() || allowed.contains("*") || allowed.contains(normalized);
         }
 
-        if (!getConfig().getStringList("managed-commands").contains(normalized)) return true;
         String rank = getRankId(uuid);
         List<String> allowed = rank.isEmpty()
             ? getConfig().getStringList("default-commands")
