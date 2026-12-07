@@ -66,7 +66,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         if (message != null && !message.isBlank()) {
             event.setJoinMessage(message
                 .replace("%player%", player.getName())
-                .replace("%prefix%", getDonatePrefix(player.getUniqueId())));
+                .replace("%prefix%", currentDonorJoinPrefix(player.getUniqueId())));
         }
     }
 
@@ -195,6 +195,26 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             return "";
         }
+    }
+
+    /**
+     * Use the approved Russian privilege labels in join chat even when an older
+     * installed config still contains legacy English rank titles.
+     */
+    private String currentDonorJoinPrefix(UUID uuid) {
+        String rank = donorRank(uuid);
+        String current = switch (rank) {
+            case "nova" -> "§aВИП";
+            case "pulse" -> "§bПРЕМИУМ";
+            case "vortex" -> "§dКРЕАТИВ";
+            case "eclipse" -> "§6КОРОЛЬ";
+            case "astral" -> "§cФЕНИКС";
+            case "phantom" -> "§4ГРИФЕР";
+            case "sovereign" -> "§5МАГИСТР";
+            case "infinity" -> "§eСОЗДАТЕЛЬ";
+            default -> "";
+        };
+        return current.isEmpty() ? getDonatePrefix(uuid) : current;
     }
 
     private String staffRank(UUID uuid) {
