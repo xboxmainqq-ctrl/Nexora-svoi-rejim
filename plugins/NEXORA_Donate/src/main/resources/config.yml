@@ -1,4 +1,4 @@
-config-version: 16
+config-version: 17
 cosmetics:
   chat:
     # %prefix% is replaced by the player's rank prefix; %1$s = player name, %2$s = message.
@@ -55,7 +55,7 @@ subtitle: "§7Привилегии, команды и дополнительны
 purchase-enabled: false
 display-order: [nova, pulse, vortex, eclipse, astral, phantom, sovereign, infinity]
 managed-commands: [balance, pay, baltop, eco, sethome, home, delhome, homes, spawn, setspawn, warp, setwarp, delwarp, tpa, tpaccept, tpdeny, kit, kick, ban, unban, mute, unmute, report, reports, clan, cc, shop, msg, reply, ignore, afk, back, heal, feed, rtp, enderchest, trash, playtime, seen, rules, ping, near, fly, suicide, hat, repair, craft, anvil, top, ext, gear]
-default-commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report]
+default-commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, playtime, seen, rules, ping, suicide, report]
 
 # Administrative ranks from NEXORA_AdminRanks.
 # "*" keeps the current staff command access; replace it with an explicit list to restrict a rank.
