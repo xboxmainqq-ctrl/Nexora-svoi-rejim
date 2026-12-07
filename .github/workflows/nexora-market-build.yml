@@ -1,0 +1,38 @@
+name: Build NEXORA_Market
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_Market/**"
+      - ".github/workflows/nexora-market-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nexora-dist-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build plugin
+        run: mvn -B -f plugins/NEXORA_Market/pom.xml clean package
+      - name: Stage JAR
+        run: |
+          mkdir -p plugins/NEXORA_Market/dist
+          cp plugins/NEXORA_Market/target/NEXORA_Market.jar plugins/NEXORA_Market/dist/NEXORA_Market.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Market
+          path: plugins/NEXORA_Market/dist/NEXORA_Market.jar
+          if-no-files-found: error
+      - name: Commit rebuilt JAR
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Build NEXORA_Market"
+          file_pattern: plugins/NEXORA_Market/dist/NEXORA_Market.jar
