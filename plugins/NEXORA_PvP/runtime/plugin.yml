@@ -5,9 +5,3 @@ api: ["1.0.0"]
 softdepend: ["NEXORA_Donate"]
 author: NEXORA
 description: "PvP combat, privilege kits, combat logout protection, stats and ender pearl cooldown"
-
-commands:
-  kit:
-    description: Открыть меню PvP-китов
-    usage: "/kit [название]"
-    aliases: ["kits", "набор", "наборы"]
