@@ -711,7 +711,8 @@ implements Listener {
         p.sendMessage("\u00a78\u00a7m------------------------");
         p.sendMessage("\u00a77\u0423\u0447\u0430\u0441\u0442\u043d\u0438\u043a\u0438:");
         p.sendMessage("\u00a7b\u2605 \u00a7f" + leaderName + " \u00a78\u2014 \u043b\u0438\u0434\u0435\u0440");
-        for (String member : members) {
+        for (Object rawMember : members) {
+            String member = String.valueOf(rawMember);
             String r = this.store.cfg.getStringList("clans." + id + ".officers").contains(member) ? "\u00a7b\u2014 \u0437\u0430\u043c\u0435\u0441\u0442\u0438\u0442\u0435\u043b\u044c" : "\u00a77\u2014 \u0443\u0447\u0430\u0441\u0442\u043d\u0438\u043a";
             p.sendMessage("\u00a78\u2022 \u00a7f" + this.onlineName(member) + " " + r);
         }
