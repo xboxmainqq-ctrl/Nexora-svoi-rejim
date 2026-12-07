@@ -67,10 +67,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
      * Fill only missing keys so server owners keep their custom descriptions and prices.
      */
     private void ensureRankDefaults() {
-        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity", "guardian"};
         String[] oldLabels = {"§8[§a§lNOVA§8]", "§8[§b§lPULSE§8]", "§8[§3§lVORTEX§8]", "§8[§5§lECLIPSE§8]", "§8[§d§lASTRAL§8]", "§8[§7§lPHANTOM§8]", "§8[§6§lSOVEREIGN§8]", "§8[§c§lINFINITY§8]", "§aNova", "§bPulse", "§3Vortex", "§5Eclipse", "§dAstral", "§8Phantom", "§6Sovereign", "§cInfinity", "§a§lNova", "§b§lPulse", "§3§lVortex", "§5§lEclipse", "§d§lAstral", "§7§lPhantom", "§6§lSovereign", "§c§lInfinity"};
-        String[] labels = {"§aВИП", "§bПРЕМИУМ", "§dКРЕАТИВ", "§6КОРОЛЬ", "§cФЕНИКС", "§4ГРИФЕР", "§5МАГИСТР", "§eСОЗДАТЕЛЬ"};
-        int[] homes = {4, 5, 6, 7, 8, 10, 12, 16};
+        String[] labels = {"§aВИП", "§bПРЕМИУМ", "§dКРЕАТИВ", "§6КОРОЛЬ", "§cФЕНИКС", "§4ГРИФЕР", "§5МАГИСТР", "§eСОЗДАТЕЛЬ", "§6§lХРАНИТЕЛЬ"};
+        int[] homes = {4, 5, 6, 7, 8, 10, 12, 16, 24};
         String[] commonCommands = {
             "balance", "pay", "baltop", "sethome", "home", "delhome", "homes", "spawn", "warp",
             "tpa", "tpaccept", "tpdeny", "kit", "clan", "cc", "shop", "msg", "reply", "ignore",
@@ -80,6 +80,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash"},
+            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
@@ -97,6 +98,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         String[] defaultCommands = commonCommands;
         String[][] permissions = {
             {}, {}, {},
+            {"nexora.survival.fly"},
             {"nexora.survival.fly"},
             {"nexora.survival.fly"},
             {"nexora.survival.fly"},
@@ -148,7 +150,8 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral"),
                 List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom"),
                 List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign"),
-                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity")
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"),
+                List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity", "guardian")
             );
             List<String> currentKits = getConfig().getStringList(base + ".kits");
             if (!currentKits.equals(kitAccess.get(i))) {
@@ -156,6 +159,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 changed = true;
             }
         }
+        if (!getConfig().exists("privileges.guardian.short")) getConfig().set("privileges.guardian.short", "§7Высшая привилегия NEXORA");
+        if (!getConfig().exists("privileges.guardian.description")) getConfig().set("privileges.guardian.description", "§7Привилегия выше Создателя. Особый статус Хранителя NEXORA с максимальными лимитами и уникальной частицей.");
+        if (!getConfig().exists("privileges.guardian.benefits")) getConfig().set("privileges.guardian.benefits", List.of("§6• §fДо 24 точек дома", "§6• §fВсе наборы предыдущих привилегий и эксклюзивный набор Хранителя", "§6• §fУникальная аура Хранителя"));
+        if (!getConfig().exists("privileges.guardian.price")) getConfig().set("privileges.guardian.price", "§eСкоро на сайте");
         List<String> managed = new ArrayList<>(getConfig().getStringList("managed-commands"));
         for (String command : managedCommands) {
             if (!managed.contains(command)) managed.add(command);
@@ -219,13 +226,13 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 }
             }
         }
-        if (getConfig().getInt("config-version", 0) < 19) {
-            getConfig().set("config-version", 19);
+        if (getConfig().getInt("config-version", 0) < 20) {
+            getConfig().set("config-version", 20);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки привилегий обновлены до версии 19: 8 рангов, команды, права и киты.");
+            getLogger().info("Настройки привилегий обновлены до версии 20: 9 рангов, команды, права и киты.");
         }
     }
 
@@ -243,6 +250,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 case "griefer", "грифер" -> "phantom";
                 case "sovereign", "magister", "магистр" -> "sovereign";
                 case "infinity", "creator", "создатель" -> "infinity";
+                case "guardian", "keeper", "хранитель" -> "guardian";
                 default -> stored;
             };
             if (!normalized.equals(stored)) {
@@ -255,9 +263,9 @@ public final class NEXORADonate extends PluginBase implements Listener {
 
     /** Add new cosmetic settings to existing installations without overwriting custom values. */
     private void ensureCosmeticDefaults() {
-        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
-        String[] aura = {"HEART", "ENDROD", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ELECTRIC_SPARK", "SCULK_SOUL", "TOTEM", "BLUE_FLAME"};
-        String[] kills = {"HEART", "ELECTRIC_SPARK", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ENDROD", "SCULK_SOUL", "TOTEM", "EXPLOSION_DEATH"};
+        String[] ids = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity", "guardian"};
+        String[] aura = {"HEART", "ENDROD", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ELECTRIC_SPARK", "SCULK_SOUL", "TOTEM", "BLUE_FLAME", "DRAGON_BREATH"};
+        String[] kills = {"HEART", "ELECTRIC_SPARK", "SOUL", "ENCHANTING_TABLE_PARTICLE", "ENDROD", "SCULK_SOUL", "TOTEM", "EXPLOSION_DEATH", "DRAGON_BREATH"};
         boolean changed = false;
         if (!getConfig().exists("cosmetics.aura.enabled")) {
             getConfig().set("cosmetics.aura.enabled", true);
@@ -269,6 +277,14 @@ public final class NEXORADonate extends PluginBase implements Listener {
         }
         if (!getConfig().exists("cosmetics.kill.enabled")) {
             getConfig().set("cosmetics.kill.enabled", true);
+            changed = true;
+        }
+        if (!getConfig().exists("cosmetics.chat.formats.guardian")) {
+            getConfig().set("cosmetics.chat.formats.guardian", "%prefix% §6§l%1$s§r§7: §f%2$s");
+            changed = true;
+        }
+        if (!getConfig().exists("cosmetics.join.messages.guardian")) {
+            getConfig().set("cosmetics.join.messages.guardian", "§6✦ §lХРАНИТЕЛЬ §f%player% §7вошёл в NEXORA!");
             changed = true;
         }
         for (int i = 0; i < ids.length; i++) {
@@ -323,7 +339,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             return true;
         }
         if (args.length < 2) {
-            sender.sendMessage("§e/donaterank <игрок> <ВИП|ПРЕМИУМ|КРЕАТИВ|КОРОЛЬ|ФЕНИКС|ГРИФЕР|МАГИСТР|СОЗДАТЕЛЬ|remove>");
+            sender.sendMessage("§e/donaterank <игрок> <ВИП|ПРЕМИУМ|КРЕАТИВ|КОРОЛЬ|ФЕНИКС|ГРИФЕР|МАГИСТР|СОЗДАТЕЛЬ|ХРАНИТЕЛЬ|remove>");
             return true;
         }
         Player target = getServer().getPlayer(args[0]);
@@ -353,6 +369,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             case "грифер", "griefer" -> "phantom";
             case "магистр", "magister" -> "sovereign";
             case "создатель", "creator" -> "infinity";
+            case "хранитель", "guardian", "keeper" -> "guardian";
             default -> rankInput;
         };
         if (rank.equals("remove") || rank.equals("none")) {
@@ -552,7 +569,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
     /** Grant a donation rank only when it is strictly higher than the player's current rank. */
     public boolean grantRankIfHigher(UUID uuid, String requestedRank) {
         if (uuid == null || requestedRank == null) return false;
-        String[] order = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
+        String[] order = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity", "guardian"};
         String target = requestedRank.toLowerCase(Locale.ROOT);
         int targetLevel = -1;
         int currentLevel = -1;
