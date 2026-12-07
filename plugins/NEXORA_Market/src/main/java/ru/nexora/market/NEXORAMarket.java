@@ -139,7 +139,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   buyer.getInventory().addItem(item);
   if(!deposit(l.owner,l.price)){getLogger().error("Покупка "+id+": не удалось зачислить "+l.price+" игроку "+l.owner);}
   buyer.sendMessage(PREFIX+"§aТы купил §f"+l.name+" §7×"+l.count+" §aза "+money(l.price)+".");
-  Player seller=getServer().getPlayer(l.owner);if(seller!=null)seller.sendMessage(PREFIX+"§aТвой товар купили! Получено "+money(l.price)+".");
+  getServer().getPlayer(l.owner).ifPresent(seller->seller.sendMessage(PREFIX+"§aТвой товар купили! Получено "+money(l.price)+"."));
   open(buyer,"browse",0,null);
  }
  private void cancelListing(Player p,String id){Listing l=find(id);if(l==null||!l.owner.equals(p.getUniqueId()))return;Item item=listingItem(l);if(!p.getInventory().canAddItem(item)){p.sendMessage(PREFIX+"§cОсвободи место в инвентаре, чтобы снять объявление.");return;}deleteListing(id);p.getInventory().addItem(item);p.sendMessage(PREFIX+"§aОбъявление снято, предмет возвращён.");open(p,"my",0,null);}
