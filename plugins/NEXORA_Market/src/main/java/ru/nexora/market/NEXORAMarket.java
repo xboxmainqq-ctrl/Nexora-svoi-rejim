@@ -78,12 +78,14 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   switch(args[0].toLowerCase(Locale.ROOT)){
    case "sell" -> {sell(p,args);return true;}
    case "my" -> {open(p,"my",0,null);return true;}
+   case "search" -> {if(args.length<2){p.sendMessage(PREFIX+"§cИспользование: /ah search <название>");return true;}open(p,"browse",0,null,String.join(" ",Arrays.copyOfRange(args,1,args.length)));return true;}
    case "expired","claim" -> {open(p,"expired",0,null);return true;}
    case "help" -> {help(p);return true;}
    default -> {help(p);return true;}
   }
  }
- private void help(Player p){p.sendMessage(PREFIX+"§e/ah §7— открыть рынок");p.sendMessage("§e/ah sell <цена> [количество] §7— выставить предмет из руки");p.sendMessage("§e/ah my §7— мои объявления");p.sendMessage("§e/ah expired §7— забрать завершённые объявления");}
+ private void help(Player p){p.sendMessage(PREFIX+"§e/ah §7— открыть рынок");p.sendMessage("§e/ah sell <цена> [количество] §7— выставить предмет из руки");p.sendMessage("§eКнопка «Мои предметы» в меню §7— управление объявлениями");
+  p.sendMessage("§e/ah search <название> §7— поиск товара");p.sendMessage("§e/ah expired §7— забрать завершённые объявления");}
  private void sell(Player p,String[] args){
   if(args.length<2){p.sendMessage(PREFIX+"§cИспользование: /ah sell <цена> [количество]");return;}
   long price;int amount;
@@ -99,27 +101,34 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   if(amount==hand.getCount())p.getInventory().setItemInHand(Item.get(0,0,0));else{hand.setCount(hand.getCount()-amount);p.getInventory().setItemInHand(hand);}
   saveListing(l);p.sendMessage(PREFIX+"§aВыставлено: §f"+l.name+" §7×"+amount+" §aза "+money(price)+".");open(p,"my",0,null);
  }
- private void open(Player p,String page,int index,String selected){
+ private void open(Player p,String page,int index,String selected){open(p,page,index,selected,"");}
+ private void open(Player p,String page,int index,String selected,String query){
   if(!p.isOnline())return;MarketSession s=sessions.computeIfAbsent(p.getUniqueId(),k->new MarketSession());
   if(s.current!=null){MarketMenu old=s.current;s.current=null;closeServerWindow(p,old);}
   int token=++s.token;try{showChests(p,s);}catch(IOException|RuntimeException e){restoreLater(p,s);getLogger().error("Не удалось показать аукцион",e);p.sendMessage(PREFIX+"§cНе удалось открыть аукцион.");return;}
-  MarketMenu menu=new MarketMenu(this,title);menu.page=page;menu.index=Math.max(0,index);menu.selectedId=selected;
+  MarketMenu menu=new MarketMenu(this,title);menu.page=page;menu.index=Math.max(0,index);menu.selectedId=selected;menu.query=query==null?"":query.trim();
   getServer().getScheduler().scheduleDelayedTask(this,()->{if(!p.isOnline()||s.token!=token)return;s.current=menu;if(p.addWindow(menu)==-1){s.current=null;restoreLater(p,s);p.sendMessage(PREFIX+"§cНе удалось открыть меню.");}},openDelay);
  }
  void draw(Player p,MarketMenu m){m.reset();if("detail".equals(m.page))drawDetail(p,m);else drawList(p,m);m.fill();m.sendContents(p);}
  private void drawList(Player p,MarketMenu m){
   List<Listing> all=listings();List<Listing> filtered=new ArrayList<>();
-  for(Listing l:all){boolean match=switch(m.page){case "my"->l.owner.equals(p.getUniqueId())&&!expired(l);case "expired"->l.owner.equals(p.getUniqueId())&&expired(l);default->!expired(l);};if(match)filtered.add(l);}
-  int pages=Math.max(1,(filtered.size()+44)/45);m.index=Math.min(m.index,pages-1);
-  m.set(4,MarketIcons.make(MarketIcons.gold(),"§6Баланс: §e"+Math.max(0,balance(p.getUniqueId()))+" §6"+currency,"§7Объявлений: §f"+filtered.size()),null);
-  for(int i=0;i<45&&m.index*45+i<filtered.size();i++){Listing l=filtered.get(m.index*45+i);Item icon=listingItem(l);String label=("my".equals(m.page)||"expired".equals(m.page))?"§e"+l.name:"§f"+l.name;
-   m.set(i,MarketIcons.make(icon,label,"§7Количество: §f"+l.count,"§7Продавец: §f"+l.seller,"§7Цена: "+money(l.price),expired(l)?"§cСрок истёк":"§a▶ Нажми для просмотра"),q->{if("my".equals(m.page)){cancelListing(q,l.id);}else if("expired".equals(m.page)){claimListing(q,l.id);}else open(q,"detail",m.index,l.id);});}
-  m.set(45,MarketIcons.make(MarketIcons.arrow(),"§e← Назад"),q->open(q,"browse",0,null));
-  if(m.index>0){int prev=m.index-1;m.set(47,MarketIcons.make(MarketIcons.paper(),"§7◀ Предыдущая"),q->open(q,m.page,prev,null));}
-  m.set(49,MarketIcons.make(MarketIcons.emerald(),"§aАукцион NEXORA","§7/ah sell <цена> [кол-во]","§7/ah my — мои товары","§7/ah expired — возвраты"),null);
-  if(m.index<pages-1){int next=m.index+1;m.set(51,MarketIcons.make(MarketIcons.paper(),"§7Следующая ▶"),q->open(q,m.page,next,null));}
+  String needle=m.query.toLowerCase(Locale.ROOT);
+  for(Listing l:all){boolean match=switch(m.page){case "my"->l.owner.equals(p.getUniqueId())&&!expired(l);case "expired"->l.owner.equals(p.getUniqueId())&&expired(l);default->!expired(l);};
+   if(match&&!needle.isEmpty())match=l.name.toLowerCase(Locale.ROOT).contains(needle)||l.seller.toLowerCase(Locale.ROOT).contains(needle);
+   if(match)filtered.add(l);}
+  final int pageSize=35;int pages=Math.max(1,(filtered.size()+pageSize-1)/pageSize);m.index=Math.min(m.index,pages-1);
+  m.set(4,MarketIcons.make(MarketIcons.gold(),"§6Баланс: §e"+Math.max(0,balance(p.getUniqueId()))+" §6"+currency,"§7Объявлений: §f"+filtered.size(),needle.isEmpty()?"§7/ah search <название>":"§7Поиск: §f"+m.query),null);
+  for(int i=0;i<pageSize&&m.index*pageSize+i<filtered.size();i++){Listing l=filtered.get(m.index*pageSize+i);Item icon=listingItem(l);String label=("my".equals(m.page)||"expired".equals(m.page))?"§e"+l.name:"§f"+l.name;
+   int slot=productSlot(i);
+   m.set(slot,MarketIcons.make(icon,label,"§7Количество: §f"+l.count,"§7Продавец: §f"+l.seller,"§7Цена: "+money(l.price),expired(l)?"§cСрок истёк":"§a▶ Нажми для просмотра"),q->{if("my".equals(m.page)){cancelListing(q,l.id);}else if("expired".equals(m.page)){claimListing(q,l.id);}else open(q,"detail",m.index,l.id);});}
+  m.set(45,MarketIcons.make(MarketIcons.arrow(),"§e← На рынок"),q->open(q,"browse",0,null));
+  m.set(46,MarketIcons.make(MarketIcons.paper(),"§bМои предметы","§7Твои активные объявления","§7Нажми, чтобы снять товар"),q->open(q,"my",0,null));
+  if(m.index>0){int prev=m.index-1;m.set(47,MarketIcons.make(MarketIcons.paper(),"§7◀ Предыдущая"),q->open(q,m.page,prev,null,m.query));}
+  m.set(49,MarketIcons.make(MarketIcons.emerald(),"§aАукцион NEXORA","§7/ah sell <цена> [кол-во]","§7/ah search <название> — поиск","§7/ah expired — возвраты"),null);
+  if(m.index<pages-1){int next=m.index+1;m.set(51,MarketIcons.make(MarketIcons.paper(),"§7Следующая ▶"),q->open(q,m.page,next,null,m.query));}
   m.set(53,MarketIcons.make(MarketIcons.barrier(),"§cЗакрыть"),q->close(q));
  }
+ private int productSlot(int index){if(index<8)return 16-index;index-=8;int row=2+index/9;int col=8-index%9;return row*9+col;}
  private void drawDetail(Player p,MarketMenu m){
   Listing l=find(m.selectedId);if(l==null||expired(l)){m.set(22,MarketIcons.make(MarketIcons.barrier(),"§cОбъявление недоступно"),null);m.set(45,MarketIcons.make(MarketIcons.arrow(),"§e← К рынку"),q->open(q,"browse",m.index,null));return;}
   Item item=listingItem(l);m.set(22,MarketIcons.make(item,"§f"+l.name,"§7Количество: §f"+l.count,"§7Продавец: §f"+l.seller,"§7Цена: "+money(l.price)),null);
