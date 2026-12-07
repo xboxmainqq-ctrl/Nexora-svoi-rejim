@@ -84,7 +84,6 @@ public final class NEXORADonate extends PluginBase implements Listener {
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
-            {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"},
             {"back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly"}
         };
         String[] managedCommands = {
@@ -230,7 +229,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         }
     }
 
-    /** The old Phoenix tier no longer exists; preserve its owners as Griefer. */
+    /** Normalize legacy Phoenix names without downgrading the Phoenix rank. */
     private void migrateRemovedPhoenixRank() {
         boolean changed = false;
         for (String key : ranks.getSection("players").getKeys(false)) {
