@@ -44,6 +44,7 @@ import java.util.Locale;
 
 public final class NEXORAUtilityItems extends PluginBase implements Listener {
     private final Map<UUID, FarmSession> sessions = new HashMap<>();
+    private final Map<UUID, Long> wateringCanCooldowns = new HashMap<>();
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     private static final String HOE = "§aМотыга земледельца";
     private static final String CAN = "§bВолшебная лейка";
@@ -303,8 +304,28 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
             if (tilled > 0) player.sendMessage(PREFIX + "§aОбработано блоков: §f" + tilled);
             else player.sendMessage(PREFIX + "§eВ области 3×3 нет подходящей земли.");
         } else if (is(held, CAN)) {
+            // Лейка, как и мотыга, работает только внутри собственного привата.
+            event.setCancelled();
+            if (!isHoeAreaInsideOwnedRegion(player, clicked)) {
+                player.sendMessage(PREFIX + "§cЛейка работает только в твоём привате. Вся область 3×3 должна находиться внутри одного твоего региона.");
+                return;
+            }
+
+            long now = System.currentTimeMillis();
+            long cooldownUntil = wateringCanCooldowns.getOrDefault(player.getUniqueId(), 0L);
+            if (now < cooldownUntil) {
+                long secondsLeft = (cooldownUntil - now + 999L) / 1000L;
+                player.sendMessage(PREFIX + "§eЛейка перезаряжается. Подожди §f" + secondsLeft + " §eсек.");
+                return;
+            }
+
             int grown = growArea(clicked, 1);
-            if (grown > 0) { event.setCancelled(); player.sendMessage(PREFIX + "§bЛейка ускорила рост культур: §f" + grown); }
+            if (grown > 0) {
+                wateringCanCooldowns.put(player.getUniqueId(), now + 30_000L);
+                player.sendMessage(PREFIX + "§bЛейка ускорила рост культур: §f" + grown + " §7• перезарядка 30 сек.");
+            } else {
+                player.sendMessage(PREFIX + "§eВ области 3×3 нет культур, которые можно ускорить.");
+            }
         } else if (is(held, SICKLE)) {
             if (harvestWheat(clicked, player)) { event.setCancelled(); player.sendMessage(PREFIX + "§6Урожай собран и пересажен."); }
         }
