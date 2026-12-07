@@ -6,6 +6,8 @@ import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
+import cn.nukkit.level.Level;
+import cn.nukkit.level.format.FullChunk;
 import cn.nukkit.level.particle.GenericParticle;
 import cn.nukkit.level.particle.Particle;
 import cn.nukkit.math.Vector3;
@@ -18,7 +20,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
-/** Per-player winter ambience. All world effects are emitted on the server thread. */
+/** Winter ambience with world-wide snowfall in all currently loaded chunks. */
 final class WinterModule implements Listener {
     private static final String MUSIC_SOUND = "music.nexora.winter";
     private static final String SNOW_SOUND = "ambient.nexora.snowfall";
@@ -30,88 +32,100 @@ final class WinterModule implements Listener {
     private final Random random = new Random();
     private final Map<UUID, Long> nextMusic = new HashMap<>();
     private final Map<UUID, Long> nextSnowSound = new HashMap<>();
+    private boolean worldSnowEnabled;
 
     WinterModule(NEXORASurvival plugin) {
         this.plugin = plugin;
         this.store = new Store(new File(plugin.getDataFolder(), "winter.yml"));
+        this.worldSnowEnabled = store.cfg.getBoolean("snow.enabled", false);
         plugin.getServer().getScheduler().scheduleRepeatingTask((Plugin) plugin, this::tick, 10);
     }
 
     boolean handle(CommandSender sender, String command, String[] args) {
         if (!command.equalsIgnoreCase("music") && !command.equalsIgnoreCase("snow")) return false;
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cЭта команда доступна только игроку.");
-            return true;
-        }
         if (args.length != 1 || !(args[0].equalsIgnoreCase("on") || args[0].equalsIgnoreCase("off"))) {
-            player.sendMessage(NEXORASurvival.PREFIX + "§e/" + command + " on §7или §e/" + command + " off");
+            sender.sendMessage(NEXORASurvival.PREFIX + "§e/" + command + " on §7или §e/" + command + " off");
             return true;
         }
 
         boolean enabled = args[0].equalsIgnoreCase("on");
-        String setting = command.equalsIgnoreCase("music") ? "music" : "snow";
-        String path = "players." + player.getUniqueId() + "." + setting;
-        store.cfg.set(path, enabled);
+        if (command.equalsIgnoreCase("snow")) {
+            worldSnowEnabled = enabled;
+            store.cfg.set("snow.enabled", enabled);
+            store.touch();
+            store.flush();
+            if (enabled) {
+                for (Player online : plugin.getServer().getOnlinePlayers().values()) {
+                    nextSnowSound.put(online.getUniqueId(), 0L);
+                }
+                sender.sendMessage(NEXORASurvival.PREFIX + "§bСнегопад включён во всём мире.");
+            } else {
+                nextSnowSound.clear();
+                sender.sendMessage(NEXORASurvival.PREFIX + "§eСнегопад во всём мире выключен.");
+            }
+            return true;
+        }
+
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cМузыку можно включить только в игре.");
+            return true;
+        }
+        store.cfg.set("players." + player.getUniqueId() + ".music", enabled);
         store.touch();
         store.flush();
-
-        if (setting.equals("music")) {
-            if (enabled) {
-                playMusic(player);
-                nextMusic.put(player.getUniqueId(), System.currentTimeMillis() + MUSIC_LENGTH_MS);
-                player.sendMessage(NEXORASurvival.PREFIX + "§aТихая новогодняя музыка включена.");
-            } else {
-                nextMusic.remove(player.getUniqueId());
-                stopSound(player, MUSIC_SOUND, true);
-                player.sendMessage(NEXORASurvival.PREFIX + "§eМузыка выключена.");
-            }
+        if (enabled) {
+            playMusic(player);
+            nextMusic.put(player.getUniqueId(), System.currentTimeMillis() + MUSIC_LENGTH_MS);
+            player.sendMessage(NEXORASurvival.PREFIX + "§aТихая новогодняя музыка включена.");
         } else {
-            if (enabled) {
-                nextSnowSound.put(player.getUniqueId(), 0L);
-                player.sendMessage(NEXORASurvival.PREFIX + "§bПлавный снег включён. §7Чтобы отключить: §e/snow off");
-            } else {
-                nextSnowSound.remove(player.getUniqueId());
-                stopSound(player, SNOW_SOUND, false);
-                player.sendMessage(NEXORASurvival.PREFIX + "§eСнег выключен.");
-            }
+            nextMusic.remove(player.getUniqueId());
+            stopSound(player, MUSIC_SOUND, true);
+            player.sendMessage(NEXORASurvival.PREFIX + "§eМузыка выключена.");
         }
         return true;
     }
 
-    private boolean enabled(Player player, String setting) {
-        return store.cfg.getBoolean("players." + player.getUniqueId() + "." + setting, false);
+    private boolean musicEnabled(Player player) {
+        return store.cfg.getBoolean("players." + player.getUniqueId() + ".music", false);
     }
 
     private void tick() {
         long now = System.currentTimeMillis();
         for (Player player : plugin.getServer().getOnlinePlayers().values()) {
             UUID id = player.getUniqueId();
-
-            if (enabled(player, "music") && now >= nextMusic.getOrDefault(id, 0L)) {
+            if (musicEnabled(player) && now >= nextMusic.getOrDefault(id, 0L)) {
                 playMusic(player);
                 nextMusic.put(id, now + MUSIC_LENGTH_MS);
             }
-
-            if (enabled(player, "snow")) {
-                spawnSnow(player);
-                if (now >= nextSnowSound.getOrDefault(id, 0L)) {
-                    playSound(player, SNOW_SOUND, 0.65f, 0.9f);
-                    nextSnowSound.put(id, now + SNOW_SOUND_LENGTH_MS);
-                }
+            if (worldSnowEnabled && now >= nextSnowSound.getOrDefault(id, 0L)) {
+                playSound(player, SNOW_SOUND, 0.45f, 0.9f);
+                nextSnowSound.put(id, now + SNOW_SOUND_LENGTH_MS);
             }
+        }
+
+        // Every second, scatter a small number of flakes through every loaded chunk.
+        if (worldSnowEnabled && now % 1000L < 500L) {
+            spawnWorldSnow();
         }
     }
 
-    private void spawnSnow(Player player) {
-        // 5 light particles every half second, only for this player; no blocks or chunk updates.
-        for (int i = 0; i < 5; i++) {
-            double x = player.getX() + (random.nextDouble() - 0.5) * 13.0;
-            double z = player.getZ() + (random.nextDouble() - 0.5) * 13.0;
-            double y = player.getY() + 3.0 + random.nextDouble() * 6.0;
-            player.getLevel().addParticle(
-                    new GenericParticle(new Vector3(x, y, z), Particle.TYPE_SNOWFLAKE),
-                    player
-            );
+    private void spawnWorldSnow() {
+        // Level.addParticle broadcasts to clients watching the particle's chunk.
+        // Thus the effect exists throughout the loaded world, not in a player-centered radius.
+        for (Level level : plugin.getServer().getLevels().values()) {
+            for (FullChunk chunk : level.getChunks().values()) {
+                for (int i = 0; i < 3; i++) {
+                    int localX = random.nextInt(16);
+                    int localZ = random.nextInt(16);
+                    int x = (chunk.getX() << 4) + localX;
+                    int z = (chunk.getZ() << 4) + localZ;
+                    int surfaceY = chunk.getHighestBlockAt(localX, localZ);
+                    int y = Math.min(level.getMaxBlockY() - 1,
+                            Math.max(level.getMinBlockY() + 2, surfaceY + 3 + random.nextInt(8)));
+                    level.addParticle(new GenericParticle(
+                            new Vector3(x + 0.5, y, z + 0.5), Particle.TYPE_SNOWFLAKE));
+                }
+            }
         }
     }
 
@@ -142,13 +156,11 @@ final class WinterModule implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         UUID id = player.getUniqueId();
-        if (enabled(player, "music")) {
+        if (musicEnabled(player)) {
             nextMusic.put(id, System.currentTimeMillis() + MUSIC_LENGTH_MS);
             playMusic(player);
         }
-        if (enabled(player, "snow")) {
-            nextSnowSound.put(id, 0L);
-        }
+        if (worldSnowEnabled) nextSnowSound.put(id, 0L);
     }
 
     @EventHandler
