@@ -28,11 +28,11 @@ jobs:
         run: mvn -B -f plugins/NEXORA_PvP/pom.xml clean package
       - name: Stage JARs
         run: |
-          mkdir -p plugins/NEXORA_Survival/dist plugins/NEXORA_PvP/dist
-          cp plugins/NEXORA_Survival/target/NEXORA_Survival.jar plugins/NEXORA_Survival/dist/NEXORA_Survival.jar
-          cp plugins/NEXORA_PvP/target/NEXORA_PvP.jar plugins/NEXORA_PvP/dist/NEXORA_PvP.jar
+          mkdir -p dist
+          cp plugins/NEXORA_Survival/target/NEXORA_Survival.jar dist/NEXORA_Survival.jar
+          cp plugins/NEXORA_PvP/target/NEXORA_PvP.jar dist/NEXORA_PvP.jar
       - name: Commit rebuilt JARs
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "Build NEXORA_Survival and NEXORA_PvP"
-          file_pattern: plugins/NEXORA_Survival/dist/NEXORA_Survival.jar plugins/NEXORA_PvP/dist/NEXORA_PvP.jar
+          file_pattern: dist/NEXORA_Survival.jar dist/NEXORA_PvP.jar
