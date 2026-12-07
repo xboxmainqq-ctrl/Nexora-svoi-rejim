@@ -1,4 +1,4 @@
-config-version: 19
+config-version: 20
 cosmetics:
   chat:
     # %prefix% is replaced by the player's rank prefix; %1$s = player name, %2$s = message.
@@ -12,6 +12,7 @@ cosmetics:
       phantom: "%prefix% §7%1$s§7: §f%2$s"
       sovereign: "%prefix% §6%1$s§7: §f%2$s"
       infinity: "%prefix% §c§l%1$s§r§7: §f%2$s"
+      guardian: "%prefix% §6§l%1$s§r§7: §f%2$s"
   join:
     enabled: true
     # Custom join messages. Empty string disables the custom message for that rank.
@@ -24,6 +25,7 @@ cosmetics:
       phantom: "§7✦ %prefix% §f%player% §7возвращается из тени!"
       sovereign: "§6✦ %prefix% §f%player% §7прибыл на сервер!"
       infinity: "§eСоздатель §f%player% §7вошёл в NEXORA!"
+      guardian: "§6✦ §lХРАНИТЕЛЬ §f%player% §7вошёл в NEXORA!"
   aura:
     enabled: true
     interval-ticks: 10
@@ -37,6 +39,7 @@ cosmetics:
       phantom: SCULK_SOUL
       sovereign: TOTEM
       infinity: BLUE_FLAME
+      guardian: DRAGON_BREATH
   kill:
     enabled: true
     # Shown at the defeated player's location for direct PvP kills.
@@ -49,11 +52,12 @@ cosmetics:
       phantom: SCULK_SOUL
       sovereign: TOTEM
       infinity: EXPLOSION_DEATH
+      guardian: DRAGON_BREATH
 
 title: "§l§0✦ NEXORA §8| §fДОНАТ"
 subtitle: "§7Привилегии, команды и дополнительные возможности"
 purchase-enabled: false
-display-order: [nova, pulse, vortex, eclipse, astral, phantom, sovereign, infinity]
+display-order: [nova, pulse, vortex, eclipse, astral, phantom, sovereign, infinity, guardian]
 managed-commands: [balance, pay, baltop, eco, sethome, home, delhome, homes, spawn, setspawn, warp, setwarp, delwarp, tpa, tpaccept, tpdeny, kit, kick, ban, unban, mute, unmute, report, reports, clan, cc, shop, msg, reply, ignore, afk, back, heal, feed, rtp, enderchest, trash, playtime, seen, rules, ping, near, fly, suicide, hat, repair, craft, anvil, top, ext, gear]
 default-commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, playtime, seen, rules, ping, suicide, report]
 
@@ -180,4 +184,14 @@ privileges:
     permissions: [nexora.survival.fly]
     description: "§7Максимальный ранг NEXORA с наибольшими лимитами."
     benefits: ["§c• §fДо 16 точек дома", "§c• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  guardian:
+    label: "§6§lХРАНИТЕЛЬ"
+    short: "§7Высшая привилегия NEXORA"
+    homes: 24
+    kits: [start, daily, nova, pulse, vortex, eclipse, phantom, sovereign, infinity, guardian]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly]
+    permissions: [nexora.survival.fly]
+    description: "§7Привилегия выше Создателя. Особый статус Хранителя NEXORA с максимальными лимитами и уникальной частицей."
+    benefits: ["§6• §fДо 24 точек дома", "§6• §fВсе наборы предыдущих привилегий и эксклюзивный набор Хранителя", "§6• §fУникальная аура Хранителя"]
     price: "§eСкоро на сайте"
