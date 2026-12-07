@@ -77,7 +77,6 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   if(args.length==0){open(p,"browse",0,null);return true;}
   switch(args[0].toLowerCase(Locale.ROOT)){
    case "sell" -> {sell(p,args);return true;}
-   case "my" -> {open(p,"my",0,null);return true;}
    case "search" -> {if(args.length<2){p.sendMessage(PREFIX+"§cИспользование: /ah search <название>");return true;}open(p,"browse",0,null,String.join(" ",Arrays.copyOfRange(args,1,args.length)));return true;}
    case "expired","claim" -> {open(p,"expired",0,null);return true;}
    case "help" -> {help(p);return true;}
