@@ -167,8 +167,7 @@ final class UtilityModule implements Listener {
         Player p = player(sender);
         if (p == null) return;
         if (!NEXORASurvival.isAdmin(sender)
-                && !sender.hasPermission("nexora.survival.fly")
-                && !plugin.rankBridge().hasPermission(p.getUniqueId(), "nexora.survival.fly")) {
+                && !sender.hasPermission("nexora.survival.fly")) {
             sender.sendMessage(PREFIX + "§cУ тебя нет права на полёт.");
             return;
         }
