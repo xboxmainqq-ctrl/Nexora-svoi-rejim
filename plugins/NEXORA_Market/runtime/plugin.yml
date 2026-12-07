@@ -8,5 +8,5 @@ depend: ["NEXORA_Survival"]
 commands:
   ah:
     description: Открыть аукцион NEXORA
-    usage: "/ah [sell <цена> [количество]|my|expired]"
+    usage: "/ah [sell <цена> [количество]|search <название>|expired]"
     aliases: ["market", "auction"]
