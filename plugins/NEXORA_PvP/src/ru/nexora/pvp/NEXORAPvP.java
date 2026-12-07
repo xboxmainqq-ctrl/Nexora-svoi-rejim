@@ -10,6 +10,7 @@ public final class NEXORAPvP extends PluginBase {
     static final String PREFIX = "§d✦ NEXORA PvP §8» §r";
     private CombatModule combat;
     private PearlModule pearls;
+    private ItemCooldownModule itemCooldowns;
 
     @Override
     public void onEnable() {
@@ -21,13 +22,18 @@ public final class NEXORAPvP extends PluginBase {
         saveDefaultConfig();
         combat = new CombatModule(this);
         pearls = new PearlModule(this);
-        for (Listener listener : new Listener[]{combat, pearls}) {
+        itemCooldowns = new ItemCooldownModule(this);
+        for (Listener listener : new Listener[]{combat, pearls, itemCooldowns}) {
             getServer().getPluginManager().registerEvents(listener, (Plugin) this);
         }
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, combat::tick, 20);
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, pearls::tick, 20);
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, combat::flush, 1200);
-        getLogger().info("NEXORA_PvP включён: боевой режим, защита от выхода, статистика и КД жемчуга.");
+        getLogger().info("NEXORA_PvP включён: боевой режим, защита от выхода, статистика и PvP-КД предметов.");
+    }
+
+    boolean isInCombat(java.util.UUID playerId) {
+        return combat != null && combat.isTagged(playerId);
     }
 
     public int getKills(java.util.UUID playerId) {
