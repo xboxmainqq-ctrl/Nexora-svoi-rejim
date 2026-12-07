@@ -39,15 +39,15 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
             sender.sendMessage(PREFIX + "§cКоманда доступна только в игре.");
             return true;
         }
-        if (!sender.isOp() && !sender.hasPermission("nexora.utilityitems.admin")) {
-            sender.sendMessage(PREFIX + "§cКоманда доступна только администрации.");
-            return true;
-        }
         if (args.length == 0 || args[0].equalsIgnoreCase("menu")) {
             openMenu(player);
             return true;
         }
         if (args[0].equalsIgnoreCase("give")) {
+            if (!sender.isOp() && !sender.hasPermission("nexora.utilityitems.admin")) {
+                sender.sendMessage(PREFIX + "§cВыдавать предметы может только администрация.");
+                return true;
+            }
             if (args.length != 3) {
                 sender.sendMessage(PREFIX + "§f/farmitems give <игрок> <hoe|can|fertilizer|sickle|seeds>");
                 return true;
