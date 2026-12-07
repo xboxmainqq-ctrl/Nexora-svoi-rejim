@@ -6,7 +6,7 @@ on:
       - ".github/workflows/build-nexora-pvp.yml"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: nexora-pvp-build-${{ github.ref }}
   cancel-in-progress: false
@@ -31,3 +31,12 @@ jobs:
           name: NEXORA_PvP
           path: plugins/NEXORA_PvP/dist/NEXORA_PvP.jar
           if-no-files-found: error
+      - name: Commit JAR to the branch
+        if: github.ref_type == 'branch'
+        run: |
+          mkdir -p dist/plugins
+          cp plugins/NEXORA_PvP/dist/NEXORA_PvP.jar dist/plugins/NEXORA_PvP.jar
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f dist/plugins/NEXORA_PvP.jar
+          git diff --cached --quiet || (git commit -m "Build NEXORA_PvP.jar [skip ci]" && git push)
