@@ -28,18 +28,13 @@ def alloc(w, h):
     row_h = max(row_h, h)
     return result
 
+# Separate but harmonized palettes for head, torso, limbs and armor.
 materials = {
-    # One shared palette: charred crimson hide, oxblood plates, aged bone.
-    "body": (73, 9, 29),
-    "head": (78, 8, 27),
-    "horn": (139, 101, 82),
-    "arm": (73, 9, 29),
-    "leg": (68, 8, 27),
-    "shoulder": (49, 7, 25),
-    "spike": (58, 8, 27),
-    "jaw": (125, 91, 78),
-    "tail": (70, 8, 31),
-    "waist": (54, 7, 30),
+    "body": (61, 7, 25), "head": (78, 8, 27),
+    "horn": (112, 78, 67), "arm": (67, 8, 27),
+    "leg": (49, 6, 23), "shoulder": (42, 6, 22),
+    "spike": (86, 19, 34), "jaw": (126, 91, 76),
+    "tail": (58, 7, 29), "waist": (37, 5, 23),
 }
 def material_for(bone):
     b = bone.lower()
@@ -117,6 +112,40 @@ def paint_tile(rect, bone, face, cube_index):
                 d.polygon([(tooth_x,y0+1),(tooth_x+2,y0+1),
                            (tooth_x+1,y0+min(h-2,5))],
                           fill=(224,196,157,255))
+    # Separate visual identity for each anatomical group; all marks stay inside their own UV tiles.
+    if bone == "head" and face == "north" and w >= 18 and h >= 16:
+        cx=x0+w//2
+        d.line((cx,y0+2,cx-2,y0+h//4,cx+2,y0+h//3),fill=(178,18,43,255),width=2)
+        d.line((cx,y0+3,cx,y0+h//4),fill=(255,111,44,220),width=1)
+    if bone == "body" and face == "north" and w >= 22 and h >= 20:
+        for side in (-1,1):
+            for rib in range(3):
+                yy=y0+h//2 + rib*max(2,h//8)
+                sx=x0+w//2+side*2; ex=x0+w//2+side*max(4,w//3)
+                d.line((sx,yy,ex,yy+2),fill=(19,0,13,220),width=3)
+                d.line((sx,yy-1,ex,yy+1),fill=(121,15,39,230),width=1)
+    if bone in ("arm_left","arm_right") and face in ("north","south") and h >= 18:
+        for band_y in (y0+h//3,y0+2*h//3):
+            d.line((x0+2,band_y,x0+w-3,band_y),fill=(22,1,16,255),width=3)
+            d.line((x0+3,band_y-1,x0+w-4,band_y-1),fill=(142,19,43,230),width=1)
+        edge_x=x0+2 if bone.endswith("left") else x0+w-3
+        d.line((edge_x,y0+3,edge_x,y0+h-3),fill=(255,67,35,190),width=1)
+    if bone in ("leg_left","leg_right") and face == "north" and w >= 10 and h >= 16:
+        cx=x0+w//2
+        d.line((cx,y0+2,cx-1,y0+h//2,cx,y0+h-3),fill=(17,0,14,255),width=3)
+        d.line((cx-2,y0+4,cx-3,y0+h-5),fill=(126,20,43,230),width=1)
+        d.line((x0+2,y0+h-4,x0+w-3,y0+h-4),fill=(155,37,48,210),width=1)
+    if bone in ("shoulder_left","shoulder_right") and face == "north" and w >= 12 and h >= 10:
+        d.rectangle((x0+2,y0+2,x0+w-3,y0+h-3),outline=(116,27,45,230),width=1)
+        cx=x0+w//2; cy=y0+h//2
+        d.polygon([(cx,cy-3),(cx+3,cy),(cx,cy+3),(cx-3,cy)],fill=(24,1,15,255),outline=(171,40,49,230))
+    if bone == "back_spikes" and face in ("north","south") and w >= 7 and h >= 10:
+        cx=x0+w//2
+        d.line((cx,y0+h-2,cx,y0+2),fill=(20,0,14,255),width=3)
+        d.line((cx,y0+h-3,cx,y0+3),fill=(188,31,49,255),width=1)
+    if bone.startswith("tail_") and face in ("north","south") and w >= 8 and h >= 8:
+        d.line((x0+2,y0+h//2,x0+w-3,y0+h//2),fill=(20,0,15,230),width=2)
+        d.line((x0+2,y0+h//2-1,x0+w-3,y0+h//2-1),fill=(148,19,43,220),width=1)
     # Restrained face-specific features.
     if bone == "head" and face == "north" and w >= 20 and h >= 18:
         d.rectangle((x0,y0,x0+w-1,y0+h-1),fill=(35,4,22,255))
