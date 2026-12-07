@@ -10,6 +10,7 @@ import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerMoveEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerTeleportEvent;
+import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.level.Location;
 import cn.nukkit.item.Item;
 import cn.nukkit.event.player.PlayerJoinEvent;
@@ -36,6 +37,8 @@ final class UtilityModule implements Listener {
     private final Set<UUID> afk = new HashSet<>();
     private final Set<UUID> skipBackCapture = new HashSet<>();
     private final Set<UUID> flightEnabled = new HashSet<>();
+    private final Set<UUID> godEnabled = new HashSet<>();
+    private final Set<UUID> vanished = new HashSet<>();
     private final Map<UUID, Long> onlineSince = new HashMap<>();
     private final Random random = new Random();
 
@@ -128,6 +131,13 @@ final class UtilityModule implements Listener {
                 return true;
             case "fly":
                 fly(sender);
+                return true;
+            case "god":
+                god(sender);
+                return true;
+            case "v":
+            case "vanish":
+                vanish(sender);
                 return true;
             case "suicide":
                 suicide(sender);
@@ -962,5 +972,7 @@ final class UtilityModule implements Listener {
         replies.remove(id);
         skipBackCapture.remove(id);
         flightEnabled.remove(id);
+        godEnabled.remove(id);
+        vanished.remove(id);
     }
 }
