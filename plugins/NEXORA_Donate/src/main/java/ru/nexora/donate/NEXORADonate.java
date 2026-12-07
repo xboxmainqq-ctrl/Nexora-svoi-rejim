@@ -11,6 +11,7 @@ import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerChatEvent;
+import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
 import cn.nukkit.form.window.FormWindow;
@@ -341,6 +342,23 @@ public final class NEXORADonate extends PluginBase implements Listener {
         sender.sendMessage("§aВыдана привилегия " + display + " §aигроку " + targetName + ".");
         if (target != null) target.sendMessage("§aТебе выдана привилегия " + display + "§a.");
         return true;
+    }
+
+    /** Enforce donor/staff command lists for every managed command, regardless of which plugin registered it. */
+    @EventHandler
+    public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
+        Player player = event.getPlayer();
+        if (player.isOp()) return;
+        String message = event.getMessage();
+        if (message == null) return;
+        String trimmed = message.trim();
+        if (trimmed.startsWith("/")) trimmed = trimmed.substring(1);
+        if (trimmed.isEmpty()) return;
+        String commandName = trimmed.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        if (!getConfig().getStringList("managed-commands").contains(commandName)) return;
+        if (hasCommand(player.getUniqueId(), commandName)) return;
+        event.setCancelled(true);
+        player.sendMessage("§6✦ NEXORA §8» §cУ твоей привилегии нет доступа к команде §f/" + commandName + "§c.");
     }
 
     /** Remember UUIDs so rank management also works for players who are offline. */
