@@ -175,6 +175,41 @@ def paint_tile(rect, bone, face, cube_index):
         cx=x0+w//2
         d.line((cx,y0+2,cx-1,y0+h-3),fill=(10,0,12,255),width=3)
         d.line((cx-2,y0+3,cx-3,y0+h-4),fill=(112,17,39,220),width=1)
+    # Bone-specific finish: dorsal spikes, crown, shoulder plates and waist cloth.
+    if bone == "back_spikes" and face in ("north","south") and w >= 8 and h >= 12:
+        cx=x0+w//2
+        # Obsidian root, narrow crimson ridge and a small molten tip.
+        d.polygon([(cx,y0+2),(x0+w-2,y0+h//3),(cx,y0+h-2),(x0+2,y0+h//3)],
+                  fill=(24,2,19,255),outline=(111,18,40,255))
+        d.line((cx,y0+h-3,cx-1,y0+h//3,cx,y0+3),
+               fill=(185,25,48,255),width=2)
+        d.line((cx,y0+h-4,cx-1,y0+h//3,cx,y0+4),
+               fill=(255,91,42,220),width=1)
+    if bone.startswith("crown_spikes") and face in ("north","south") and w >= 7 and h >= 10:
+        cx=x0+w//2
+        d.line((cx,y0+h-2,cx,y0+2),fill=(34,5,20,255),width=3)
+        d.line((cx,y0+h-3,cx,y0+3),fill=(202,47,54,255),width=1)
+        d.line((cx-2,y0+h//3,cx,y0+h//3-3,cx+2,y0+h//3),
+               fill=(220,176,139,220),width=1)
+    if bone in ("shoulder_left","shoulder_right") and face in ("north","south") and w >= 12 and h >= 12:
+        # Single recessed plate seam, no extra gold ornament.
+        d.line((x0+3,y0+h-4,x0+w//2,y0+3,x0+w-4,y0+h-4),
+               fill=(17,1,14,255),width=2)
+        d.line((x0+4,y0+h-5,x0+w//2,y0+4,x0+w-5,y0+h-5),
+               fill=(125,24,44,220),width=1)
+    if bone == "waist_cloth" and face in ("north","south") and w >= 10 and h >= 12:
+        # Cloth weave and restrained torn hem; keep it visibly fabric-like.
+        for yy in range(y0+4,y0+h-3,5):
+            d.line((x0+2,yy,x0+w-3,yy),fill=(14,1,13,170),width=1)
+        d.line((x0+2,y0+h-4,x0+w//3,y0+h-2,x0+2*w//3,y0+h-5,x0+w-3,y0+h-3),
+               fill=(125,17,40,230),width=1)
+    if bone == "jaw" and face == "north" and w >= 12 and h >= 10:
+        # Dark gum line separates ivory fangs from the lower face.
+        d.line((x0+2,y0+h//3,x0+w-3,y0+h//3),
+               fill=(18,0,12,255),width=2)
+        for tx in range(x0+3,x0+w-3,5):
+            d.polygon([(tx,y0+h//3),(tx+3,y0+h//3),(tx+1,y0+h//3+4)],
+                      fill=(233,211,174,255))
     # Restrained face-specific features.
     if bone == "head" and face == "north" and w >= 20 and h >= 18:
         d.rectangle((x0,y0,x0+w-1,y0+h-1),fill=(31,3,20,255))
