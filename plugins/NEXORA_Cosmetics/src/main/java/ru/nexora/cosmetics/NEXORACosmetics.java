@@ -444,12 +444,14 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
 
     private String staffLabel(String rank) {
         return switch (rank) {
+            case "junior_helper" -> "МЛ. ХЕЛПЕР";
             case "helper" -> "ХЕЛПЕР";
-            case "junior_moder" -> "МЛАДШИЙ МОДЕРАТОР";
-            case "moder" -> "МОДЕРАТОР";
-            case "senior_moder" -> "СТАРШИЙ МОДЕРАТОР";
-            case "admin" -> "АДМИНИСТРАТОР";
-            case "staff" -> "ГЛАВНЫЙ АДМИНИСТРАТОР";
+            case "senior_helper" -> "СТ. ХЕЛПЕР";
+            case "junior_moder" -> "МЛ. МОДЕР";
+            case "moder" -> "МОДЕР";
+            case "senior_moder" -> "СТ. МОДЕР";
+            case "admin" -> "АДМИН";
+            case "staff" -> "ВЛАДЕЛЕЦ";
             default -> "";
         };
     }
