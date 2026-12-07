@@ -38,6 +38,7 @@ materials = {
 }
 def material_for(bone):
     b = bone.lower()
+    if "armor" in b: return "shoulder"
     if "horn" in b or "crown" in b: return "horn"
     if "jaw" in b: return "jaw"
     if "shoulder" in b: return "shoulder"
