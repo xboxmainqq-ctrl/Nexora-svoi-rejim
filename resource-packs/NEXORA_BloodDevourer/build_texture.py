@@ -34,10 +34,12 @@ materials = {
     "horn": (112, 78, 67), "arm": (67, 8, 27),
     "leg": (49, 6, 23), "shoulder": (42, 6, 22),
     "spike": (86, 19, 34), "jaw": (126, 91, 76),
-    "tail": (58, 7, 29), "waist": (37, 5, 23),
+    "tail": (58, 7, 29), "waist": (37, 5, 23), "scar": (91, 13, 30),
 }
 def material_for(bone):
     b = bone.lower()
+    if "scar" in b: return "scar"
+    if "hump" in b or "growth" in b or "nodule" in b or "bulge" in b or "ridge" in b: return "body"
     if "armor" in b: return "shoulder"
     if "horn" in b or "crown" in b: return "horn"
     if "jaw" in b: return "jaw"
@@ -92,6 +94,15 @@ def paint_tile(rect, bone, face, cube_index):
                 d.line(pts,fill=(151,12,42,255),width=1)
                 if w >= 18:
                     d.line(pts,fill=(255,75,37,190),width=1)
+        elif mat == "scar":
+            # Raised scar tissue: swollen, pale edges and a dark split down the middle.
+            cx=x0+w//2; cy=y0+h//2
+            d.line((x0+1,cy-2,x0+w//3,cy-1,cx,cy+1,x0+2*w//3,cy-1,x0+w-2,cy-3),
+                   fill=(158,61,67,255),width=max(2,min(4,h//5)))
+            d.line((x0+1,cy,x0+w//3,cy+1,cx,cy+2,x0+2*w//3,cy+1,x0+w-2,cy-2),
+                   fill=(18,0,13,255),width=max(1,min(3,h//7)))
+            d.line((x0+2,cy+2,x0+w//3,cy+3,cx,cy+4,x0+2*w//3,cy+2,x0+w-3,cy),
+                   fill=(207,89,75,220),width=1)
         elif mat in ("shoulder","spike"):
             # Dark iron-red plates with one thin worn edge, no gold filigree.
             d.rectangle((x0+1,y0+1,x0+w-2,y0+h-2),
