@@ -133,7 +133,7 @@ final class RankBridge {
                 case "zyreth" -> "pulse";
                 case "premium", "veloria" -> "vortex";
                 case "kryon" -> "eclipse";
-                case "nymeris" -> "astral";
+                case "nymeris" -> "phantom";
                 case "elite", "solvex" -> "phantom";
                 case "eclyra" -> "sovereign";
                 case "legend", "nexorion" -> "infinity";
@@ -170,7 +170,7 @@ final class RankBridge {
 
     private boolean isDonate(String id) {
         return switch (id) {
-            case "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity" -> true;
+            case "nova", "pulse", "vortex", "eclipse", "phantom", "sovereign", "infinity" -> true;
             default -> false;
         };
     }
