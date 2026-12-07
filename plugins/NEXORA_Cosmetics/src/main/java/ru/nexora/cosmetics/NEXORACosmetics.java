@@ -78,6 +78,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        updateDevicePlatform(player);
         migrateLegacySettings(player);
         if (!getConfig().getBoolean("join.enabled", true)) return;
         String rank = donorRank(player.getUniqueId());
@@ -443,7 +444,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         String clan = clanTag == null || clanTag.isBlank() ? "" : " " + clanTag;
         String clanPart = clan.isEmpty() ? "" : clan + " ";
         return (prefix.isEmpty() ? "" : prefix + " ") + clanPart + nickColor + player.getName()
-            + "§7: " + chatColor + message;
+            + deviceTag(uuid) + "§7: " + chatColor + message;
     }
 
     /** Shared display-name formatter used for the nametag above the player. */
@@ -456,7 +457,51 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         String clan = clanTag == null || clanTag.isBlank() ? "" : " " + clanTag;
         String clanPart = clan.isEmpty() ? "" : clan + " ";
         return (prefix.isEmpty() ? "§8[§7Игрок§8]" : "§8[" + prefix + "§8]")
-            + clanPart + nickColor + player.getName();
+            + clanPart + nickColor + player.getName() + deviceTag(player.getUniqueId());
+    }
+
+    /** Detect platform from the Bedrock login chain and persist the last known value by UUID. */
+    private void updateDevicePlatform(Player player) {
+        try {
+            var login = player.getLoginChainData();
+            if (login == null) return;
+            int inputMode = login.getCurrentInputMode();
+            int os = login.getDeviceOS();
+            String platform = null;
+            if (inputMode == 3 || inputMode == 4) {
+                platform = "GP";
+            } else if (os == 1 || os == 2 || os == 4 || os == 5 || os == 6 || os == 10 || os == 14) {
+                platform = "PE";
+            } else if (os == 3 || os == 7 || os == 8 || os == 15) {
+                platform = "PC";
+            } else if (inputMode == 1) {
+                platform = "PC";
+            } else if (inputMode == 2) {
+                platform = "PE";
+            }
+            if (platform == null) return;
+            String key = path(player) + ".device-platform";
+            if (!platform.equals(data.getString(key, ""))) {
+                data.set(key, platform);
+                data.set(path(player) + ".device-platform-updated", System.currentTimeMillis());
+                data.save();
+            }
+        } catch (RuntimeException error) {
+            getLogger().warning("Не удалось определить устройство игрока " + player.getName() + ": " + error.getMessage());
+        }
+    }
+
+    private String deviceTag(UUID uuid) {
+        if (uuid == null || data == null) return "";
+        String platform = data.getString("players." + uuid + ".device-platform", "");
+        if (platform == null || platform.isBlank()) return "";
+        String color = switch (platform) {
+            case "PE" -> "§a";
+            case "PC" -> "§b";
+            case "GP" -> "§6";
+            default -> "§7";
+        };
+        return " " + color + "[" + platform + "]";
     }
 
     private String formattedPrefix(Player player) {
