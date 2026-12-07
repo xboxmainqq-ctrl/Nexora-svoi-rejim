@@ -94,7 +94,8 @@ implements Listener {
             return gear;
         }
         for (List list : List.of(MINING_TOOLS, WOOD_TOOLS, DIGGING_TOOLS, FARM_TOOLS, UTILITY_TOOLS)) {
-            for (Gear gear : list) {
+            for (Object rawGear : list) {
+                Gear gear = (Gear) rawGear;
                 if (!gear.id().equalsIgnoreCase(id)) continue;
                 return gear;
             }
