@@ -3,6 +3,10 @@ combat:
   duration-seconds: 30
 ender-pearl:
   cooldown-seconds: 15
+pvp-item-cooldowns:
+  golden-apple-seconds: 15
+  enchanted-golden-apple-seconds: 60
+  chorus-fruit-seconds: 15
 
 # PvP kits. Format: item_id:meta:amount:enchantment_id=level,enchantment_id=level
 # Enchantment IDs: protection=0, feather_falling=2, sharpness=9, knockback=12,
