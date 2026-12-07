@@ -151,6 +151,13 @@ commands:
   fly:
     description: Toggle flight (admin or permission)
     usage: "/fly"
+  god:
+    description: Toggle god mode (Griefer rank and above)
+    usage: "/god"
+  v:
+    description: Toggle vanish (Griefer rank and above)
+    usage: "/v"
+    aliases: ["vanish"]
   suicide:
     description: Confirm and respawn
     usage: "/suicide"
