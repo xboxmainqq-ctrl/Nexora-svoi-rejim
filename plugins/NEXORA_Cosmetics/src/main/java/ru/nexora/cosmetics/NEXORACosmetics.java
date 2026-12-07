@@ -444,7 +444,7 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         String clan = clanTag == null || clanTag.isBlank() ? "" : " " + clanTag;
         String clanPart = clan.isEmpty() ? "" : clan + " ";
         return (prefix.isEmpty() ? "" : prefix + " ") + clanPart + nickColor + player.getName()
-            + deviceTag(uuid) + "§7: " + chatColor + message;
+            + "§7: " + chatColor + message;
     }
 
     /** Shared display-name formatter used for the nametag above the player. */
@@ -501,7 +501,13 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
             case "GP" -> "§6";
             default -> "§7";
         };
-        return " " + color + "[" + platform + "]";
+        String small = switch (platform) {
+            case "PE" -> "ᴾᴱ";
+            case "PC" -> "ᴾᶜ";
+            case "GP" -> "ᴳᴾ";
+            default -> platform;
+        };
+        return " " + color + "[" + small + "]";
     }
 
     private String formattedPrefix(Player player) {
