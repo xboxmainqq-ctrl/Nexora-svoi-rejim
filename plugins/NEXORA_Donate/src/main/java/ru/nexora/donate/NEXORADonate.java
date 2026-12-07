@@ -131,6 +131,8 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 changed = true;
             }
             List<String> rankPermissions = new ArrayList<>(getConfig().getStringList(base + ".permissions"));
+            // Fly is a tiered donor perk: it starts at Король (rank 4) and remains for higher ranks.
+            rankPermissions.remove("nexora.survival.fly");
             for (String permission : permissions[i]) {
                 if (!rankPermissions.contains(permission)) rankPermissions.add(permission);
             }
@@ -149,7 +151,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 List.of("start", "daily", "nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity")
             );
             List<String> currentKits = getConfig().getStringList(base + ".kits");
-            if (currentKits.isEmpty() || currentKits.contains("vip") || currentKits.equals(List.of("start", "daily"))) {
+            if (!currentKits.equals(kitAccess.get(i))) {
                 getConfig().set(base + ".kits", kitAccess.get(i));
                 changed = true;
             }
@@ -355,6 +357,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         if (trimmed.startsWith("/")) trimmed = trimmed.substring(1);
         if (trimmed.isEmpty()) return;
         String commandName = trimmed.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        if (commandName.equals("kits") || commandName.equals("набор") || commandName.equals("наборы")) commandName = "kit";
         if (!getConfig().getStringList("managed-commands").contains(commandName)) return;
         if (hasCommand(player.getUniqueId(), commandName)) return;
         event.setCancelled(true);
