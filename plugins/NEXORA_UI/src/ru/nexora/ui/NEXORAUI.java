@@ -43,7 +43,7 @@ public final class NEXORAUI extends PluginBase implements Listener {
 
     private void openMain(Player p) {
         int online = getServer().getOnlinePlayers().size();
-        FormWindowSimple f = new FormWindowSimple("§l§9N E X O R A", 
+        FormWindowSimple f = new FormWindowSimple(MAIN, 
             "§7ТВОЙ СЕРВЕР. ТВОИ ПРАВИЛА.\n\n§fИгрок: §b" + p.getName()
             + "\n§fОнлайн: §b" + online + "§7/§b" + getServer().getMaxPlayers()
             + "\n§fМир: §b" + p.getLevel().getName()
@@ -79,7 +79,7 @@ public final class NEXORAUI extends PluginBase implements Listener {
     }
 
     private void openProfile(Player p) {
-        FormWindowSimple f = new FormWindowSimple("§l§9ПРОФИЛЬ ИГРОКА",
+        FormWindowSimple f = new FormWindowSimple(PROFILE,
             "§fНик: §b" + p.getName() + "\n§fЗдоровье: §b" + (int) p.getHealth()
             + "§7/§b" + (int) p.getMaxHealth() + "\n§fУровень опыта: §b" + p.getExperienceLevel()
             + "\n§fМир: §b" + p.getLevel().getName()
@@ -90,7 +90,7 @@ public final class NEXORAUI extends PluginBase implements Listener {
     }
 
     private void openModes(Player p) {
-        FormWindowSimple f = new FormWindowSimple("§l§9РЕЖИМЫ И ПЕРЕМЕЩЕНИЕ",
+        FormWindowSimple f = new FormWindowSimple(MODES,
             "§7Выбери действие. Команды настраиваются в config.yml.");
         f.addButton(new ElementButton("§9СПАВН"));
         f.addButton(new ElementButton("§9СЛУЧАЙНАЯ ТЕЛЕПОРТАЦИЯ"));
@@ -99,7 +99,7 @@ public final class NEXORAUI extends PluginBase implements Listener {
     }
 
     private void openServices(Player p) {
-        FormWindowSimple f = new FormWindowSimple("§l§9СЕРВИСЫ NEXORA",
+        FormWindowSimple f = new FormWindowSimple(SERVICES,
             "§7Дополнительные сервисы сервера.");
         f.addButton(new ElementButton("§9МАГАЗИН"));
         f.addButton(new ElementButton("§9КЕЙСЫ"));
@@ -108,7 +108,7 @@ public final class NEXORAUI extends PluginBase implements Listener {
     }
 
     private void openSettings(Player p) {
-        FormWindowSimple f = new FormWindowSimple("§l§9НАСТРОЙКИ",
+        FormWindowSimple f = new FormWindowSimple(SETTINGS,
             "§7Персональные функции будут подключаться отдельными модулями.");
         f.addButton(new ElementButton("§9ОТКРЫТЬ НАСТРОЙКИ СЕРВЕРА"));
         f.addButton(new ElementButton("§cНазад"));
