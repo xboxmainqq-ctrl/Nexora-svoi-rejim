@@ -50,6 +50,20 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         }
         saveDefaultConfig();
         config = new Config(new File(getDataFolder(), "config.yml"), Config.YAML);
+        // Migrate the previous default NexCoin reward to the server's regular coin economy.
+        List<String> rewards = config.getStringList("meteor.reward-commands");
+        boolean migratedReward = false;
+        for (int i = 0; i < rewards.size(); i++) {
+            if (rewards.get(i).trim().equalsIgnoreCase("nexcoin give %player% 250")) {
+                rewards.set(i, "eco give %player% 100000");
+                migratedReward = true;
+            }
+        }
+        if (migratedReward) {
+            config.set("meteor.reward-commands", rewards);
+            config.save();
+            getLogger().info("Награда метеорита обновлена: 100000 обычных монет вместо NexCoin.");
+        }
         autoStartIn = Math.max(60, config.getInt("auto-start.interval-minutes", 60) * 60);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getScheduler().scheduleRepeatingTask(this, this::tick, 20);
