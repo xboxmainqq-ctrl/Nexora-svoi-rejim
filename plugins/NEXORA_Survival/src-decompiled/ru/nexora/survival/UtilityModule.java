@@ -1068,6 +1068,7 @@ final class UtilityModule implements Listener {
 
         UUID id = player.getUniqueId();
         long now = System.currentTimeMillis();
+        fireworkCooldowns.entrySet().removeIf(entry -> entry.getValue() <= now);
         long until = fireworkCooldowns.getOrDefault(id, 0L);
         if (until > now) {
             long seconds = (until - now + 999L) / 1000L;
@@ -1114,7 +1115,6 @@ final class UtilityModule implements Listener {
         replies.remove(id);
         skipBackCapture.remove(id);
         flightEnabled.remove(id);
-        fireworkCooldowns.remove(id);
         godEnabled.remove(id);
         vanished.remove(id);
     }
