@@ -49,16 +49,28 @@ implements Listener {
     }
 
     void deposit(UUID id, long amount) {
-        if (amount <= 0L) {
-            return;
-        }
+        if (amount <= 0L) return;
         long current = this.balance(id);
-        // Keep a corrupted or unusually large legacy balance from wrapping negative.
-        if (amount > Long.MAX_VALUE - current) {
-            return;
-        }
+        if (amount > Long.MAX_VALUE - current) return;
         this.put(id, current + amount);
         this.store.flush();
+    }
+
+    /** Idempotent payout API: balance and transaction marker are saved in one economy.yml write. */
+    boolean depositOnce(UUID id, String transactionId, long amount) {
+        if (id == null || transactionId == null || transactionId.isBlank() || amount <= 0L) return false;
+        String token = transactionId.replaceAll("[^A-Za-z0-9_-]", "_");
+        if (token.isBlank()) return false;
+        String marker = "transactions." + token;
+        String expected = "deposit|" + id + "|" + amount;
+        if (this.store.cfg.exists(marker)) return expected.equals(this.store.cfg.getString(marker, ""));
+        long current = this.balance(id);
+        if (current < 0L || amount > Long.MAX_VALUE - current) return false;
+        this.put(id, current + amount);
+        this.store.cfg.set(marker, expected);
+        this.store.touch();
+        this.store.flush();
+        return true;
     }
 
     boolean withdraw(UUID id, long amount) {
