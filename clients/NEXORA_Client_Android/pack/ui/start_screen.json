@@ -1,0 +1,12 @@
+{
+  "namespace": "start",
+  "main_button@common_buttons.light_text_button": {
+    "size": [190, 38]
+  },
+  "main_button_dark@common_buttons.dark_text_button": {
+    "size": [190, 38]
+  },
+  "main_content_button@common_buttons.light_content_button": {
+    "size": [190, 38]
+  }
+}
