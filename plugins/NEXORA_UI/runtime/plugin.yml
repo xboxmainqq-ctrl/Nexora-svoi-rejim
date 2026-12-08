@@ -1,7 +1,8 @@
 name: NEXORA_UI
 main: ru.nexora.ui.NEXORAUI
-version: "0.1.0"
+version: "0.2.0"
 api: ["1.0.0"]
+softdepend: [NEXORA_Donate, NEXORA_AdminRanks, NEXORA_Survival]
 author: NEXORA
 description: "NEXORA in-game menu framework"
 commands:
