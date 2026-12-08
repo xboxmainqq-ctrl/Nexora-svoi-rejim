@@ -1,0 +1,16 @@
+# NEXORA Events — Meteorite
+auto-start:
+  enabled: true
+  interval-minutes: 60
+meteor:
+  world: "" # пусто = основной мир сервера
+  search-radius: 1200
+  minimum-distance-from-spawn: 250
+  countdown-seconds: 60
+  duration-seconds: 300
+  core-block-id: 133
+  ring-block-id: 49
+  debris-block-id: 152
+  reward-commands:
+    - "nexcoin give %player% 250"
+    - "give %player% 264 8"
