@@ -7,6 +7,8 @@ import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerFormRespondedEvent;
 import cn.nukkit.form.element.ElementButton;
+import cn.nukkit.form.element.ElementInput;
+import cn.nukkit.form.window.FormWindowCustom;
 import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.plugin.PluginBase;
 
@@ -95,11 +97,23 @@ public final class NEXORAAdminPanel extends PluginBase implements Listener {
 
     @EventHandler
     public void onForm(PlayerFormRespondedEvent event) {
-        if (!(event.getWindow() instanceof FormWindowSimple form) || form.getResponse() == null) return;
-        String title = form.getTitle();
-        if (title == null || !title.contains("NEXORA")) return;
         Player player = event.getPlayer();
         if (!hasPanelAccess(player)) return;
+        if (event.getWindow() instanceof FormWindowCustom custom
+                && custom.getTitle() != null && custom.getTitle().contains("АДМИН-ЧАТ")
+                && custom.getResponse() != null) {
+            String message = custom.getResponse().getInputResponse(0);
+            if (message != null && !message.trim().isEmpty()) {
+                getServer().dispatchCommand(player, "adminchat " + message.trim());
+            }
+            return;
+        }
+        if (!(event.getWindow() instanceof FormWindowSimple form) || form.getResponse() == null) return;
+        String title = form.getTitle();
+        if (title == null || !title.contains("NEXORA") && !title.contains("АДМИН-ЧАТ")
+                && !title.contains("ОБРАЩЕНИЯ") && !title.contains("ИГРОКИ")
+                && !title.contains("АДМИНИСТРАЦИЯ") && !title.contains("СТАТИСТИКА")
+                && !title.contains("УПРАВЛЕНИЕ:")) return;
         int button = form.getResponse().getClickedButtonId();
         if (title.contains("ADMIN PANEL")) {
             switch (button) {
@@ -115,7 +129,8 @@ public final class NEXORAAdminPanel extends PluginBase implements Listener {
         } else if (title.contains("АДМИНИСТРАЦИЯ")) {
             openMain(player);
         } else if (title.contains("ОБРАЩЕНИЯ")) {
-            openMain(player);
+            if (button == 0) getServer().dispatchCommand(player, "reports");
+            else openMain(player);
         } else if (title.contains("СТАТИСТИКА")) {
             openMain(player);
         } else if (title.contains("АДМИН-ЧАТ")) {
@@ -190,11 +205,12 @@ public final class NEXORAAdminPanel extends PluginBase implements Listener {
     }
 
     private void openAdminChat(Player player) {
-        FormWindowSimple form = new FormWindowSimple("§l§9АДМИН-ЧАТ",
-                "§fЗакрытый чат администрации NEXORA\n\n"
-                + "§7Отправить сообщение можно командой:\n§b/adminchat <сообщение>\n\n"
-                + "§7Команда также доступна как §b/ac");
-        form.addButton(new ElementButton("§9Вернуться в панель"));
+        if (!player.isOp() && !player.hasPermission(chatPermission)) {
+            player.sendMessage("§cНет доступа к административному чату.");
+            return;
+        }
+        FormWindowCustom form = new FormWindowCustom("§l§9АДМИН-ЧАТ");
+        form.addElement(new ElementInput("Сообщение для администрации", "Введите текст..."));
         player.showFormWindow(form);
     }
 
