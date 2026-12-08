@@ -155,7 +155,7 @@ public final class NEXORAUI extends PluginBase implements Listener {
 
     private void handleSubmenu(Player p, String title, int id) {
         if (id < 0) return;
-        if (id == (title.equals(PRIVILEGES) || title.equals(SETTINGS) ? 0 : 2)) {
+        if (id == (title.equals(PRIVILEGES) ? 0 : title.equals(SETTINGS) ? 1 : 2)) {
             if (title.equals(PRIVILEGES)) openProfile(p);
             else openMain(p);
             return;
