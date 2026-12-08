@@ -2,6 +2,7 @@ package ru.nexora.client
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -9,8 +10,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +31,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -31,21 +49,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Navy = Color(0xFF071426)
-private val Blue = Color(0xFF176BCE)
-private val Cyan = Color(0xFF39C6F4)
-private val Panel = Color(0xFF10243D)
+private val Night = Color(0xFF030916)
+private val Panel = Color(0xE6101D34)
+private val Blue = Color(0xFF176BFF)
+private val Cyan = Color(0xFF35D6FF)
+private val Muted = Color(0xFFA8B9D2)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(3, 9, 22)
+        window.navigationBarColor = android.graphics.Color.rgb(3, 9, 22)
         setContent {
             MaterialTheme {
                 NexoraHome(
@@ -59,11 +86,7 @@ class MainActivity : ComponentActivity() {
     private fun launchMinecraft() {
         val launchIntent = packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe")
         if (launchIntent == null) {
-            Toast.makeText(
-                this,
-                "Сначала установи Minecraft Bedrock из официального магазина",
-                Toast.LENGTH_LONG
-            ).show()
+            Toast.makeText(this, "Сначала установи Minecraft Bedrock из официального магазина", Toast.LENGTH_LONG).show()
             return
         }
         try {
@@ -82,11 +105,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(
-                this,
-                "Minecraft не смог открыть этот файл. Попробуй выбрать .mcpack или .mcaddon",
-                Toast.LENGTH_LONG
-            ).show()
+            Toast.makeText(this, "Minecraft не смог открыть этот файл. Выбери .mcpack или .mcaddon", Toast.LENGTH_LONG).show()
         }
     }
 }
@@ -97,130 +116,309 @@ private fun NexoraHome(
     onImportPack: (Uri) -> Unit
 ) {
     val context = LocalContext.current
-    val packPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
+    val packPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onImportPack(uri)
     }
+    val background = remember(context) {
+        runCatching {
+            context.assets.open("nexora_bg.webp").use { BitmapFactory.decodeStream(it).asImageBitmap() }
+        }.getOrNull()
+    }
+    val entrance = remember { true }
+    val pulse = rememberInfiniteTransition(label = "playGlow")
+    val glow = pulse.animateFloat(
+        initialValue = 0.72f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse),
+        label = "glow"
+    )
+    val drift = pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.045f,
+        animationSpec = infiniteRepeatable(tween(14000), RepeatMode.Reverse),
+        label = "backgroundDrift"
+    )
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Navy) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xFF102E52), Navy, Color(0xFF050D18))
-                    )
-                )
-                .padding(horizontal = 22.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        "NEXORA",
-                        color = Color.White,
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 3.sp
-                    )
-                    Text(
-                        "CLIENT  •  EARLY ACCESS",
-                        color = Cyan,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp
-                    )
-                }
-                Text("v0.1.0", color = Color(0xFF9BB4D0), fontSize = 12.sp)
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Panel)
-            ) {
-                Column(Modifier.padding(22.dp)) {
-                    Text("ТВОЙ МИР. ТВОИ ПРАВИЛА.", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Запускай Minecraft, устанавливай дополнения и открывай новые возможности NEXORA.",
-                        color = Color(0xFFB8CBE0),
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Button(
-                        onClick = onPlay,
-                        modifier = Modifier.fillMaxWidth().height(54.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Blue)
-                    ) {
-                        Text("▶   ИГРАТЬ", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                    }
-                }
-            }
-
-            Text("БИБЛИОТЕКА", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Panel)
-            ) {
-                Column(Modifier.padding(18.dp)) {
-                    Text("Ресурспаки и аддоны", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Импортируй .mcpack и .mcaddon. Minecraft откроет файл и выполнит штатный импорт.",
-                        color = Color(0xFFB8CBE0),
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    OutlinedButton(
-                        onClick = { packPicker.launch(arrayOf("*/*")) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text("＋  ИМПОРТИРОВАТЬ ФАЙЛ", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = 0.88f))
-            ) {
-                Column(Modifier.padding(18.dp)) {
-                    Text("Администрация NEXORA", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Вход будет связан с серверной проверкой аккаунта и прав. Клиент сам не выдаёт привилегии.",
-                        color = Color(0xFFB8CBE0),
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text("СЕРВЕРНАЯ АВТОРИЗАЦИЯ — В РАЗРАБОТКЕ", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            Spacer(Modifier.weight(1f))
-            Text(
-                "NEXORA CLIENT • НЕ ВХОДИТ В СОСТАВ MINECRAFT",
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                color = Color(0xFF7188A3),
-                fontSize = 9.sp,
-                letterSpacing = 1.sp
+    Surface(modifier = Modifier.fillMaxSize(), color = Night) {
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF0B1C3A), Night, Color(0xFF02050D))))
             )
+            if (background != null) {
+                Image(
+                    bitmap = background,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(390.dp)
+                        .graphicsLayer { scaleX = drift.value; scaleY = drift.value; alpha = 0.43f },
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter
+                )
+            }
+            Column(Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp)
+                ) {
+                    Spacer(Modifier.height(18.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Brush.linearGradient(listOf(Blue, Color(0xFF762EFF)))),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("N", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text("NEXORA", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                                Text("BEDROCK CLIENT", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                            }
+                        }
+                        Row(
+                            Modifier
+                                .clip(CircleShape)
+                                .background(Color(0x99101F35))
+                                .border(1.dp, Color(0x553D7CDA), CircleShape)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF28E6A0)))
+                            Spacer(Modifier.width(7.dp))
+                            Text("СЕРВЕР ОНЛАЙН", color = Color(0xFFB8CBE0), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = entrance,
+                        enter = fadeIn(tween(700)) + slideInVertically(tween(700)) { it / 7 }
+                    ) {
+                        Column {
+                            Spacer(Modifier.height(22.dp))
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(250.dp)
+                                    .clip(RoundedCornerShape(28.dp))
+                                    .background(Brush.verticalGradient(listOf(Color(0x55336FFF), Color(0xCC030916))))
+                                    .border(1.dp, Color(0x553D8EFF), RoundedCornerShape(28.dp))
+                            ) {
+                                if (background != null) {
+                                    Image(
+                                        bitmap = background,
+                                        contentDescription = "Фон NEXORA",
+                                        modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = drift.value; scaleY = drift.value },
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                                Box(
+                                    Modifier.fillMaxSize().background(
+                                        Brush.verticalGradient(
+                                            0f to Color(0x22030A19),
+                                            0.48f to Color(0x44030A19),
+                                            1f to Color(0xF5030916)
+                                        )
+                                    )
+                                )
+                                Column(
+                                    Modifier.align(Alignment.Center).padding(horizontal = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        "NEXORA",
+                                        color = Color.White,
+                                        fontSize = 38.sp,
+                                        fontWeight = FontWeight.Black,
+                                        letterSpacing = 4.sp,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.shadow(18.dp, ambientColor = Blue, spotColor = Cyan)
+                                    )
+                                    Text("PLAY  •  CREATE  •  CONQUER", color = Color(0xFFD4E5FF), fontSize = 10.sp, letterSpacing = 2.4.sp)
+                                    Spacer(Modifier.height(13.dp))
+                                    Text(
+                                        "ТВОЙ МИР. ТВОИ ПРАВИЛА.",
+                                        color = Color.White,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.2.sp
+                                    )
+                                    Spacer(Modifier.height(5.dp))
+                                    Text("Добро пожаловать на NEXORA", color = Muted, fontSize = 12.sp)
+                                }
+                                Row(
+                                    Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    repeat(4) { index ->
+                                        Box(
+                                            Modifier
+                                                .width(if (index == 0) 20.dp else 5.dp)
+                                                .height(5.dp)
+                                                .clip(CircleShape)
+                                                .background(if (index == 0) Cyan else Color(0x668DA7CC))
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        StatCard("РЕЖИМЫ", "Выживание", "и многое другое", Modifier.weight(1f))
+                        StatCard("ПЛАТФОРМА", "Bedrock", "Android / PE", Modifier.weight(1f))
+                        StatCard("КЛИЕНТ", "NEXORA", "v0.2 preview", Modifier.weight(1f))
+                    }
+
+                    Spacer(Modifier.height(20.dp))
+                    SectionTitle("БЫСТРЫЙ ДОСТУП", "Твои возможности")
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FeatureCard(
+                            icon = "▧",
+                            title = "Ресурсы",
+                            subtitle = "Текстуры и паки",
+                            modifier = Modifier.weight(1f),
+                            onClick = { packPicker.launch(arrayOf("*/*")) }
+                        )
+                        FeatureCard(
+                            icon = "✧",
+                            title = "Аддоны",
+                            subtitle = "Миры и дополнения",
+                            modifier = Modifier.weight(1f),
+                            onClick = { packPicker.launch(arrayOf("*/*")) }
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x332D6CCB))
+                    ) {
+                        Row(Modifier.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x332C78FF)),
+                                contentAlignment = Alignment.Center
+                            ) { Text("♜", color = Cyan, fontSize = 23.sp) }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Панель администрации", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Spacer(Modifier.height(3.dp))
+                                Text("Защищённый вход для команды NEXORA", color = Muted, fontSize = 11.sp)
+                            }
+                            Text("СКОРО", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    Text(
+                        "NEXORA CLIENT  •  НЕ ВХОДИТ В СОСТАВ MINECRAFT",
+                        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        color = Color(0xFF657D9C),
+                        fontSize = 8.sp,
+                        letterSpacing = 1.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Surface(
+                    color = Color(0xF9061022),
+                    shadowElevation = 18.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 11.dp, bottom = 14.dp)) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(62.dp)
+                                .graphicsLayer { alpha = glow.value }
+                                .shadow(18.dp, RoundedCornerShape(19.dp), ambientColor = Blue, spotColor = Cyan)
+                                .clip(RoundedCornerShape(19.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFF164EFF), Color(0xFF087DFF), Color(0xFF1743D8))))
+                                .border(1.dp, Color(0xFF69D8FF), RoundedCornerShape(19.dp))
+                                .clickable(onClick = onPlay),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("▶", color = Color.White, fontSize = 21.sp)
+                                Spacer(Modifier.width(12.dp))
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("ИГРАТЬ", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                                    Text("Запустить Minecraft Bedrock", color = Color(0xFFDCEBFF), fontSize = 9.sp)
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Text("➜", color = Color.White, fontSize = 22.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatCard(label: String, value: String, caption: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(17.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xD9102039)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x332D73C9))
+    ) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 13.dp)) {
+            Text(label, color = Cyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(value, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(caption, color = Muted, fontSize = 9.sp, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(eyebrow: String, title: String) {
+    Column {
+        Text(eyebrow, color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(11.dp))
+    }
+}
+
+@Composable
+private fun FeatureCard(
+    icon: String,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x443D75D0))
+    ) {
+        Column(Modifier.padding(15.dp)) {
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x332A6EFF)),
+                contentAlignment = Alignment.Center
+            ) { Text(icon, color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+            Spacer(Modifier.height(11.dp))
+            Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = Muted, fontSize = 10.sp)
         }
     }
 }
