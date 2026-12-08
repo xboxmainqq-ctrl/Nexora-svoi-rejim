@@ -5,6 +5,7 @@ import cn.nukkit.block.Block;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerInteractEvent;
+import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.form.element.ElementButton;
@@ -89,7 +90,14 @@ public final class NEXORACases extends PluginBase {
                 }
             }
         }, this);
-        getLogger().info("NEXORA Cases включён. У каждого кейса отдельный ключ.");
+        getServer().getPluginManager().registerEvents(new Listener() {
+            @EventHandler
+            public void onJoin(PlayerJoinEvent event) {
+                getServer().getScheduler().scheduleDelayedTask(NEXORACases.this,
+                    () -> deliverAllPending(event.getPlayer()), 20);
+            }
+        }, this);
+        getLogger().info("NEXORA Cases включён. У каждого кейса отдельный ключ; незавершённые награды сохраняются.");
     }
 
     @Override
@@ -390,6 +398,7 @@ public final class NEXORACases extends PluginBase {
     }
 
     private void openMenu(Player player) {
+        deliverAllPending(player);
         FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fКЕЙСЫ",
             "§7У каждого кейса собственный ключ. Ключи не взаимозаменяемы.\n§7В кейсе ключей можно выиграть привилегии и ключ от кейса донат-предметов.");
         for (String id : CASES) {
@@ -449,52 +458,133 @@ public final class NEXORACases extends PluginBase {
 
     private void startOpening(Player player, String caseId) {
         UUID uuid = player.getUniqueId();
-        if (!opening.add(uuid)) {
-            player.sendMessage("§cКейс уже открывается.");
-            return;
-        }
+        if (!opening.add(uuid)) { player.sendMessage("§cКейс уже открывается."); return; }
         openingCenters.putIfAbsent(uuid, new Vector3(player.getX(), player.getY() + 1.0, player.getZ()));
         String keyPath = "players." + uuid + "." + caseId;
         int amount = keys.getInt(keyPath, 0);
         if (amount <= 0) {
-            opening.remove(uuid);
-            openingCenters.remove(uuid);
-            player.sendMessage("§cУ тебя больше нет ключа от этого кейса.");
-            return;
+            opening.remove(uuid); openingCenters.remove(uuid);
+            player.sendMessage("§cУ тебя больше нет ключа от этого кейса."); return;
         }
         List<Map> rewards = getConfig().getMapList("cases." + caseId + ".rewards");
         if (needsDonShop(rewards)) {
-            opening.remove(uuid);
-            openingCenters.remove(uuid);
-            player.sendMessage("§cКейс донат-предметов временно недоступен (плагин NEXORA_DonShop не запущен). Ключ не потрачен.");
-            return;
+            opening.remove(uuid); openingCenters.remove(uuid);
+            player.sendMessage("§cКейс донат-предметов временно недоступен (плагин NEXORA_DonShop не запущен). Ключ не потрачен."); return;
         }
         Map reward = chooseReward(rewards);
         if (reward == null) {
-            opening.remove(uuid);
-            openingCenters.remove(uuid);
-            player.sendMessage("§cНе удалось выбрать награду. Попробуй позже.");
-            return;
+            opening.remove(uuid); openingCenters.remove(uuid);
+            player.sendMessage("§cНе удалось выбрать награду. Попробуй позже."); return;
         }
-        keys.set(keyPath, amount - 1);
-        keys.save();
+        String pendingId = UUID.randomUUID().toString().replace("-", "");
         String rewardName = String.valueOf(reward.getOrDefault("name", "Сюрприз"));
-        Vector3 center = openingCenters.get(uuid);
-        roulette.start(player, TITLES.get(caseId), rewards, reward, center,
-            () -> {
-                try {
-                    grantReward(player, caseId, reward);
-                    saveHistory(player, caseId, rewardName);
-                    announce(player, caseId, rewards, reward, rewardName);
-                    if (player.isOnline()) player.sendMessage("§8[§dNEXORA§8] §aТвоя награда: §f" + rewardName);
-                } catch (RuntimeException error) {
-                    getLogger().warning("Ошибка выдачи награды " + rewardName + " игроку " + player.getName() + ": " + error.getMessage());
+        try {
+            // Key debit and prize journal are saved together in keys.yml.
+            keys.set(keyPath, amount - 1);
+            storePendingReward(uuid, pendingId, caseId, reward, rewardName);
+            keys.save();
+        } catch (RuntimeException error) {
+            keys.set(keyPath, amount); keys.set("pending." + uuid + "." + pendingId, null); keys.save();
+            opening.remove(uuid); openingCenters.remove(uuid);
+            player.sendMessage("§cНе удалось сохранить открытие. Ключ не потрачен.");
+            getLogger().warning("Не удалось сохранить приз кейса для " + player.getName() + ": " + error); return;
+        }
+        try {
+            roulette.start(player, TITLES.get(caseId), rewards, reward, openingCenters.get(uuid),
+                () -> {
+                    if (deliverPendingReward(player, pendingId)) {
+                        if (player.isOnline()) player.sendMessage("§8[§dNEXORA§8] §aТвоя награда: §f" + rewardName);
+                    } else if (player.isOnline()) {
+                        player.sendMessage("§cНаграда сохранена и ожидает выдачи. Перезайди или открой /cases позже.");
+                    }
+                },
+                () -> { opening.remove(uuid); openingCenters.remove(uuid); });
+        } catch (RuntimeException error) {
+            getLogger().warning("Не удалось запустить анимацию кейса для " + player.getName() + ": " + error);
+            deliverPendingReward(player, pendingId);
+            opening.remove(uuid); openingCenters.remove(uuid);
+            player.sendMessage("§eАнимация не запустилась. Награда сохранена; повторно ключ не списывается.");
+        }
+    }
+
+    private String pendingPath(UUID uuid, String id) { return "pending." + uuid + "." + id; }
+
+    private void storePendingReward(UUID uuid, String id, String caseId, Map reward, String rewardName) {
+        String base = pendingPath(uuid, id);
+        keys.set(base + ".case", caseId);
+        keys.set(base + ".name", rewardName);
+        keys.set(base + ".type", String.valueOf(reward.getOrDefault("type", "command")));
+        keys.set(base + ".rank", String.valueOf(reward.getOrDefault("rank", "")));
+        keys.set(base + ".target-case", String.valueOf(reward.getOrDefault("case", "keys")));
+        keys.set(base + ".amount", number(reward.get("amount"), 1));
+        keys.set(base + ".tier", number(reward.get("tier"), 0));
+        keys.set(base + ".command", String.valueOf(reward.getOrDefault("command", "")));
+        List<String> commands = new ArrayList<>();
+        Object raw = reward.get("commands");
+        if (raw instanceof List<?> list) for (Object command : list) commands.add(String.valueOf(command));
+        keys.set(base + ".commands", commands);
+        keys.set(base + ".command-index", 0);
+    }
+
+    private Map loadPendingReward(String base) {
+        Map reward = new LinkedHashMap();
+        reward.put("name", keys.getString(base + ".name", "Сюрприз"));
+        reward.put("type", keys.getString(base + ".type", "command"));
+        reward.put("rank", keys.getString(base + ".rank", ""));
+        reward.put("case", keys.getString(base + ".target-case", "keys"));
+        reward.put("amount", keys.getInt(base + ".amount", 1));
+        reward.put("tier", keys.getInt(base + ".tier", 0));
+        reward.put("command", keys.getString(base + ".command", ""));
+        List<String> commands = keys.getStringList(base + ".commands");
+        if (!commands.isEmpty()) reward.put("commands", commands);
+        return reward;
+    }
+
+    private boolean deliverPendingReward(Player player, String id) {
+        UUID uuid = player.getUniqueId();
+        String base = pendingPath(uuid, id);
+        if (!keys.exists(base + ".type")) return false;
+        String caseId = keys.getString(base + ".case", "keys");
+        String rewardName = keys.getString(base + ".name", "Сюрприз");
+        Map reward = loadPendingReward(base);
+        String type = String.valueOf(reward.get("type")).toLowerCase(Locale.ROOT);
+        if (type.equals("command")) {
+            List<String> commands = new ArrayList<>((List<String>) reward.getOrDefault("commands", List.of()));
+            if (commands.isEmpty()) {
+                String single = String.valueOf(reward.getOrDefault("command", ""));
+                if (!single.isBlank()) commands.add(single);
+            }
+            int index = keys.getInt(base + ".command-index", 0);
+            while (index < commands.size()) {
+                String command = commands.get(index).replace("%player%", player.getName());
+                if (command.isBlank() || !getServer().dispatchCommand(getServer().getConsoleSender(), command)) {
+                    getLogger().warning("Награда кейса ожидает повторной выдачи: " + rewardName + " игроку " + uuid + ", команда: " + command);
+                    return false;
                 }
-            },
-            () -> {
-                opening.remove(uuid);
-                openingCenters.remove(uuid);
-            });
+                keys.set(base + ".command-index", ++index);
+                keys.save();
+            }
+            if (commands.isEmpty()) return false;
+        } else if (!grantReward(player, caseId, reward, id)) return false;
+        List<Map> configured = getConfig().getMapList("cases." + caseId + ".rewards");
+        Map selected = configured.stream()
+            .filter(entry -> rewardName.equals(String.valueOf(entry.getOrDefault("name", "Сюрприз"))))
+            .findFirst().orElse(reward);
+        saveHistory(player, caseId, rewardName);
+        announce(player, caseId, configured, selected, rewardName);
+        keys.set(base, null); keys.save();
+        return true;
+    }
+
+    private void deliverAllPending(Player player) {
+        if (player == null || !player.isOnline()) return;
+        String root = "pending." + player.getUniqueId();
+        if (!keys.exists(root)) return;
+        List<String> ids = new ArrayList<>(keys.getSection(root).getKeys(false));
+        for (String id : ids) {
+            String name = keys.getString(root + "." + id + ".name", "Сюрприз");
+            if (deliverPendingReward(player, id)) player.sendMessage("§8[§dNEXORA§8] §aСохранённая награда выдана: §f" + name);
+        }
     }
 
     /** True when a reward needs the donate shop plugin but it is not running (the key must not be spent then). */
@@ -539,69 +629,55 @@ public final class NEXORACases extends PluginBase {
         catch (Exception ignored) { return fallback; }
     }
 
-    private void grantReward(Player player, String caseId, Map reward) {
+    private boolean grantReward(Player player, String caseId, Map reward, String pendingId) {
         String type = String.valueOf(reward.getOrDefault("type", "command")).toLowerCase(Locale.ROOT);
         if (type.equals("case_key")) {
             String targetCase = normalizeCase(String.valueOf(reward.getOrDefault("case", "keys")));
             int amount = Math.max(1, number(reward.get("amount"), 1));
-            if (targetCase == null) {
-                player.sendMessage("§cНеверно настроена награда-ключ.");
-                return;
-            }
+            if (targetCase == null) return false;
+            String marker = "granted." + player.getUniqueId() + "." + pendingId;
+            if (keys.exists(marker)) return true;
             String path = "players." + player.getUniqueId() + "." + targetCase;
-            keys.set(path, keys.getInt(path, 0) + amount);
-            keys.save();
+            int current = keys.getInt(path, 0);
+            if (amount > Integer.MAX_VALUE - current) return false;
+            keys.set(path, current + amount); keys.set(marker, true); keys.save();
             player.sendMessage("§aПолучено ключей кейса " + TITLES.get(targetCase) + "§a: +" + amount);
-            return;
+            return true;
         }
         if (type.equals("donate_rank")) {
             String rank = String.valueOf(reward.getOrDefault("rank", ""));
             Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
             if (donate != null && donate.isEnabled()) {
                 try {
-                    Method method = donate.getClass().getMethod("grantRankIfHigher", UUID.class, String.class);
-                    Object result = method.invoke(donate, player.getUniqueId(), rank);
-                    if (Boolean.TRUE.equals(result)) {
-                        player.sendMessage("§6✦ Поздравляем! Тебе повышена привилегия: §f" + reward.getOrDefault("name", rank));
-                    } else {
-                        player.sendMessage("§eЭта привилегия не выше твоей текущей. Ранг сохранён без изменений.");
-                    }
-                    return;
+                    Object result = donate.getClass().getMethod("grantRankIfHigher", UUID.class, String.class)
+                            .invoke(donate, player.getUniqueId(), rank);
+                    if (Boolean.TRUE.equals(result)) player.sendMessage("§6✦ Поздравляем! Тебе повышена привилегия: §f" + reward.getOrDefault("name", rank));
+                    else if (result instanceof Boolean) player.sendMessage("§eЭта привилегия не выше твоей текущей. Ранг сохранён без изменений.");
+                    else return false;
+                    return true;
                 } catch (ReflectiveOperationException | RuntimeException error) {
-                    getLogger().warning("Не удалось проверить донат-ранг: " + error.getMessage());
+                    getLogger().warning("Не удалось выдать донат-ранг: " + error.getMessage());
                 }
             }
-            player.sendMessage("§cNEXORA_Donate недоступен. Награда не применена; сообщи администрации.");
-            return;
+            player.sendMessage("§cNEXORA_Donate недоступен. Награда сохранена и будет выдана позже.");
+            return false;
         }
         if (type.equals("aura")) {
             int tier = Math.max(0, Math.min(9, number(reward.get("tier"), 0)));
             Plugin cosmetics = getServer().getPluginManager().getPlugin("NEXORA_Cosmetics");
             if (cosmetics != null && cosmetics.isEnabled()) {
                 try {
-                    Method method = cosmetics.getClass().getMethod("grantAuraTier", UUID.class, int.class);
-                    Object result = method.invoke(cosmetics, player.getUniqueId(), tier);
-                    if (Boolean.TRUE.equals(result)) return;
-                    getLogger().warning("NEXORA_Cosmetics отклонил выдачу aura tier=" + tier
-                        + " для " + player.getName());
+                    Object result = cosmetics.getClass().getMethod("grantAuraTier", UUID.class, int.class)
+                            .invoke(cosmetics, player.getUniqueId(), tier);
+                    if (Boolean.TRUE.equals(result)) return true;
                 } catch (ReflectiveOperationException | RuntimeException error) {
                     getLogger().warning("Не удалось выдать ауру через NEXORA_Cosmetics: " + error.getMessage());
                 }
             }
-            player.sendMessage("§cNEXORA_Cosmetics не найден или не поддерживает выдачу аур. Награда не потеряна: сообщи администрации.");
-            getLogger().warning("Aura reward not delivered for " + player.getName() + ", tier=" + tier);
-            return;
+            player.sendMessage("§cNEXORA_Cosmetics не найден или не поддерживает выдачу аур. Награда сохранена и будет выдана позже.");
+            return false;
         }
-        Object commands = reward.get("commands");
-        if (commands instanceof List<?> list) {
-            for (Object raw : list) {
-                String value = String.valueOf(raw).replace("%player%", player.getName());
-                if (!value.isBlank()) getServer().dispatchCommand(getServer().getConsoleSender(), value);
-            }
-        } else {
-            String value = String.valueOf(reward.getOrDefault("command", "")).replace("%player%", player.getName());
-            if (!value.isBlank()) getServer().dispatchCommand(getServer().getConsoleSender(), value);
-        }
+        return false;
     }
 
     private void saveHistory(Player player, String caseId, String name) {
