@@ -10,6 +10,9 @@
   <repositories>
     <repository><id>lanink</id><url>https://repo.lanink.cn/repository/maven-public/</url></repository>
   </repositories>
+  <pluginRepositories>
+    <pluginRepository><id>lanink-plugins</id><url>https://repo.lanink.cn/repository/maven-public/</url></pluginRepository>
+  </pluginRepositories>
   <dependencies>
     <dependency>
       <groupId>com.nukkit-mot</groupId>
