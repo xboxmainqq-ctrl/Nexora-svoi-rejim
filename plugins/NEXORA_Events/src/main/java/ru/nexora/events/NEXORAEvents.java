@@ -60,6 +60,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     public void onDisable() {
         restoreMeteorBlocks();
         countdownActive = false;
+        meteorFlying = false;
         eventActive = false;
     }
 
@@ -100,6 +101,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         if (!command.getName().equalsIgnoreCase("meteor")) return false;
         if (args.length == 0 || args[0].equalsIgnoreCase("status")) {
             if (countdownActive) sender.sendMessage(PREFIX + "§eМетеорит падает через §f" + countdown + " §eсек. Зона: §f" + eventX + " " + eventZ);
+            else if (meteorFlying) sender.sendMessage(PREFIX + "§cМетеорит летит к земле! Координаты: §f" + eventX + " " + eventZ);
             else if (eventActive) sender.sendMessage(PREFIX + "§aМетеорит уже упал! Координаты ядра: §f" + coreX + " " + coreY + " " + coreZ + " §7• осталось " + remaining + " сек.");
             else sender.sendMessage(PREFIX + "§7Сейчас метеоритного ивента нет. Следующий автоивент примерно через §f" + autoStartIn + " §7сек.");
             return true;
@@ -110,7 +112,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         }
         String action = args[0].toLowerCase(Locale.ROOT);
         if (action.equals("start")) {
-            if (countdownActive || eventActive) {
+            if (countdownActive || meteorFlying || eventActive) {
                 sender.sendMessage(PREFIX + "§cМетеоритный ивент уже запущен.");
                 return true;
             }
@@ -132,7 +134,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
             return true;
         }
         if (action.equals("stop")) {
-            if (!countdownActive && !eventActive) {
+            if (!countdownActive && !meteorFlying && !eventActive) {
                 sender.sendMessage(PREFIX + "§7Сейчас нет активного метеоритного ивента.");
                 return true;
             }
@@ -162,7 +164,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     private void startMeteor(int x, int z) {
-        if (countdownActive || eventActive) return;
+        if (countdownActive || meteorFlying || eventActive) return;
         eventLevel = resolveLevel();
         if (eventLevel == null) {
             getLogger().warning("Не найден мир для метеоритного ивента.");
