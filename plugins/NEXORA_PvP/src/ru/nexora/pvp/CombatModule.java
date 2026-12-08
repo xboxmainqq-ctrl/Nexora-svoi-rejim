@@ -6,7 +6,9 @@ import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.entity.EntitySpawnEvent;
+import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.entity.item.EntityElytraFirework;
+import cn.nukkit.item.ItemFirework;
 import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
@@ -40,6 +42,28 @@ final class CombatModule implements Listener {
 
     void flush() {
         this.store.flush();
+    }
+
+    /**
+     * Cancel the Bedrock click-air action before ItemFirework.onClickAir can
+     * create EntityElytraFirework and apply elytra acceleration.
+     */
+    @EventHandler
+    public void onPvPFireworkUse(PlayerInteractEvent event) {
+        if (event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_AIR
+                && event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        if (!(event.getItem() instanceof ItemFirework) && (event.getItem() == null || event.getItem().getId() != 401)) {
+            return;
+        }
+        Player player = event.getPlayer();
+        if (!this.isTagged(player.getUniqueId())) {
+            return;
+        }
+        event.setCancelled(true);
+        player.sendTip("§c✖ Фейерверки недоступны в PvP §8• §7Осталось §e"
+                + this.combatSeconds(player.getUniqueId()) + "с");
     }
 
     /** Block the actual Bedrock elytra-boost entity while the player is combat-tagged. */
