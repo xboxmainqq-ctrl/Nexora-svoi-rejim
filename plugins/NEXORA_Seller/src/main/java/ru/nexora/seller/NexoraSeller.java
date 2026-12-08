@@ -69,7 +69,8 @@ public final class NexoraSeller extends PluginBase implements Listener {
         saveDefaultConfig();
         migrateOldConfig();
         survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
-        if (survival == null) {
+        if (survival == null || !survival.isEnabled()) {
+            survival = null;
             balances = new Config(new File(getDataFolder(), "seller-balances.yml"), Config.YAML);
         }
         currency = survival != null
@@ -221,7 +222,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
     /** Whether the shop takes this stack: plain items only, nothing renamed or enchanted. */
     private boolean sellable(Item item) {
         return item != null && !item.isNull() && !item.hasCustomName() && !item.hasEnchantments()
-                && !Icons.isMarked(item);
+                && !item.hasCompoundTag() && !Icons.isMarked(item);
     }
 
     private PriceBook.Entry entryOf(Item item) {
@@ -259,48 +260,67 @@ public final class NexoraSeller extends PluginBase implements Listener {
         return balances.getLong("balances." + id, getConfig().getLong("economy.start-balance", 100L));
     }
 
-    private void deposit(Player player, long amount) {
+    private boolean deposit(Player player, long amount, String transactionId) {
+        if (amount <= 0L) return false;
         UUID id = player.getUniqueId();
         if (survival != null) {
             try {
-                survival.getClass().getMethod("deposit", UUID.class, long.class).invoke(survival, id, amount);
-                return;
+                Object result = survival.getClass().getMethod("depositOnce", UUID.class, String.class, long.class)
+                        .invoke(survival, id, transactionId, amount);
+                return Boolean.TRUE.equals(result);
             } catch (ReflectiveOperationException | RuntimeException error) {
-                getLogger().error("Не удалось зачислить деньги в NEXORA_Survival", error);
+                getLogger().error("Не удалось зачислить деньги в NEXORA_Survival; продажа отменена", error);
+                return false;
             }
         }
-        if (balances != null) {
-            balances.set("balances." + id, balance(id) + amount);
+        if (balances == null) return false;
+        long current = balance(id);
+        if (current < 0L || amount > Long.MAX_VALUE - current) return false;
+        try {
+            balances.set("balances." + id, current + amount);
             balances.set("names." + id, player.getName());
             balances.save();
+            return balances.getLong("balances." + id, current) == current + amount;
+        } catch (RuntimeException error) {
+            getLogger().error("Не удалось сохранить выплату скупщика", error);
+            return false;
         }
     }
 
     // ------------------------------------------------------------------ selling
 
-    /** Takes everything the filter accepts out of the inventory and pays for it; returns {pieces, money}. */
     private long[] sell(Player player, Predicate<PriceBook.Entry> filter) {
-        long total = 0;
-        long pieces = 0;
-        for (Map.Entry<Integer, Item> slot : new HashMap<>(player.getInventory().getContents()).entrySet()) {
-            Item item = slot.getValue();
-            PriceBook.Entry entry = entryOf(item);
-            if (entry == null || !filter.test(entry)) {
-                continue;
+        long total = 0L, pieces = 0L;
+        Map<Integer, Item> removed = new HashMap<>();
+        try {
+            for (Map.Entry<Integer, Item> slot : new HashMap<>(player.getInventory().getContents()).entrySet()) {
+                Item item = slot.getValue();
+                PriceBook.Entry entry = entryOf(item);
+                if (entry == null || !filter.test(entry)) continue;
+                total = Math.addExact(total, Math.multiplyExact((long) entry.price, item.getCount()));
+                pieces = Math.addExact(pieces, item.getCount());
+                removed.put(slot.getKey(), item.clone());
             }
-            pieces += item.getCount();
-            total += (long) entry.price * item.getCount();
-            player.getInventory().clear(slot.getKey());
+        } catch (ArithmeticException error) {
+            player.sendMessage(PREFIX + "§cСумма продажи слишком большая. Обратись к администрации.");
+            return new long[]{-1L, 0L};
         }
-        if (total > 0) {
-            deposit(player, total);
+        if (total <= 0L) return new long[]{0L, 0L};
+        for (Integer slot : removed.keySet()) player.getInventory().clear(slot);
+        String tx = "seller_" + UUID.randomUUID().toString().replace("-", "");
+        if (!deposit(player, total, tx)) {
+            for (Map.Entry<Integer, Item> entry : removed.entrySet()) player.getInventory().setItem(entry.getKey(), entry.getValue());
+            player.sendMessage(PREFIX + "§cНе удалось зачислить монеты. Предметы возвращены, продажа отменена.");
+            return new long[]{-1L, 0L};
         }
         return new long[]{pieces, total};
     }
 
     void sellEntry(Player player, PriceBook.Entry entry) {
         long[] result = sell(player, e -> e == entry);
-        if (result[1] > 0) {
+        if (result[0] < 0L) {
+            // Sale was rolled back; the error was already explained.
+        } else if (result[1] > 0) {
             player.sendMessage(PREFIX + "§aПродано §f" + entry.name + " §7× §f" + result[0] + " §aза " + money(result[1]));
         } else {
             player.sendMessage(PREFIX + "§cУ тебя нет: §f" + entry.name);
@@ -310,7 +330,9 @@ public final class NexoraSeller extends PluginBase implements Listener {
 
     void sellDepartment(Player player, PriceBook.Category category) {
         long[] result = sell(player, e -> e.category == category);
-        if (result[1] > 0) {
+        if (result[0] < 0L) {
+            // Sale was rolled back; the error was already explained.
+        } else if (result[1] > 0) {
             player.sendMessage(PREFIX + "§aОтдел принял §f" + result[0] + " шт. §aза " + money(result[1]));
         } else {
             player.sendMessage(PREFIX + "§cВ этом отделе нечего продавать.");
@@ -320,7 +342,9 @@ public final class NexoraSeller extends PluginBase implements Listener {
 
     void sellEverything(Player player) {
         long[] result = sell(player, e -> true);
-        if (result[1] > 0) {
+        if (result[0] < 0L) {
+            // Sale was rolled back; the error was already explained.
+        } else if (result[1] > 0) {
             player.sendMessage(PREFIX + "§aПродано предметов: §f" + result[0] + " §aза " + money(result[1]));
         } else {
             player.sendMessage(PREFIX + "§cВ инвентаре нет товаров для продажи. Список: §e/prices");
@@ -337,24 +361,22 @@ public final class NexoraSeller extends PluginBase implements Listener {
         }
         int count = hand.getCount();
         if (args.length > 1) {
-            try {
-                count = Math.min(count, Math.max(0, Integer.parseInt(args[1])));
-            } catch (NumberFormatException error) {
-                player.sendMessage(PREFIX + "§cУкажи количество числом.");
-                return;
-            }
+            try { count = Math.min(count, Math.max(0, Integer.parseInt(args[1]))); }
+            catch (NumberFormatException error) { player.sendMessage(PREFIX + "§cУкажи количество числом."); return; }
         }
-        if (count <= 0) {
+        if (count <= 0) return;
+        final long total;
+        try { total = Math.multiplyExact((long) entry.price, count); }
+        catch (ArithmeticException error) { player.sendMessage(PREFIX + "§cСумма продажи слишком большая."); return; }
+        Item original = hand.clone();
+        if (count >= hand.getCount()) player.getInventory().setItemInHand(Item.get(0, 0, 0));
+        else { hand.setCount(hand.getCount() - count); player.getInventory().setItemInHand(hand); }
+        String tx = "seller_" + UUID.randomUUID().toString().replace("-", "");
+        if (!deposit(player, total, tx)) {
+            player.getInventory().setItemInHand(original);
+            player.sendMessage(PREFIX + "§cНе удалось зачислить монеты. Предмет возвращён, продажа отменена.");
             return;
         }
-        if (count >= hand.getCount()) {
-            player.getInventory().setItemInHand(Item.get(0, 0, 0));
-        } else {
-            hand.setCount(hand.getCount() - count);
-            player.getInventory().setItemInHand(hand);
-        }
-        long total = (long) entry.price * count;
-        deposit(player, total);
         player.sendMessage(PREFIX + "§aПродано §f" + entry.name + " §7× §f" + count + " §aза " + money(total));
     }
 
