@@ -1050,6 +1050,9 @@ final class UtilityModule implements Listener {
     @EventHandler
     public void onElytraFireworkSpawn(EntitySpawnEvent event) {
         if (!(event.getEntity() instanceof EntityElytraFirework firework)) return;
+        // Another module may already have blocked this boost (for example PvP).
+        // Avoid processing/refunding the same firework twice.
+        if (firework.isClosed()) return;
 
         Player player = firework.getFollowingPlayer();
         if (player == null) return;
