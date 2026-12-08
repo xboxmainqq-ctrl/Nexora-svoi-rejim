@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 NexoraHome(
                     onPlay = ::launchMinecraft,
+                    onAddServer = ::addNexoraServer,
                     onImportPack = ::openPackInMinecraft,
                     onInstallNexoraPack = ::installLatestPack,
                     onUpdateClient = ::installLatestApk,
@@ -110,15 +111,36 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchMinecraft() {
-        val launchIntent = packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe")
-        if (launchIntent == null) {
-            Toast.makeText(this, "Сначала установи Minecraft Bedrock из официального магазина", Toast.LENGTH_LONG).show()
-            return
-        }
+        val connectIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("minecraft://connect?serverUrl=nexor.mcbe.in&serverPort=20200")
+        )
         try {
-            startActivity(launchIntent)
+            startActivity(connectIntent)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "Не удалось открыть Minecraft", Toast.LENGTH_SHORT).show()
+            val launchIntent = packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe")
+            if (launchIntent == null) {
+                Toast.makeText(this, "Сначала установи Minecraft Bedrock из официального магазина", Toast.LENGTH_LONG).show()
+                return
+            }
+            try {
+                startActivity(launchIntent)
+                Toast.makeText(this, "Minecraft открыт. Если подключение не началось, добавь NEXORA вручную: nexor.mcbe.in:20200", Toast.LENGTH_LONG).show()
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, "Не удалось открыть Minecraft", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun addNexoraServer() {
+        val addServerIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("minecraft://?addExternalServer=NEXORA|nexor.mcbe.in:20200")
+        )
+        try {
+            startActivity(addServerIntent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "Не удалось открыть Minecraft. Добавь сервер вручную: nexor.mcbe.in:20200", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -256,6 +278,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun NexoraHome(
     onPlay: () -> Unit,
+    onAddServer: () -> Unit,
     onImportPack: (Uri) -> Unit,
     onInstallNexoraPack: () -> Unit,
     onUpdateClient: () -> Unit,
@@ -428,6 +451,29 @@ private fun NexoraHome(
                         StatCard("РЕЖИМЫ", "Выживание", "и многое другое", Modifier.weight(1f))
                         StatCard("ПЛАТФОРМА", "Bedrock", "Android / PE", Modifier.weight(1f))
                         StatCard("КЛИЕНТ", "NEXORA", "v0.2 preview", Modifier.weight(1f))
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x5540A5FF))
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(15.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("ТВОЙ СЕРВЕР", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                Spacer(Modifier.height(4.dp))
+                                Text("nexor.mcbe.in", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("Порт 20200 • Minecraft Bedrock", color = Muted, fontSize = 10.sp)
+                            }
+                            OutlinedButton(onClick = onAddServer) {
+                                Text("ДОБАВИТЬ", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
 
                     Spacer(Modifier.height(20.dp))
