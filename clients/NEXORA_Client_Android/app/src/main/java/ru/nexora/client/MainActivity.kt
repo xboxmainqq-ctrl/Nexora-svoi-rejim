@@ -5,6 +5,18 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import android.provider.Settings
+import android.content.pm.PackageManager
+import androidx.core.content.FileProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,6 +59,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +84,12 @@ private val Cyan = Color(0xFF35D6FF)
 private val Muted = Color(0xFFA8B9D2)
 
 class MainActivity : ComponentActivity() {
+    private var updateAvailable by mutableStateOf(false)
+    private var updateLabel by mutableStateOf("Проверяем обновления…")
+    private var latestApkUrl: String? = null
+    private var latestPackUrl: String? = null
+    private var latestVersion = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(3, 9, 22)
@@ -77,10 +98,15 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 NexoraHome(
                     onPlay = ::launchMinecraft,
-                    onImportPack = ::openPackInMinecraft
+                    onImportPack = ::openPackInMinecraft,
+                    onInstallNexoraPack = ::installLatestPack,
+                    onUpdateClient = ::installLatestApk,
+                    updateAvailable = updateAvailable,
+                    updateLabel = updateLabel
                 )
             }
         }
+        refreshLatestRelease()
     }
 
     private fun launchMinecraft() {
@@ -97,15 +123,132 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openPackInMinecraft(uri: Uri) {
-        val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+        openWithMinecraft(uri, "application/octet-stream", "Открыть ресурс-пак в Minecraft")
+    }
+
+    private fun openWithMinecraft(uri: Uri, mime: String, chooserTitle: String) {
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, mime)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         try {
-            startActivity(intent)
+            startActivity(Intent.createChooser(intent, chooserTitle))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "Minecraft не смог открыть этот файл. Выбери .mcpack или .mcaddon", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Minecraft не найден или не поддерживает этот тип файла", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun refreshLatestRelease() {
+        lifecycleScope.launch {
+            try {
+                val release = withContext(Dispatchers.IO) {
+                    val connection = (URL("https://api.github.com/repos/xboxmainqq-ctrl/Nexora-svoi-rejim/releases/latest").openConnection() as HttpURLConnection)
+                    connection.connectTimeout = 10000
+                    connection.readTimeout = 15000
+                    connection.setRequestProperty("Accept", "application/vnd.github+json")
+                    connection.setRequestProperty("User-Agent", "NEXORA-Client-Android")
+                    try {
+                        JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+                val tag = release.optString("tag_name")
+                val version = tag.removePrefix("nexora-client-v")
+                val assets = release.optJSONArray("assets")
+                var apk: String? = null
+                var pack: String? = null
+                if (assets != null) {
+                    for (i in 0 until assets.length()) {
+                        val asset = assets.getJSONObject(i)
+                        when (asset.optString("name")) {
+                            "NEXORA_Client.apk" -> apk = asset.optString("browser_download_url")
+                            "NEXORA.mcpack" -> pack = asset.optString("browser_download_url")
+                        }
+                    }
+                }
+                latestVersion = version
+                latestApkUrl = apk
+                latestPackUrl = pack
+                updateAvailable = version.isNotBlank() && compareVersions(version, BuildConfig.VERSION_NAME) > 0 && apk != null
+                updateLabel = when {
+                    updateAvailable -> "Доступно обновление v$version"
+                    version.isNotBlank() -> "Клиент актуален • v${BuildConfig.VERSION_NAME}"
+                    else -> "Не удалось проверить обновления"
+                }
+            } catch (_: Exception) {
+                updateLabel = "Нет соединения для проверки обновлений"
+            }
+        }
+    }
+
+    private fun compareVersions(left: String, right: String): Int {
+        val a = left.split(".").map { it.toIntOrNull() ?: 0 }
+        val b = right.split(".").map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val diff = (a.getOrElse(i) { 0 }).compareTo(b.getOrElse(i) { 0 })
+            if (diff != 0) return diff
+        }
+        return 0
+    }
+
+    private fun installLatestPack() {
+        val url = latestPackUrl
+        if (url == null) {
+            Toast.makeText(this, "Пак пока недоступен. Проверь интернет и попробуй ещё раз.", Toast.LENGTH_LONG).show()
+            refreshLatestRelease()
+            return
+        }
+        downloadAndOpen(url, "packs", "NEXORA.mcpack", "application/octet-stream", "Импортировать NEXORA UI в Minecraft")
+    }
+
+    private fun installLatestApk() {
+        if (!updateAvailable) {
+            refreshLatestRelease()
+            Toast.makeText(this, updateLabel, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(this, "Разреши установку приложений для NEXORA Client и нажми обновить ещё раз.", Toast.LENGTH_LONG).show()
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        val url = latestApkUrl ?: return
+        downloadAndOpen(url, "updates", "NEXORA_Client.apk", "application/vnd.android.package-archive", "Установить обновление NEXORA Client")
+    }
+
+    private fun downloadAndOpen(url: String, folder: String, filename: String, mime: String, title: String) {
+        lifecycleScope.launch {
+            Toast.makeText(this@MainActivity, "Загружаю $filename…", Toast.LENGTH_SHORT).show()
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val directory = File(cacheDir, folder).apply { mkdirs() }
+                    val target = File(directory, filename)
+                    val connection = (URL(url).openConnection() as HttpURLConnection)
+                    connection.connectTimeout = 15000
+                    connection.readTimeout = 30000
+                    connection.instanceFollowRedirects = true
+                    connection.setRequestProperty("User-Agent", "NEXORA-Client-Android")
+                    try {
+                        connection.inputStream.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+                    } finally {
+                        connection.disconnect()
+                    }
+                    target
+                }
+                val contentUri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+                if (mime == "application/vnd.android.package-archive") {
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(contentUri, mime)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(installIntent)
+                } else {
+                    openWithMinecraft(contentUri, mime, title)
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Не удалось загрузить файл: ${e.localizedMessage ?: "ошибка сети"}", Toast.LENGTH_LONG).show()
+            }
         }
     }
 }
@@ -113,7 +256,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun NexoraHome(
     onPlay: () -> Unit,
-    onImportPack: (Uri) -> Unit
+    onImportPack: (Uri) -> Unit,
+    onInstallNexoraPack: () -> Unit,
+    onUpdateClient: () -> Unit,
+    updateAvailable: Boolean,
+    updateLabel: String
 ) {
     val context = LocalContext.current
     val packPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -299,6 +446,24 @@ private fun NexoraHome(
                             subtitle = "Миры и дополнения",
                             modifier = Modifier.weight(1f),
                             onClick = { packPicker.launch(arrayOf("*/*")) }
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FeatureCard(
+                            icon = "N",
+                            title = "Пак NEXORA",
+                            subtitle = "Установить в Minecraft",
+                            modifier = Modifier.weight(1f),
+                            onClick = onInstallNexoraPack
+                        )
+                        FeatureCard(
+                            icon = "↻",
+                            title = if (updateAvailable) "Обновить клиент" else "Версия клиента",
+                            subtitle = updateLabel,
+                            modifier = Modifier.weight(1f),
+                            onClick = onUpdateClient
                         )
                     }
 
