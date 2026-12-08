@@ -78,7 +78,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   UUID owner;long amount=data.getLong(p+".amount",0L);
   try{owner=UUID.fromString(data.getString(p+".seller",""));}catch(IllegalArgumentException e){getLogger().error("Повреждена выплата "+id);return false;}
   if(amount<=0||!deposit(owner,amount,"market_"+id))return false;
-  data.set(p,null);data.save();return true;
+  data.set("completed-sales."+id,true);data.set(p,null);data.save();return true;
  }
  private void claimPayouts(Player p){
   if(!data.exists("pending-payouts")){p.sendMessage(PREFIX+"§7Ожидающих выплат нет.");return;}
@@ -88,7 +88,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   else p.sendMessage(PREFIX+"§7Ожидающих выплат нет или экономика временно недоступна.");
  }
  private String money(long n){return "§e"+n+" §6"+currency;}
- private List<Listing> listings(){List<Listing> out=new ArrayList<>();for(String id:data.getSection("listings").getKeys(false)){String p="listings."+id;try{Listing l=new Listing();l.id=id;l.owner=UUID.fromString(data.getString(p+".seller",""));l.seller=data.getString(p+".seller-name","Неизвестен");l.name=data.getString(p+".item-name","Предмет");l.itemId=data.getInt(p+".item-id",0);l.meta=data.getInt(p+".meta",0);l.count=data.getInt(p+".count",1);l.price=data.getLong(p+".price",0);l.created=data.getLong(p+".created",0);l.expires=data.getLong(p+".expires",0);if(l.itemId>0&&l.count>0&&l.price>0)out.add(l);}catch(Exception ignored){getLogger().warning("Пропущено повреждённое объявление "+id);}}out.sort(Comparator.comparingLong((Listing l)->l.created).reversed());return out;}
+ private List<Listing> listings(){List<Listing> out=new ArrayList<>();for(String id:data.getSection("listings").getKeys(false)){String p="listings."+id;try{if(data.exists("pending-payouts."+id+".state")||data.getBoolean("completed-sales."+id,false))continue;Listing l=new Listing();l.id=id;l.owner=UUID.fromString(data.getString(p+".seller",""));l.seller=data.getString(p+".seller-name","Неизвестен");l.name=data.getString(p+".item-name","Предмет");l.itemId=data.getInt(p+".item-id",0);l.meta=data.getInt(p+".meta",0);l.count=data.getInt(p+".count",1);l.price=data.getLong(p+".price",0);l.created=data.getLong(p+".created",0);l.expires=data.getLong(p+".expires",0);if(l.itemId>0&&l.count>0&&l.price>0)out.add(l);}catch(Exception ignored){getLogger().warning("Пропущено повреждённое объявление "+id);}}out.sort(Comparator.comparingLong((Listing l)->l.created).reversed());return out;}
  private String path(String id){return "listings."+id;}
  private Item listingItem(Listing l){Item i=Item.get(l.itemId,l.meta,Math.min(l.count,64));return i==null||i.isNull()?MarketIcons.paper():i;}
  private void saveListing(Listing l){String p=path(l.id);data.set(p+".seller",l.owner.toString());data.set(p+".seller-name",l.seller);data.set(p+".item-name",l.name);data.set(p+".item-id",l.itemId);data.set(p+".meta",l.meta);data.set(p+".count",l.count);data.set(p+".price",l.price);data.set(p+".created",l.created);data.set(p+".expires",l.expires);data.save();}
@@ -109,7 +109,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   }
  }
  private void help(Player p){p.sendMessage(PREFIX+"§e/ah §7— открыть рынок");p.sendMessage("§e/ah sell <цена> [количество] §7— выставить предмет из руки");p.sendMessage("§eКнопка «Мои предметы» в меню §7— управление объявлениями");
-  p.sendMessage("§e/ah search <название> §7— поиск товара");p.sendMessage("§e/ah expired §7— забрать завершённые объявления");}
+  p.sendMessage("§e/ah search <название> §7— поиск товара");p.sendMessage("§e/ah expired §7— забрать завершённые объявления");p.sendMessage("§e/ah claim §7— получить ожидающие выплаты продавцу");}
  private void sell(Player p,String[] args){
   if(args.length<2){p.sendMessage(PREFIX+"§cИспользование: /ah sell <цена> [количество]");return;}
   long price;int amount;
