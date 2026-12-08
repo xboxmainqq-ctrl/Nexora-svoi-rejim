@@ -232,8 +232,8 @@ public final class NexoraDonShop extends PluginBase {
             return;
         }
         List<Item> items = good.factory().get();
-        if (freeSlots(player) < items.size()) {
-            player.sendMessage(PREFIX + "§cНужно свободных слотов в инвентаре: §e" + items.size() + "§c. Освободи место.");
+        if (!fits(player, items)) {
+            player.sendMessage(PREFIX + "§cВ инвентаре не хватает места для всех предметов покупки. Освободи слоты или объедини стаки.");
             service.redraw(player);
             return;
         }
@@ -262,14 +262,31 @@ public final class NexoraDonShop extends PluginBase {
         }
     }
 
-    private static int freeSlots(Player player) {
-        int free = 0;
-        for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
-            if (player.getInventory().getItem(slot).isNull()) {
-                free++;
-            }
+    /** Simulates stack merging and empty-slot placement before taking NEXCoins. */
+    private static boolean fits(Player player, List<Item> items) {
+        int size = player.getInventory().getSize();
+        Item[] slots = new Item[size];
+        for (int i = 0; i < size; i++) {
+            Item current = player.getInventory().getItem(i);
+            slots[i] = current == null ? Item.get(0, 0, 0) : current.clone();
         }
-        return free;
+        for (Item stack : items) {
+            if (stack == null || stack.isNull()) continue;
+            int left = stack.getCount(), max = Math.max(1, stack.getMaxStackSize());
+            for (int i = 0; i < size && left > 0; i++) {
+                Item slot = slots[i];
+                if (slot.isNull() || !slot.equals(stack, true, true) || slot.getCount() >= max) continue;
+                int moved = Math.min(max - slot.getCount(), left);
+                slot.setCount(slot.getCount() + moved); left -= moved;
+            }
+            for (int i = 0; i < size && left > 0; i++) {
+                if (!slots[i].isNull()) continue;
+                Item placed = stack.clone(); placed.setCount(Math.min(max, left));
+                slots[i] = placed; left -= placed.getCount();
+            }
+            if (left > 0) return false;
+        }
+        return true;
     }
 
     private int priceOf(Catalog.Good good) {
