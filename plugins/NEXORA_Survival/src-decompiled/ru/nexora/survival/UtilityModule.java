@@ -15,7 +15,8 @@ import cn.nukkit.level.Location;
 import cn.nukkit.item.Item;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.inventory.InventoryPickupItemEvent;
-import cn.nukkit.event.player.PlayerInteractEvent;
+import cn.nukkit.entity.item.EntityElytraFirework;
+import cn.nukkit.event.entity.EntitySpawnEvent;
 import cn.nukkit.potion.Effect;
 
 import java.io.File;
@@ -1042,27 +1043,42 @@ final class UtilityModule implements Listener {
         }
     }
 
-    /** Firework rockets have their own cooldown; elytra itself remains usable. */
+    /**
+     * Enforce the rocket cooldown at the actual elytra-boost entity spawn.
+     * This works for modern Bedrock clients too, which may bypass PlayerInteractEvent.
+     */
     @EventHandler
-    public void onFireworkUse(PlayerInteractEvent event) {
-        if (event.isCancelled()) return;
-        if (event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_AIR
-                && event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
-        Item item = event.getItem();
-        if (item == null || item.getId() != FIREWORK_ROCKET_ID) return;
+    public void onElytraFireworkSpawn(EntitySpawnEvent event) {
+        if (!(event.getEntity() instanceof EntityElytraFirework firework)) return;
 
-        Player player = event.getPlayer();
+        Player player = firework.getFollowingPlayer();
+        if (player == null) return;
+
         UUID id = player.getUniqueId();
         long now = System.currentTimeMillis();
         long until = fireworkCooldowns.getOrDefault(id, 0L);
+
         if (until > now) {
-            event.setCancelled();
+            // The core consumes the rocket immediately after spawning this entity.
+            // Close it before its first update so it cannot add any velocity.
+            Item refund = player.getInventory().getItemInHand().clone();
+            refund.setCount(1);
+            firework.close();
+
             long seconds = (until - now + 999L) / 1000L;
             player.sendTip("§cФейерверк перезаряжается: §e" + seconds + "с");
+
+            // Refund after the core finishes decrementing the held stack.
+            plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+                if (!player.isOnline()) return;
+                player.getInventory().addItem(refund);
+                player.getInventory().sendContents(player);
+            }, 1);
             return;
         }
 
-        int cooldownSeconds = Math.max(0, plugin.getConfig().getInt("elytra.firework-cooldown-seconds", 10));
+        int cooldownSeconds = Math.max(0,
+                plugin.getConfig().getInt("elytra.firework-cooldown-seconds", 10));
         if (cooldownSeconds > 0) {
             fireworkCooldowns.put(id, now + cooldownSeconds * 1000L);
             player.sendTip("§aУскорение элитр активировано §8• §7КД фейерверка §e" + cooldownSeconds + "с");
