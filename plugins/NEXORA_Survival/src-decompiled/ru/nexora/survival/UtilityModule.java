@@ -3,6 +3,7 @@ package ru.nexora.survival;
 import cn.nukkit.Player;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.EventPriority;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerChatEvent;
 import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
@@ -10,13 +11,14 @@ import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerMoveEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerTeleportEvent;
+import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.level.Location;
 import cn.nukkit.item.Item;
+import cn.nukkit.item.ItemFirework;
+import cn.nukkit.item.ItemElytra;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.inventory.InventoryPickupItemEvent;
-import cn.nukkit.entity.item.EntityElytraFirework;
-import cn.nukkit.event.entity.EntitySpawnEvent;
 import cn.nukkit.potion.Effect;
 
 import java.io.File;
@@ -1044,39 +1046,33 @@ final class UtilityModule implements Listener {
     }
 
     /**
-     * Enforce the rocket cooldown at the actual elytra-boost entity spawn.
-     * This works for modern Bedrock clients too, which may bypass PlayerInteractEvent.
+     * Enforce the elytra rocket cooldown before ItemFirework.onClickAir runs.
+     * PvP uses HIGHEST priority; MONITOR lets us see its cancellation first,
+     * so combat-blocked rockets do not consume the separate elytra cooldown.
      */
-    @EventHandler
-    public void onElytraFireworkSpawn(EntitySpawnEvent event) {
-        if (!(event.getEntity() instanceof EntityElytraFirework firework)) return;
-        // Another module may already have blocked this boost (for example PvP).
-        // Avoid processing/refunding the same firework twice.
-        if (firework.isClosed()) return;
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = false)
+    public void onElytraFireworkUse(PlayerInteractEvent event) {
+        if (event.isCancelled()) return;
+        if (event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_AIR) return;
 
-        Player player = firework.getFollowingPlayer();
-        if (player == null) return;
+        Item held = event.getItem();
+        if (!(held instanceof ItemFirework)
+                && (held == null || held.getId() != FIREWORK_ROCKET_ID)) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+        if (!player.isGliding() || !(player.getInventory().getChestplate() instanceof ItemElytra)) {
+            return;
+        }
 
         UUID id = player.getUniqueId();
         long now = System.currentTimeMillis();
         long until = fireworkCooldowns.getOrDefault(id, 0L);
-
         if (until > now) {
-            // The core consumes the rocket immediately after spawning this entity.
-            // Close it before its first update so it cannot add any velocity.
-            Item refund = player.getInventory().getItemInHand().clone();
-            refund.setCount(1);
-            firework.close();
-
             long seconds = (until - now + 999L) / 1000L;
+            event.setCancelled(true);
             player.sendTip("§cФейерверк перезаряжается: §e" + seconds + "с");
-
-            // Refund after the core finishes decrementing the held stack.
-            plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
-                if (!player.isOnline()) return;
-                player.getInventory().addItem(refund);
-                player.getInventory().sendContents(player);
-            }, 1);
             return;
         }
 
