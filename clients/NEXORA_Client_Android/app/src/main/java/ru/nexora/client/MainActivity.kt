@@ -17,6 +17,12 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.charset.StandardCharsets
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -89,6 +95,9 @@ class MainActivity : ComponentActivity() {
     private var latestApkUrl: String? = null
     private var latestPackUrl: String? = null
     private var latestVersion = ""
+    private var serverOnline by mutableStateOf(false)
+    private var serverPlayers by mutableStateOf("--/--")
+    private var serverStatus by mutableStateOf("Проверяем сервер…")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,11 +112,67 @@ class MainActivity : ComponentActivity() {
                     onInstallNexoraPack = ::installLatestPack,
                     onUpdateClient = ::installLatestApk,
                     updateAvailable = updateAvailable,
-                    updateLabel = updateLabel
+                    updateLabel = updateLabel,
+                    serverOnline = serverOnline,
+                    serverPlayers = serverPlayers,
+                    serverStatus = serverStatus,
+                    onRefreshServer = ::refreshServerStatus
                 )
             }
         }
         refreshLatestRelease()
+        refreshServerStatus()
+    }
+
+    private fun refreshServerStatus() {
+        lifecycleScope.launch {
+            serverStatus = "Проверяем сервер…"
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val magic = byteArrayOf(
+                        0x00, 0xFF.toByte(), 0xFF.toByte(), 0x00, 0xFE.toByte(), 0xFE.toByte(),
+                        0xFE.toByte(), 0xFE.toByte(), 0xFD.toByte(), 0xFD.toByte(), 0xFD.toByte(),
+                        0xFD.toByte(), 0x12, 0x34, 0x56, 0x78
+                    )
+                    DatagramSocket().use { socket ->
+                        socket.soTimeout = 2500
+                        val ping = ByteBuffer.allocate(33).order(ByteOrder.BIG_ENDIAN)
+                            .put(0x01)
+                            .putLong(System.currentTimeMillis())
+                            .put(magic)
+                            .putLong(System.nanoTime())
+                            .array()
+                        val address = InetAddress.getByName("nexor.mcbe.in")
+                        socket.send(DatagramPacket(ping, ping.size, address, 20200))
+                        val response = ByteArray(2048)
+                        val packet = DatagramPacket(response, response.size)
+                        socket.receive(packet)
+                        if (packet.length < 35 || response[0] != 0x1c.toByte()) {
+                            error("Некорректный ответ сервера")
+                        }
+                        val buffer = ByteBuffer.wrap(response, 33, packet.length - 33).order(ByteOrder.BIG_ENDIAN)
+                        val textLength = buffer.short.toInt() and 0xFFFF
+                        if (textLength <= 0 || textLength > buffer.remaining()) error("Пустой ответ сервера")
+                        val motd = ByteArray(textLength)
+                        buffer.get(motd)
+                        val fields = String(motd, StandardCharsets.UTF_8).split(';')
+                        if (fields.size < 6) error("Не удалось прочитать статус")
+                        val online = fields[4].toIntOrNull() ?: 0
+                        val maximum = fields[5].toIntOrNull() ?: 0
+                        Triple(online, maximum, fields.getOrNull(1).orEmpty())
+                    }
+                }
+            }
+            result.onSuccess { (online, maximum, motd) ->
+                serverOnline = true
+                serverPlayers = "$online/$maximum"
+                serverStatus = if (motd.isBlank()) "Сервер доступен" else motd
+            }.onFailure {
+                serverOnline = false
+                serverPlayers = "--/--"
+                serverStatus = "Нет ответа от сервера"
+            }
+        }
     }
 
     private fun launchMinecraft() {
@@ -283,7 +348,11 @@ private fun NexoraHome(
     onInstallNexoraPack: () -> Unit,
     onUpdateClient: () -> Unit,
     updateAvailable: Boolean,
-    updateLabel: String
+    updateLabel: String,
+    serverOnline: Boolean,
+    serverPlayers: String,
+    serverStatus: String,
+    onRefreshServer: () -> Unit
 ) {
     val context = LocalContext.current
     val packPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -362,12 +431,13 @@ private fun NexoraHome(
                                 .clip(CircleShape)
                                 .background(Color(0x99101F35))
                                 .border(1.dp, Color(0x553D7CDA), CircleShape)
+                                .clickable(onClick = onRefreshServer)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF28E6A0)))
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(if (serverOnline) Color(0xFF28E6A0) else Color(0xFFFF657A)))
                             Spacer(Modifier.width(7.dp))
-                            Text("СЕРВЕР ОНЛАЙН", color = Color(0xFFB8CBE0), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(if (serverOnline) "СЕРВЕР ОНЛАЙН" else "НЕТ СВЯЗИ", color = Color(0xFFB8CBE0), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -448,7 +518,7 @@ private fun NexoraHome(
 
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        StatCard("РЕЖИМЫ", "Выживание", "и многое другое", Modifier.weight(1f))
+                        StatCard("ИГРОКИ ОНЛАЙН", serverPlayers, serverStatus, Modifier.weight(1f))
                         StatCard("ПЛАТФОРМА", "Bedrock", "Android / PE", Modifier.weight(1f))
                         StatCard("КЛИЕНТ", "NEXORA", "v0.2 preview", Modifier.weight(1f))
                     }
