@@ -1,0 +1,6 @@
+{
+  "ui_defs": [
+    "ui/ui_art_assets_common.json",
+    "ui/start_screen.json"
+  ]
+}
