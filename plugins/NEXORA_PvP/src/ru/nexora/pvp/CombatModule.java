@@ -7,6 +7,7 @@ import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
+import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.item.enchantment.Enchantment;
@@ -38,6 +39,32 @@ final class CombatModule implements Listener {
 
     void flush() {
         this.store.flush();
+    }
+
+    /** Firework boosts are disabled while the player is combat-tagged. */
+    @EventHandler
+    public void onFireworkUse(PlayerInteractEvent event) {
+        if (event.isCancelled()) {
+            return;
+        }
+        if (event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_AIR
+                && event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        Item item = event.getItem();
+        if (item == null || item.getId() != 401) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+        UUID playerId = player.getUniqueId();
+        if (!this.isTagged(playerId)) {
+            return;
+        }
+
+        event.setCancelled(true);
+        int seconds = this.combatSeconds(playerId);
+        player.sendTip("§c✖ Фейерверки недоступны в PvP §8• §7Осталось §e" + seconds + "с");
     }
 
     @EventHandler
