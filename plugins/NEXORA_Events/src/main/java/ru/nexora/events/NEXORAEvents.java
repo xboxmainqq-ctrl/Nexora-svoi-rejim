@@ -32,6 +32,9 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     private int remaining;
     private int autoStartIn;
     private boolean countdownActive;
+    private boolean meteorFlying;
+    private int meteorY;
+    private int targetY;
     private boolean eventActive;
     private boolean rewardClaimed;
     private int coreX;
@@ -71,12 +74,16 @@ public final class NEXORAEvents extends PluginBase implements Listener {
             }
             return;
         }
+        if (meteorFlying) {
+            advanceMeteorFall();
+            return;
+        }
         if (countdownActive) {
             countdown--;
             if (countdown == 60 || countdown == 30 || countdown == 10 || countdown == 5 || countdown == 3 || countdown == 2 || countdown == 1) {
                 getServer().broadcastMessage(PREFIX + "§eМетеорит упадёт через §f" + countdown + " §eсек.! Примерная зона: §f" + eventX + " " + eventZ);
             }
-            if (countdown <= 0) landMeteor();
+            if (countdown <= 0) beginMeteorFall();
             return;
         }
         if (eventActive) {
@@ -179,6 +186,36 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         return getServer().getDefaultLevel();
     }
 
+    private void beginMeteorFall() {
+        if (eventLevel == null) {
+            finishEvent();
+            return;
+        }
+        targetY = eventLevel.getHighestBlockAt(eventX, eventZ) + 1;
+        meteorY = Math.min(eventLevel.getDimensionData().getMaxHeight() - 2, targetY + 30);
+        if (targetY <= 0 || meteorY <= targetY || eventLevel.getBlock(eventX, meteorY, eventZ).getId() != 0) {
+            getServer().broadcastMessage(PREFIX + "§cМетеорит не смог войти в атмосферу в этой точке. Ивент отменён.");
+            finishEvent();
+            return;
+        }
+        meteorFlying = true;
+        rememberAndPlace(eventX, meteorY, eventZ, config.getInt("meteor.debris-block-id", 152));
+        getServer().broadcastMessage(PREFIX + "§c☄ Метеорит входит в атмосферу! Смотрите в небо!");
+    }
+
+    private void advanceMeteorFall() {
+        restoreAt(eventX, meteorY, eventZ);
+        meteorY -= 3;
+        if (meteorY <= targetY) {
+            meteorFlying = false;
+            landMeteor();
+            return;
+        }
+        if (eventLevel.getBlock(eventX, meteorY, eventZ).getId() == 0) {
+            rememberAndPlace(eventX, meteorY, eventZ, config.getInt("meteor.debris-block-id", 152));
+        }
+    }
+
     private void landMeteor() {
         countdownActive = false;
         if (eventLevel == null) {
@@ -261,11 +298,21 @@ public final class NEXORAEvents extends PluginBase implements Listener {
 
     private void finishEvent() {
         countdownActive = false;
+        meteorFlying = false;
         eventActive = false;
         countdown = 0;
         remaining = 0;
         restoreMeteorBlocks();
         eventLevel = null;
+    }
+
+    private void restoreAt(int x, int y, int z) {
+        BlockSnapshot snapshot = placedBlocks.get(blockKey(x, y, z));
+        if (snapshot == null || eventLevel == null) return;
+        Block current = eventLevel.getBlock(x, y, z);
+        if (current.getId() == snapshot.placedId) {
+            eventLevel.setBlock(new Vector3(x, y, z), Block.get(snapshot.oldId, snapshot.oldMeta), true, true);
+        }
     }
 
     private void restoreMeteorBlocks() {
