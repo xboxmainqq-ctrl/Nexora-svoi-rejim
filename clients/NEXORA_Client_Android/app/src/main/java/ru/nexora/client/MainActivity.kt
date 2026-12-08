@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                     for (i in 0 until assets.length()) {
                         val asset = assets.getJSONObject(i)
                         when (asset.optString("name")) {
-                            "NEXORA_Client.apk" -> apk = asset.optString("browser_download_url")
+                            "app-debug.apk", "NEXORA_Client.apk" -> apk = asset.optString("browser_download_url")
                             "NEXORA.mcpack" -> pack = asset.optString("browser_download_url")
                         }
                     }
