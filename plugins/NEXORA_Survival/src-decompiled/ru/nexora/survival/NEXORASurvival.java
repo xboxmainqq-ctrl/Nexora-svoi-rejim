@@ -196,6 +196,11 @@ extends PluginBase {
         this.economy.deposit(id, amount);
     }
 
+    /** Idempotent payout API for NEXORA plugins. */
+    public boolean depositOnce(UUID id, String transactionId, long amount) {
+        return this.economy.depositOnce(id, transactionId, amount);
+    }
+
     public boolean withdraw(UUID id, long amount) {
         return this.economy.withdraw(id, amount);
     }
