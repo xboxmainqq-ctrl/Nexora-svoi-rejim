@@ -1,0 +1,9 @@
+{
+  "namespace": "common_art",
+  "title_image": {
+    "type": "image",
+    "layer": 1,
+    "texture": "textures/ui/title",
+    "size": ["100%", "100%"]
+  }
+}
