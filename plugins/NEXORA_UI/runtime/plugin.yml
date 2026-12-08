@@ -1,0 +1,15 @@
+name: NEXORA_UI
+main: ru.nexora.ui.NEXORAUI
+version: "0.1.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "NEXORA in-game menu framework"
+commands:
+  nexora:
+    description: Открыть главное меню NEXORA
+    usage: "/nexora"
+    aliases: ["nx", "menu"]
+permissions:
+  nexora.ui.open:
+    description: Доступ к меню NEXORA
+    default: true
