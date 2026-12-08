@@ -10,6 +10,7 @@ import cn.nukkit.event.Listener;
 import cn.nukkit.event.block.BlockBreakEvent;
 import cn.nukkit.event.block.BlockPlaceEvent;
 import cn.nukkit.event.player.PlayerMoveEvent;
+import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.event.player.PlayerTeleportEvent;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Location;
@@ -25,6 +26,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.lang.reflect.Field;
 
 /**
  * NEXORA_Arena: большая круглая арена с невидимым барьером.
@@ -184,6 +186,17 @@ public class ArenaPlugin extends PluginBase implements Listener {
             p.sendMessage(PREFIX + "§eВы уже на арене.");
             return true;
         }
+        // Do not allow entering while /fly or /god is active in NEXORA_Survival.
+        AbilityState abilities = readAbilityState(p);
+        if (abilities == null) {
+            p.sendMessage(PREFIX + "§cНе удалось проверить /fly и /god. Вход временно запрещён — сообщите администрации.");
+            getLogger().warning("Не удалось проверить состояние /fly и /god для " + p.getName() + "; вход на арену заблокирован.");
+            return true;
+        }
+        if (abilities.fly || abilities.god || p.getAllowFlight()) {
+            p.sendMessage(PREFIX + "§cСначала выключи §e/fly §cи §e/god§c, затем используй §f/arena join§c.");
+            return true;
+        }
         previous.put(p.getUniqueId(), p.getLocation().clone());
         Location destination;
         if (spawnSet && spawnWorld.equals(world)) {
@@ -219,6 +232,56 @@ public class ArenaPlugin extends PluginBase implements Listener {
         teleportAllowed(p, back);
         p.sendMessage(PREFIX + "§7Вы покинули арену.");
         return true;
+    }
+
+    private static final class AbilityState {
+        final boolean fly;
+        final boolean god;
+        AbilityState(boolean fly, boolean god) { this.fly = fly; this.god = god; }
+    }
+
+    /**
+     * Read the authoritative toggles maintained by NEXORA_Survival.
+     * Fail closed when Survival is missing or its state cannot be inspected.
+     */
+    @SuppressWarnings("unchecked")
+    private AbilityState readAbilityState(Player player) {
+        try {
+            var survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
+            if (survival == null || !survival.isEnabled()) return null;
+
+            Field utilitiesField = survival.getClass().getDeclaredField("utilities");
+            utilitiesField.setAccessible(true);
+            Object utilities = utilitiesField.get(survival);
+            if (utilities == null) return null;
+
+            Field flyField = utilities.getClass().getDeclaredField("flightEnabled");
+            Field godField = utilities.getClass().getDeclaredField("godEnabled");
+            flyField.setAccessible(true);
+            godField.setAccessible(true);
+
+            Set<UUID> flySet = (Set<UUID>) flyField.get(utilities);
+            Set<UUID> godSet = (Set<UUID>) godField.get(utilities);
+            UUID id = player.getUniqueId();
+            return new AbilityState(flySet.contains(id), godSet.contains(id));
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            getLogger().warning("Не удалось получить состояние /fly и /god из NEXORA_Survival: " + ex.getMessage());
+            return null;
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onArenaAbilityCommand(PlayerCommandPreprocessEvent event) {
+        Player player = event.getPlayer();
+        if (!inside(player.getLocation())) return;
+        String message = event.getMessage();
+        if (message == null) return;
+        String command = message.trim().toLowerCase(java.util.Locale.ROOT);
+        if (command.equals("/fly") || command.startsWith("/fly ")
+                || command.equals("/god") || command.startsWith("/god ")) {
+            event.setCancelled(true);
+            player.sendMessage(PREFIX + "§cНа арене команды §e/fly §cи §e/god §cотключены.");
+        }
     }
 
     /** Телепорт через границу, разрешённый плагином. Окно в секунду — чтобы первое движение после телепорта не откатилось. */
