@@ -14,6 +14,8 @@ import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.level.Location;
 import cn.nukkit.item.Item;
 import cn.nukkit.event.player.PlayerJoinEvent;
+import cn.nukkit.event.player.PlayerPickupItemEvent;
+import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.potion.Effect;
 
 import java.io.File;
@@ -38,6 +40,8 @@ final class UtilityModule implements Listener {
     private final Set<UUID> afk = new HashSet<>();
     private final Set<UUID> skipBackCapture = new HashSet<>();
     private final Set<UUID> flightEnabled = new HashSet<>();
+    private final Map<UUID, Long> fireworkCooldowns = new HashMap<>();
+    private static final int FIREWORK_ROCKET_ID = 401;
     private final Set<UUID> godEnabled = new HashSet<>();
     private final Set<UUID> vanished = new HashSet<>();
     private final Map<UUID, Long> onlineSince = new HashMap<>();
@@ -1017,6 +1021,49 @@ final class UtilityModule implements Listener {
         saveBack(p.getUniqueId(), death);
     }
 
+    /** Players with /fly enabled are protected from every damage source and cannot pick up drops. */
+    @EventHandler
+    public void onFlyDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player
+                && flightEnabled.contains(player.getUniqueId())) {
+            event.setCancelled();
+        }
+    }
+
+    @EventHandler
+    public void onFlyPickup(PlayerPickupItemEvent event) {
+        if (flightEnabled.contains(event.getPlayer().getUniqueId())) {
+            event.setCancelled();
+        }
+    }
+
+    /** Firework rockets have their own cooldown; elytra itself remains usable. */
+    @EventHandler
+    public void onFireworkUse(PlayerInteractEvent event) {
+        if (event.isCancelled()) return;
+        if (event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_AIR
+                && event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
+        Item item = event.getItem();
+        if (item == null || item.getId() != FIREWORK_ROCKET_ID) return;
+
+        Player player = event.getPlayer();
+        UUID id = player.getUniqueId();
+        long now = System.currentTimeMillis();
+        long until = fireworkCooldowns.getOrDefault(id, 0L);
+        if (until > now) {
+            event.setCancelled();
+            long seconds = (until - now + 999L) / 1000L;
+            player.sendTip("§cФейерверк перезаряжается: §e" + seconds + "с");
+            return;
+        }
+
+        int cooldownSeconds = Math.max(0, plugin.getConfig().getInt("elytra.firework-cooldown-seconds", 10));
+        if (cooldownSeconds > 0) {
+            fireworkCooldowns.put(id, now + cooldownSeconds * 1000L);
+            player.sendTip("§aУскорение элитр активировано §8• §7КД фейерверка §e" + cooldownSeconds + "с");
+        }
+    }
+
     @EventHandler
     public void onMove(PlayerMoveEvent event) {
         if (event.getFrom().getFloorX() != event.getTo().getFloorX()
@@ -1047,6 +1094,7 @@ final class UtilityModule implements Listener {
         replies.remove(id);
         skipBackCapture.remove(id);
         flightEnabled.remove(id);
+        fireworkCooldowns.remove(id);
         godEnabled.remove(id);
         vanished.remove(id);
     }
