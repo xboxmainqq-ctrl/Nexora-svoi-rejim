@@ -12,5 +12,5 @@ meteor:
   ring-block-id: 49
   debris-block-id: 152
   reward-commands:
-    - "nexcoin give %player% 250"
+    - "eco give %player% 100000"
     - "give %player% 264 8"
