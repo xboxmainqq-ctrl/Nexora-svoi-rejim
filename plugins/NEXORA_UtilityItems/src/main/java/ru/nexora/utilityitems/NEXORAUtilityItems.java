@@ -263,7 +263,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
     private Item createItem(String type) {
         return switch (type.toLowerCase(Locale.ROOT)) {
             case "hoe" -> named(293, 0, HOE, "§7Обрабатывает землю в области 3×3");
-            case "can" -> named(326, 0, CAN, "§7Ускоряет рост культур в области 3×3");
+            case "can" -> named(351, 15, CAN, "§7Ускоряет рост культур в области 3×3");
             case "sickle" -> named(292, 0, SICKLE, "§7Собирает пшеницу, морковь, картофель и свёклу");
             default -> null;
         };
