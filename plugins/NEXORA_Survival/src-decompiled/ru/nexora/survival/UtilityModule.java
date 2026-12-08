@@ -14,7 +14,7 @@ import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.level.Location;
 import cn.nukkit.item.Item;
 import cn.nukkit.event.player.PlayerJoinEvent;
-import cn.nukkit.event.entity.EntityPickupItemEvent;
+import cn.nukkit.event.server.DataPacketReceiveEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.potion.Effect;
 
@@ -1031,10 +1031,12 @@ final class UtilityModule implements Listener {
     }
 
     @EventHandler
-    public void onFlyPickup(EntityPickupItemEvent event) {
-        if (event.getEntity() instanceof Player player
-                && flightEnabled.contains(player.getUniqueId())) {
-            event.setCancelled();
+    public void onFlyPickupPacket(DataPacketReceiveEvent event) {
+        Player player = event.getPlayer();
+        if (player == null || !flightEnabled.contains(player.getUniqueId())) return;
+        String packetName = event.getPacket().getClass().getSimpleName();
+        if (packetName.equals("TakeItemEntityPacket") || packetName.equals("TakeItemActorPacket")) {
+            event.setCancelled(true);
         }
     }
 
