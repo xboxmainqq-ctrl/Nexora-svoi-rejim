@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "NEXORA UI",
+    "description": "Официальный интерфейс NEXORA: логотип и обновлённые кнопки главного меню.",
+    "uuid": "8c82a7d4-6f7a-4f4a-9f7d-2f4c8b3a1e61",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "b7d4c9a1-2e63-4b9f-8a5d-6c1f3e7b9a20",
+      "version": [1, 0, 0]
+    }
+  ]
+}
