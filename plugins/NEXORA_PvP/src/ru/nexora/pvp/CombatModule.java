@@ -3,11 +3,10 @@ package ru.nexora.pvp;
 import cn.nukkit.Player;
 import cn.nukkit.entity.Entity;
 import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.EventPriority;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
-import cn.nukkit.event.entity.EntitySpawnEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
-import cn.nukkit.entity.item.EntityElytraFirework;
 import cn.nukkit.item.ItemFirework;
 import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
@@ -48,7 +47,7 @@ final class CombatModule implements Listener {
      * Cancel the Bedrock click-air action before ItemFirework.onClickAir can
      * create EntityElytraFirework and apply elytra acceleration.
      */
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onPvPFireworkUse(PlayerInteractEvent event) {
         if (event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_AIR
                 && event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
@@ -64,36 +63,6 @@ final class CombatModule implements Listener {
         event.setCancelled(true);
         player.sendTip("§c✖ Фейерверки недоступны в PvP §8• §7Осталось §e"
                 + this.combatSeconds(player.getUniqueId()) + "с");
-    }
-
-    /** Block the actual Bedrock elytra-boost entity while the player is combat-tagged. */
-    @EventHandler
-    public void onElytraFireworkSpawn(EntitySpawnEvent event) {
-        if (!(event.getEntity() instanceof EntityElytraFirework firework)) {
-            return;
-        }
-
-        Player player = firework.getFollowingPlayer();
-        if (player == null || !this.isTagged(player.getUniqueId())) {
-            return;
-        }
-
-        // Capture one rocket before the core finishes consuming the held stack.
-        Item refund = player.getInventory().getItemInHand().clone();
-        refund.setCount(1);
-        firework.close();
-
-        int seconds = this.combatSeconds(player.getUniqueId());
-        player.sendTip("§c✖ Фейерверки недоступны в PvP §8• §7Осталось §e" + seconds + "с");
-
-        // Return the blocked rocket after the Bedrock item-use handler decrements it.
-        this.plugin.getServer().getScheduler().scheduleDelayedTask(this.plugin, () -> {
-            if (!player.isOnline()) {
-                return;
-            }
-            player.getInventory().addItem(refund);
-            player.getInventory().sendContents(player);
-        }, 1);
     }
 
     @EventHandler
