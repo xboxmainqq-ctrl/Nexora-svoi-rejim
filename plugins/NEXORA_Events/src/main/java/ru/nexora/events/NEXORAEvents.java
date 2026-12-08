@@ -64,7 +64,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     private void tick() {
-        if (!countdownActive && !eventActive) {
+        if (!countdownActive && !meteorFlying && !eventActive) {
             if (config.getBoolean("auto-start.enabled", true)) {
                 autoStartIn--;
                 if (autoStartIn <= 0) {
