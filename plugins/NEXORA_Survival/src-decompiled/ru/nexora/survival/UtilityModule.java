@@ -14,7 +14,7 @@ import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.level.Location;
 import cn.nukkit.item.Item;
 import cn.nukkit.event.player.PlayerJoinEvent;
-import cn.nukkit.event.server.DataPacketReceiveEvent;
+import cn.nukkit.event.inventory.InventoryPickupItemEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.potion.Effect;
 
@@ -1030,13 +1030,15 @@ final class UtilityModule implements Listener {
         }
     }
 
+    /** Nukkit-MOT fires this event immediately before a dropped item enters the player's inventory. */
     @EventHandler
-    public void onFlyPickupPacket(DataPacketReceiveEvent event) {
-        Player player = event.getPlayer();
-        if (player == null || !flightEnabled.contains(player.getUniqueId())) return;
-        String packetName = event.getPacket().getClass().getSimpleName();
-        if (packetName.equals("TakeItemEntityPacket") || packetName.equals("TakeItemActorPacket")) {
-            event.setCancelled(true);
+    public void onFlyPickup(InventoryPickupItemEvent event) {
+        if (event.getInventory() instanceof cn.nukkit.inventory.PlayerInventory inventory) {
+            Player player = inventory.getHolder() instanceof Player holder ? holder : null;
+            if (player != null && flightEnabled.contains(player.getUniqueId())) {
+                event.setCancelled();
+                player.sendTip("§cВо время режима /fly нельзя подбирать предметы.");
+            }
         }
     }
 
