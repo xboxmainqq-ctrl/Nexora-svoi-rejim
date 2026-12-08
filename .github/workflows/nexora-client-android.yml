@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -25,6 +25,24 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Restore stable Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: nexora-client-debug-keystore-v1
+
+      - name: Create stable Android debug signing key if missing
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.android/debug.keystore \
+              -storepass android -keypass android \
+              -alias androiddebugkey \
+              -dname "CN=Android Debug,O=NEXORA,C=US" \
+              -keyalg RSA -keysize 2048 -validity 10000
+          fi
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -34,9 +52,38 @@ jobs:
         working-directory: clients/NEXORA_Client_Android
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: Package NEXORA Bedrock resource pack
+        run: |
+          python clients/NEXORA_Client_Android/pack/build_title.py
+          cd clients/NEXORA_Client_Android/pack
+          zip -qr "$GITHUB_WORKSPACE/NEXORA.mcpack" manifest.json ui textures
+
+      - name: Read client version
+        id: version
+        run: |
+          VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' clients/NEXORA_Client_Android/app/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=nexora-client-v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Publish APK and resource pack
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: NEXORA Client v${{ steps.version.outputs.version }}
+          target_commitish: feature/nexora-client-android
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            clients/NEXORA_Client_Android/app/build/outputs/apk/debug/app-debug.apk
+            NEXORA.mcpack
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: NEXORA_Client_Android
-          path: clients/NEXORA_Client_Android/app/build/outputs/apk/debug/app-debug.apk
+          name: NEXORA_Client_Android_v${{ steps.version.outputs.version }}
+          path: |
+            clients/NEXORA_Client_Android/app/build/outputs/apk/debug/app-debug.apk
+            NEXORA.mcpack
           if-no-files-found: error
