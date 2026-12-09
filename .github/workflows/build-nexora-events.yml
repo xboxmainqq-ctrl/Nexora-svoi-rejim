@@ -1,4 +1,5 @@
 name: Build NEXORA Events
+# Rebuild after meteor location validation fixes
 on:
   push:
     branches: [fix/nexora-events-meteor]
