@@ -142,59 +142,86 @@ public final class NEXORAEvents extends PluginBase implements Listener {
 
     private boolean spawnRandomStructure() {
         Level level = resolveLevel();
-        if (level == null) return false;
+        if (level == null) {
+            getLogger().warning("Метеорит не создан: мир из meteor.world не загружен и основной мир недоступен.");
+            return false;
+        }
 
         Vector3 spawn = level.getSpawnLocation();
         int radius = Math.max(100, Math.min(10000, getConfig().getInt("meteor.search-radius", 1200)));
         int minDistance = Math.max(0, Math.min(radius, getConfig().getInt("meteor.minimum-distance-from-spawn", 250)));
-        int x = spawn.getFloorX();
-        int z = spawn.getFloorZ();
+        int originX = spawn.getFloorX();
+        int originZ = spawn.getFloorZ();
+        int selectedX = 0;
+        int selectedZ = 0;
+        int selectedY = Integer.MIN_VALUE;
 
-        boolean foundLocation = false;
-        int surfaceY = -1;
-        // Выбираем только подходящие координаты и заранее загружаем чанк:
-        // getHighestBlockAt() на незагруженном чанке часто возвращает 0.
-        for (int attempt = 0; attempt < 64; attempt++) {
+        // Сначала пробуем случайные точки в заданном радиусе.
+        for (int attempt = 0; attempt < 160; attempt++) {
             int dx = random.nextInt(radius * 2 + 1) - radius;
             int dz = random.nextInt(radius * 2 + 1) - radius;
             if ((long) dx * dx + (long) dz * dz < (long) minDistance * minDistance) continue;
 
-            int candidateX = spawn.getFloorX() + dx;
-            int candidateZ = spawn.getFloorZ() + dz;
-            if (!level.loadChunk(candidateX >> 4, candidateZ >> 4)) continue;
-
-            int candidateY = level.getHighestBlockAt(candidateX, candidateZ);
-            if (candidateY <= 0 || !isSafeMeteorSite(level, candidateX, candidateY, candidateZ)) continue;
-
-            x = candidateX;
-            z = candidateZ;
-            surfaceY = candidateY;
-            foundLocation = true;
-            break;
+            int x = originX + dx;
+            int z = originZ + dz;
+            int groundY = findSafeGround(level, x, z);
+            if (groundY != Integer.MIN_VALUE) {
+                selectedX = x;
+                selectedZ = z;
+                selectedY = groundY;
+                break;
+            }
         }
-        if (!foundLocation) {
-            // Резервный поиск ближе к спавну, где чанки обычно уже загружены.
-            for (int dx = -64; dx <= 64 && !foundLocation; dx += 32) {
-                for (int dz = -64; dz <= 64; dz += 32) {
-                    int candidateX = spawn.getFloorX() + dx;
-                    int candidateZ = spawn.getFloorZ() + dz;
-                    if (!level.loadChunk(candidateX >> 4, candidateZ >> 4)) continue;
-                    int candidateY = level.getHighestBlockAt(candidateX, candidateZ);
-                    if (candidateY <= 0 || !isSafeMeteorSite(level, candidateX, candidateY, candidateZ)) continue;
-                    x = candidateX;
-                    z = candidateZ;
-                    surfaceY = candidateY;
-                    foundLocation = true;
-                    break;
+
+        // Если случайные координаты не подошли, тщательно сканируем область
+        // вокруг спавна. Это не зависит от того, попала ли случайная точка в лес/воду.
+        if (selectedY == Integer.MIN_VALUE) {
+            for (int radiusAround = 16; radiusAround <= 192 && selectedY == Integer.MIN_VALUE; radiusAround += 16) {
+                for (int dx = -radiusAround; dx <= radiusAround && selectedY == Integer.MIN_VALUE; dx += 8) {
+                    for (int dz = -radiusAround; dz <= radiusAround; dz += 8) {
+                        if (Math.abs(dx) != radiusAround && Math.abs(dz) != radiusAround) continue;
+                        int x = originX + dx;
+                        int z = originZ + dz;
+                        int groundY = findSafeGround(level, x, z);
+                        if (groundY == Integer.MIN_VALUE) continue;
+                        selectedX = x;
+                        selectedZ = z;
+                        selectedY = groundY;
+                        break;
+                    }
                 }
             }
         }
-        if (!foundLocation) return false;
+
+        // Последний гарантированный вариант — рядом с точкой спавна.
+        // Минимальная дистанция из конфига здесь намеренно не применяется:
+        // важнее создать событие, чем отменить его из-за ограничений поиска.
+        if (selectedY == Integer.MIN_VALUE) {
+            for (int radiusAround = 0; radiusAround <= 64 && selectedY == Integer.MIN_VALUE; radiusAround += 4) {
+                for (int dx = -radiusAround; dx <= radiusAround && selectedY == Integer.MIN_VALUE; dx += 4) {
+                    for (int dz = -radiusAround; dz <= radiusAround; dz += 4) {
+                        int x = originX + dx;
+                        int z = originZ + dz;
+                        int groundY = findSafeGround(level, x, z);
+                        if (groundY == Integer.MIN_VALUE) continue;
+                        selectedX = x;
+                        selectedZ = z;
+                        selectedY = groundY;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (selectedY == Integer.MIN_VALUE) {
+            getLogger().warning("Не найдено место для метеорита даже в радиусе 64 блоков от спавна. Проверьте генерацию мира и его высоту.");
+            return false;
+        }
 
         eventLevel = level;
-        eventX = x;
-        eventY = surfaceY + 1;
-        eventZ = z;
+        eventX = selectedX;
+        eventY = selectedY + 1;
+        eventZ = selectedZ;
         chestY = eventY + 1;
         openDelay = Math.max(1, getConfig().getInt("meteor.open-delay-seconds", 150));
         remainingToOpen = openDelay;
@@ -215,12 +242,30 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         return true;
     }
 
-    private boolean isSafeMeteorSite(Level level, int x, int surfaceY, int z) {
-        // Не ставим структуру в воду/лаву и не врезаем её в блоки над поверхностью.
-        int surfaceId = level.getBlock(new Vector3(x, surfaceY, z)).getId();
-        if (surfaceId == 0 || surfaceId == 8 || surfaceId == 9 || surfaceId == 10 || surfaceId == 11) return false;
-        if (level.getBlock(new Vector3(x, surfaceY + 1, z)).getId() != 0) return false;
-        return level.getBlock(new Vector3(x, surfaceY + 2, z)).getId() == 0;
+    private int findSafeGround(Level level, int x, int z) {
+        int chunkX = x >> 4;
+        int chunkZ = z >> 4;
+        try {
+            // true разрешает создать чанк, если он ещё не был сохранён на диске.
+            if (!level.loadChunk(chunkX, chunkZ, true)) return Integer.MIN_VALUE;
+
+            int minY = level.getMinBlockY();
+            int maxY = level.getMaxBlockY();
+            // Сканируем блоки напрямую: карта высот может быть пустой/устаревшей
+            // на только что сгенерированном чанке.
+            for (int y = maxY - 3; y >= minY; y--) {
+                Block ground = level.getBlock(new Vector3(x, y, z));
+                int id = ground.getId();
+                if (!ground.isSolid() || id == 8 || id == 9 || id == 10 || id == 11) continue;
+
+                if (level.getBlock(new Vector3(x, y + 1, z)).getId() != 0) continue;
+                if (level.getBlock(new Vector3(x, y + 2, z)).getId() != 0) continue;
+                return y;
+            }
+        } catch (RuntimeException exception) {
+            getLogger().warning("Ошибка проверки места метеорита в чанке " + chunkX + ", " + chunkZ + ": " + exception.getMessage());
+        }
+        return Integer.MIN_VALUE;
     }
 
     private Level resolveLevel() {
