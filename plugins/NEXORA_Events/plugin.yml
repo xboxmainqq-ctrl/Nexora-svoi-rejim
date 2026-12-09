@@ -1,15 +1,15 @@
 name: NEXORA_Events
 main: ru.nexora.events.NEXORAEvents
-version: "1.0.2"
+version: "2.0.0"
 api: ["1.0.0"]
 author: NEXORA
-description: "Server events for NEXORA: meteorite drop and reward core"
+description: "Meteorite structure event with delayed loot unlock and boss bar timer"
 commands:
   meteor:
-    description: Управление событием падения метеорита
+    description: Управление метеоритным событием
     aliases: [meteorite]
     usage: "/meteor [start|stop|status]"
 permissions:
   nexora.events.admin:
-    description: Управление серверными ивентами NEXORA
+    description: Управление серверными событиями NEXORA
     default: op
