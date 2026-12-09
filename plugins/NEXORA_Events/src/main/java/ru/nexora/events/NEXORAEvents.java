@@ -287,16 +287,32 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     private Level resolveLevel() {
-        String worldName = getConfig().getString("meteor.world");
+        String worldName = getConfig().getString("meteor.world", "");
         if (worldName != null && !worldName.isBlank()) {
-            Level level = getServer().getLevelByName(worldName);
-            if (level == null) {
-                getServer().loadLevel(worldName);
-                level = getServer().getLevelByName(worldName);
+            Level configured = getServer().getLevelByName(worldName);
+            if (configured == null) {
+                try {
+                    getServer().loadLevel(worldName);
+                } catch (RuntimeException exception) {
+                    getLogger().warning("Не удалось загрузить мир '" + worldName + "': " + exception.getMessage());
+                }
+                configured = getServer().getLevelByName(worldName);
             }
-            if (level != null) return level;
+            if (configured != null) return configured;
+            getLogger().warning("Мир '" + worldName + "' не найден. Ищу доступный загруженный мир.");
         }
-        return getServer().getDefaultLevel();
+
+        Level defaultLevel = getServer().getDefaultLevel();
+        if (defaultLevel != null) return defaultLevel;
+
+        // На некоторых сборках/при нестандартной конфигурации defaultLevel
+        // может быть null, хотя другие миры уже загружены.
+        for (Level loaded : getServer().getLevels().values()) {
+            if (loaded != null) return loaded;
+        }
+
+        getLogger().warning("Нет ни одного загруженного мира. Метеорит создать невозможно.");
+        return null;
     }
 
     private void buildStructure() {
