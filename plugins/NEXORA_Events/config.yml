@@ -8,5 +8,10 @@ meteor:
   minimum-distance-from-spawn: 250
   open-delay-seconds: 150
   duration-after-open-seconds: 300
+  guards:
+    enabled: true
+    count: 4
+    boss-health: 120
+    guard-health: 35
   reward-commands:
     - "eco give %player% 100000"
