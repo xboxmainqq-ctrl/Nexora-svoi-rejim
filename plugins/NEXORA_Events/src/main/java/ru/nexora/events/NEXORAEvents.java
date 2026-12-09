@@ -150,17 +150,46 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         int x = spawn.getFloorX();
         int z = spawn.getFloorZ();
 
-        for (int attempt = 0; attempt < 80; attempt++) {
+        boolean foundLocation = false;
+        int surfaceY = -1;
+        // Выбираем только подходящие координаты и заранее загружаем чанк:
+        // getHighestBlockAt() на незагруженном чанке часто возвращает 0.
+        for (int attempt = 0; attempt < 160; attempt++) {
             int dx = random.nextInt(radius * 2 + 1) - radius;
             int dz = random.nextInt(radius * 2 + 1) - radius;
             if ((long) dx * dx + (long) dz * dz < (long) minDistance * minDistance) continue;
-            x = spawn.getFloorX() + dx;
-            z = spawn.getFloorZ() + dz;
+
+            int candidateX = spawn.getFloorX() + dx;
+            int candidateZ = spawn.getFloorZ() + dz;
+            if (!level.loadChunk(candidateX >> 4, candidateZ >> 4)) continue;
+
+            int candidateY = level.getHighestBlockAt(candidateX, candidateZ);
+            if (candidateY <= 0 || candidateY >= level.getDimensionData().getY) continue;
+
+            x = candidateX;
+            z = candidateZ;
+            surfaceY = candidateY;
+            foundLocation = true;
             break;
         }
-
-        int surfaceY = level.getHighestBlockAt(x, z);
-        if (surfaceY <= 0) return false;
+        if (!foundLocation) {
+            // Резервный поиск ближе к спавну, где чанки обычно уже загружены.
+            for (int dx = -64; dx <= 64 && !foundLocation; dx += 16) {
+                for (int dz = -64; dz <= 64; dz += 16) {
+                    int candidateX = spawn.getFloorX() + dx;
+                    int candidateZ = spawn.getFloorZ() + dz;
+                    if (!level.loadChunk(candidateX >> 4, candidateZ >> 4)) continue;
+                    int candidateY = level.getHighestBlockAt(candidateX, candidateZ);
+                    if (candidateY <= 0) continue;
+                    x = candidateX;
+                    z = candidateZ;
+                    surfaceY = candidateY;
+                    foundLocation = true;
+                    break;
+                }
+            }
+        }
+        if (!foundLocation) return false;
 
         eventLevel = level;
         eventX = x;
