@@ -145,8 +145,8 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         if (level == null) return false;
 
         Vector3 spawn = level.getSpawnLocation();
-        int radius = Math.max(100, getConfig().getInt("meteor.search-radius", 1200));
-        int minDistance = Math.max(0, getConfig().getInt("meteor.minimum-distance-from-spawn", 250));
+        int radius = Math.max(100, Math.min(10000, getConfig().getInt("meteor.search-radius", 1200)));
+        int minDistance = Math.max(0, Math.min(radius, getConfig().getInt("meteor.minimum-distance-from-spawn", 250)));
         int x = spawn.getFloorX();
         int z = spawn.getFloorZ();
 
@@ -154,7 +154,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         int surfaceY = -1;
         // Выбираем только подходящие координаты и заранее загружаем чанк:
         // getHighestBlockAt() на незагруженном чанке часто возвращает 0.
-        for (int attempt = 0; attempt < 160; attempt++) {
+        for (int attempt = 0; attempt < 64; attempt++) {
             int dx = random.nextInt(radius * 2 + 1) - radius;
             int dz = random.nextInt(radius * 2 + 1) - radius;
             if ((long) dx * dx + (long) dz * dz < (long) minDistance * minDistance) continue;
@@ -164,7 +164,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
             if (!level.loadChunk(candidateX >> 4, candidateZ >> 4)) continue;
 
             int candidateY = level.getHighestBlockAt(candidateX, candidateZ);
-            if (candidateY <= 0 || candidateY >= level.getDimensionData().getY) continue;
+            if (candidateY <= 0 || !isSafeMeteorSite(level, candidateX, candidateY, candidateZ)) continue;
 
             x = candidateX;
             z = candidateZ;
@@ -174,13 +174,13 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         }
         if (!foundLocation) {
             // Резервный поиск ближе к спавну, где чанки обычно уже загружены.
-            for (int dx = -64; dx <= 64 && !foundLocation; dx += 16) {
-                for (int dz = -64; dz <= 64; dz += 16) {
+            for (int dx = -64; dx <= 64 && !foundLocation; dx += 32) {
+                for (int dz = -64; dz <= 64; dz += 32) {
                     int candidateX = spawn.getFloorX() + dx;
                     int candidateZ = spawn.getFloorZ() + dz;
                     if (!level.loadChunk(candidateX >> 4, candidateZ >> 4)) continue;
                     int candidateY = level.getHighestBlockAt(candidateX, candidateZ);
-                    if (candidateY <= 0) continue;
+                    if (candidateY <= 0 || !isSafeMeteorSite(level, candidateX, candidateY, candidateZ)) continue;
                     x = candidateX;
                     z = candidateZ;
                     surfaceY = candidateY;
@@ -213,6 +213,14 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         getServer().broadcastMessage(PREFIX + "§eКоординаты: §f" + eventX + " " + chestY + " " + eventZ);
         getServer().broadcastMessage(PREFIX + "§eСундук откроется через §6" + formatTime(remainingToOpen) + "§e!");
         return true;
+    }
+
+    private boolean isSafeMeteorSite(Level level, int x, int surfaceY, int z) {
+        // Не ставим структуру в воду/лаву и не врезаем её в блоки над поверхностью.
+        int surfaceId = level.getBlock(new Vector3(x, surfaceY, z)).getId();
+        if (surfaceId == 0 || surfaceId == 8 || surfaceId == 9 || surfaceId == 10 || surfaceId == 11) return false;
+        if (level.getBlock(new Vector3(x, surfaceY + 1, z)).getId() != 0) return false;
+        return level.getBlock(new Vector3(x, surfaceY + 2, z)).getId() == 0;
     }
 
     private Level resolveLevel() {
