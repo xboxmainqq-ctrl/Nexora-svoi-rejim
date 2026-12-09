@@ -6,6 +6,7 @@ import cn.nukkit.blockentity.BlockEntity;
 import cn.nukkit.blockentity.BlockEntityChest;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
+import cn.nukkit.entity.Entity;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.block.BlockBreakEvent;
@@ -14,6 +15,7 @@ import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
+import cn.nukkit.level.Position;
 import cn.nukkit.math.Vector3;
 import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.nbt.tag.ListTag;
@@ -42,6 +44,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     private final Random random = new Random();
     private final Set<String> protectedBlocks = new HashSet<>();
     private final Map<UUID, DummyBossBar> bossBars = new HashMap<>();
+    private final List<Entity> meteorGuards = new ArrayList<>();
 
     private Level eventLevel;
     private int eventX;
@@ -70,6 +73,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     @Override
     public void onDisable() {
         hideAllBossBars();
+        removeMeteorGuards();
         eventActive = false;
         protectedBlocks.clear();
     }
@@ -98,6 +102,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
                 } else {
                     eventActive = false;
                     hideAllBossBars();
+                    removeMeteorGuards();
                     protectedBlocks.clear();
                     autoStartIn = Math.max(1, getConfig().getInt("auto-start.interval-minutes", 60)) * 60;
                     getServer().broadcastMessage(PREFIX + "§cМетеоритное событие остановлено администрацией.");
@@ -249,6 +254,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         rewardClaimed = false;
         eventActive = true;
         protectedBlocks.clear();
+        removeMeteorGuards();
 
         buildStructure();
         createLootChest();
@@ -452,7 +458,8 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         opened = true;
         remainingToOpen = 0;
         openNoticeRemaining = 5;
-        getServer().broadcastMessage(PREFIX + "§aМетеорит открыт! Сундук с наградой теперь доступен.");
+        spawnMeteorGuards();
+        getServer().broadcastMessage(PREFIX + "§aМетеорит открыт! Сундук доступен, но его охраняют стражи!");
         for (DummyBossBar bar : bossBars.values()) {
             bar.setText("§aМЕТЕОРИТ ОТКРЫТ! §fЗабирайте добычу");
             bar.setLength(100);
@@ -504,9 +511,60 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     private void finishEvent() {
         eventActive = false;
         hideAllBossBars();
+        removeMeteorGuards();
         protectedBlocks.clear();
         autoStartIn = Math.max(1, getConfig().getInt("auto-start.interval-minutes", 60)) * 60;
         getServer().broadcastMessage(PREFIX + "§7Метеоритное событие завершено.");
+    }
+
+    private void spawnMeteorGuards() {
+        if (!getConfig().getBoolean("meteor.guards.enabled", true) || eventLevel == null) return;
+        removeMeteorGuards();
+
+        int guardCount = Math.max(0, Math.min(12, getConfig().getInt("meteor.guards.count", 4)));
+        int bossHealth = Math.max(20, Math.min(500, getConfig().getInt("meteor.guards.boss-health", 120)));
+        int guardHealth = Math.max(10, Math.min(100, getConfig().getInt("meteor.guards.guard-health", 35)));
+
+        // Один усиленный босс в центре арены.
+        spawnGuard("§c☠ Страж метеорита ☠", eventX + 2.5, chestY, eventZ + 2.5, bossHealth);
+
+        // Обычные стражи появляются по окружности и не перекрывают сундук.
+        for (int i = 0; i < guardCount; i++) {
+            double angle = (Math.PI * 2.0 * i) / Math.max(1, guardCount);
+            double x = eventX + Math.cos(angle) * 5.0 + 0.5;
+            double z = eventZ + Math.sin(angle) * 5.0 + 0.5;
+            spawnGuard("§6Страж кратера", x, chestY, z, guardHealth);
+        }
+        getServer().broadcastMessage(PREFIX + "§cИз кратера появились стражи! Победите босса, чтобы забрать награду.");
+    }
+
+    private void spawnGuard(String name, double x, double y, double z, int health) {
+        try {
+            Position position = new Position(x, y, z, eventLevel);
+            Entity entity = Entity.createEntity("Zombie", position);
+            if (entity == null) {
+                getLogger().warning("Не удалось создать моба-стража: " + name);
+                return;
+            }
+            entity.setNameTag(name);
+            entity.setNameTagVisible(true);
+            entity.setNameTagAlwaysVisible(true);
+            entity.setMaxHealth(health);
+            entity.setHealth(health);
+            entity.spawnToAll();
+            meteorGuards.add(entity);
+        } catch (RuntimeException exception) {
+            getLogger().warning("Ошибка создания стража метеорита: " + exception.getMessage());
+        }
+    }
+
+    private void removeMeteorGuards() {
+        for (Entity entity : new ArrayList<>(meteorGuards)) {
+            try {
+                if (entity != null && !entity.isClosed()) entity.close();
+            } catch (RuntimeException ignored) { }
+        }
+        meteorGuards.clear();
     }
 
     private void hideAllBossBars() {
