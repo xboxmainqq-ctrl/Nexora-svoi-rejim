@@ -3,7 +3,7 @@ auto-start:
   interval-minutes: 60
 
 meteor:
-  world: "" # пусто = основной мир сервера
+  world: "nex" # мир для метеоритного события
   search-radius: 1200
   minimum-distance-from-spawn: 250
   open-delay-seconds: 150
