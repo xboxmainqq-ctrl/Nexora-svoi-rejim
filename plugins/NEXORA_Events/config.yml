@@ -1,4 +1,5 @@
 # NEXORA Events — Meteorite
+# Визуальный стиль: раскалённое оранжевое ядро (magma), красные искры (redstone), обсидиановый кратер
 auto-start:
   enabled: true
   interval-minutes: 60
@@ -9,7 +10,7 @@ meteor:
   minimum-distance-from-spawn: 250
   countdown-seconds: 60
   duration-seconds: 300
-  core-block-id: 133
+  core-block-id: 213
   ring-block-id: 49
   debris-block-id: 152
   reward-commands:
