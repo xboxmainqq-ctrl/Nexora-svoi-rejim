@@ -214,8 +214,26 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         }
 
         if (selectedY == Integer.MIN_VALUE) {
-            getLogger().warning("Не найдено место для метеорита даже в радиусе 64 блоков от спавна. Проверьте генерацию мира и его высоту.");
-            return false;
+            // Безусловный резерв: точка рядом со спавном. Не отменяем ивент,
+            // если сторонний генератор/провайдер не отдаёт корректную карту высот.
+            selectedX = originX + 8;
+            selectedZ = originZ + 8;
+            try {
+                level.loadChunk(selectedX >> 4, selectedZ >> 4, true);
+            } catch (RuntimeException ignored) {
+                // Продолжаем: координаты структуры всё равно резервные и фиксированные.
+            }
+            int fallbackY;
+            try {
+                fallbackY = level.getHighestBlockAt(selectedX, selectedZ);
+            } catch (RuntimeException ignored) {
+                fallbackY = 0;
+            }
+            if (fallbackY <= 0) fallbackY = spawn.getFloorY() - 1;
+            if (fallbackY <= 0) fallbackY = 63;
+            selectedY = fallbackY;
+            getLogger().warning("Для метеорита использована резервная точка: "
+                    + selectedX + " " + (selectedY + 1) + " " + selectedZ);
         }
 
         eventLevel = level;
