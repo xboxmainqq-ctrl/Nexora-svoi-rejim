@@ -299,7 +299,9 @@ public final class NEXORAEvents extends PluginBase implements Listener {
                 configured = getServer().getLevelByName(worldName);
             }
             if (configured != null) return configured;
-            getLogger().warning("Мир '" + worldName + "' не найден. Ищу доступный загруженный мир.");
+            // Если задан конкретный мир, не переносим событие в другой мир незаметно.
+            getLogger().warning("Мир '" + worldName + "' не найден или не загружен. Метеорит будет ожидать доступности этого мира.");
+            return null;
         }
 
         Level defaultLevel = getServer().getDefaultLevel();
@@ -393,6 +395,8 @@ public final class NEXORAEvents extends PluginBase implements Listener {
                 int[] entry = loot[slot];
                 chest.getInventory().setItem(slot, Item.get(entry[0], 0, entry[2]));
             }
+
+            chest.getInventory().setItem(26, Item.get(264, 0, 5));
 
             // Единственный донат-предмет: уникальный меч с отдельным названием.
             Item donateItem = Item.get(276, 0, 1);
