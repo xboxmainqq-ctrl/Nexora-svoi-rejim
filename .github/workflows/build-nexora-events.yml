@@ -1,4 +1,5 @@
 name: Build NEXORA Events
+# Rebuild after expanded meteor terrain scan
 # Rebuild after meteor location validation fixes
 on:
   push:
