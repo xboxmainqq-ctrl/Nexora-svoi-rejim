@@ -1,5 +1,3 @@
-# NEXORA Events — Meteorite
-# Визуальный стиль: раскалённое оранжевое ядро (magma), красные искры (redstone), обсидиановый кратер
 auto-start:
   enabled: true
   interval-minutes: 60
@@ -8,11 +6,7 @@ meteor:
   world: "" # пусто = основной мир сервера
   search-radius: 1200
   minimum-distance-from-spawn: 250
-  countdown-seconds: 60
-  duration-seconds: 300
-  core-block-id: 213
-  ring-block-id: 49
-  debris-block-id: 152
+  open-delay-seconds: 150
+  duration-after-open-seconds: 300
   reward-commands:
     - "eco give %player% 100000"
-    - "give %player% 264 8"
