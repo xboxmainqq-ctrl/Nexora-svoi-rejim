@@ -316,23 +316,39 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     private void buildStructure() {
-        for (int dx = -4; dx <= 4; dx++) {
-            for (int dz = -4; dz <= 4; dz++) {
+        // Широкая площадка-кратер 15x15 с кольцом из обсидиана и раскалённым ядром.
+        for (int dx = -7; dx <= 7; dx++) {
+            for (int dz = -7; dz <= 7; dz++) {
                 int distanceSquared = dx * dx + dz * dz;
-                if (distanceSquared > 20) continue;
-                int id = distanceSquared >= 10 ? OBSIDIAN_ID : NETHERRACK_ID;
-                if (distanceSquared <= 2) id = MAGMA_ID;
+                if (distanceSquared > 49) continue;
+                int id;
+                if (distanceSquared >= 36) id = OBSIDIAN_ID;
+                else if (distanceSquared <= 5) id = MAGMA_ID;
+                else if ((distanceSquared + Math.abs(dx * dz)) % 4 == 0) id = REDSTONE_BLOCK_ID;
+                else id = NETHERRACK_ID;
                 placeProtected(eventX + dx, eventY, eventZ + dz, id);
             }
         }
 
+        // Неровные обломки метеорита вокруг центра, высотой до четырёх блоков.
         int[][] shards = {
-            {2, 1, 0}, {-2, 1, 0}, {0, 1, 2}, {0, 1, -2},
-            {3, 0, 2}, {-3, 0, -2}, {2, 0, -3}, {-2, 0, 3}
+            {5, 1, 1}, {-5, 1, -1}, {1, 1, 5}, {-1, 1, -5},
+            {4, 2, 3}, {-4, 2, -3}, {3, 3, -4}, {-3, 3, 4},
+            {6, 0, -2}, {-6, 0, 2}, {2, 0, 6}, {-2, 0, -6},
+            {5, 1, -4}, {-5, 1, 4}, {0, 2, 6}, {0, 2, -6}
         };
         for (int[] shard : shards) {
-            placeProtected(eventX + shard[0], eventY + shard[1], eventZ + shard[2],
-                    shard[1] == 1 ? MAGMA_ID : REDSTONE_BLOCK_ID);
+            int id = shard[1] >= 2 ? OBSIDIAN_ID : (shard[1] == 1 ? MAGMA_ID : REDSTONE_BLOCK_ID);
+            placeProtected(eventX + shard[0], eventY + shard[1], eventZ + shard[2], id);
+        }
+
+        // Несколько высоких выступов делают силуэт метеорита заметным издалека.
+        int[][] pillars = {{-5, -4}, {5, -4}, {-5, 4}, {5, 4}};
+        for (int[] pillar : pillars) {
+            for (int h = 1; h <= 3; h++) {
+                placeProtected(eventX + pillar[0], eventY + h, eventZ + pillar[1],
+                        h == 3 ? MAGMA_ID : OBSIDIAN_ID);
+            }
         }
         placeProtected(eventX, chestY, eventZ, CHEST_ID);
     }
@@ -359,25 +375,47 @@ public final class NEXORAEvents extends PluginBase implements Listener {
             );
         }
         if (blockEntity instanceof BlockEntityChest chest) {
-            chest.setName("§6Метеоритный тайник");
+            chest.setName("§6✦ МЕТЕОРИТНЫЙ ТАЙНИК ✦");
             chest.getInventory().clearAll();
-            chest.getInventory().addItem(
-                    Item.get(264, 0, 8),
-                    Item.get(388, 0, 12),
-                    Item.get(266, 0, 16),
-                    Item.get(265, 0, 24),
-                    Item.get(322, 0, 2),
-                    Item.get( obsidianItemId(), 0, 16)
+
+            // Заполняем все 27 ячеек разным полезным лутом.
+            int[][] loot = {
+                {264, 1, 4}, {264, 1, 8}, {266, 1, 12}, {265, 1, 16},
+                {388, 1, 10}, { emeraldItemId(), 1, 12}, {322, 1, 2},
+                {322, 1, 4}, {41, 1, 4}, {42, 1, 8}, {57, 1, 2},
+                {133, 1, 4}, {152, 1, 12}, {49, 1, 16}, { obsidianShardItemId(), 1, 24},
+                {264, 1, 6}, {266, 1, 8}, {265, 1, 12}, {388, 1, 16},
+                {331, 1, 24}, { redstoneDustItemId(), 1, 32}, { glowstoneDustItemId(), 1, 16},
+                {368, 1, 4}, { blazePowderItemId(), 1, 8}, { ghastTearItemId(), 1, 2},
+                { diamondBlockItemId(), 1, 1}
+            };
+            for (int slot = 0; slot < loot.length; slot++) {
+                int[] entry = loot[slot];
+                chest.getInventory().setItem(slot, Item.get(entry[0], 0, entry[2]));
+            }
+
+            // Единственный донат-предмет: уникальный меч с отдельным названием.
+            Item donateItem = Item.get(276, 0, 1);
+            donateItem.setCustomName("§d✦ DONATE: МЕЧ ПАДШЕЙ ЗВЕЗДЫ ✦");
+            donateItem.setLore(
+                    "§7Эксклюзивная награда метеорита",
+                    "§dДонат-предмет",
+                    "§8Уникальный трофей NEXORA"
             );
+            chest.getInventory().setItem(13, donateItem);
             chest.spawnToAll();
         } else {
             getLogger().warning("Не удалось создать сундук с лутом в точке метеорита.");
         }
     }
 
-    private int obsidianItemId() {
-        return 49;
-    }
+    private int emeraldItemId() { return 388; }
+    private int obsidianShardItemId() { return 49; }
+    private int redstoneDustItemId() { return 331; }
+    private int glowstoneDustItemId() { return 348; }
+    private int blazePowderItemId() { return 377; }
+    private int ghastTearItemId() { return 370; }
+    private int diamondBlockItemId() { return 57; }
 
     private void showBossBars() {
         for (Player player : getServer().getOnlinePlayers().values()) showBossBar(player);
