@@ -56,7 +56,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     private int openDelay;
     private int remainingToOpen;
     private int activeRemaining;
-    private int openNoticeRemaining;
+    private int activeDuration;
     private int autoStartIn;
     private int arrivalEffectsRemaining;
     private boolean eventActive;
@@ -119,8 +119,9 @@ public final class NEXORAEvents extends PluginBase implements Listener {
             }
             case "status" -> {
                 if (!eventActive) sender.sendMessage(PREFIX + "§7Событие не активно.");
-                else if (!opened) sender.sendMessage(PREFIX + "§eМетеорит закроет доступ ещё на §6" + formatTime(remainingToOpen) + "§e.");
-                else sender.sendMessage(PREFIX + "§aМетеорит открыт! Координаты: §f" + eventX + " " + chestY + " " + eventZ);
+                else if (!opened) sender.sendMessage(PREFIX + "§eМетеорит откроется через §6" + formatTime(remainingToOpen) + "§e.");
+                else sender.sendMessage(PREFIX + "§aМетеорит открыт, исчезнет через §6" + formatTime(activeRemaining)
+                        + "§e. Координаты: §f" + eventX + " " + chestY + " " + eventZ);
             }
             default -> sender.sendMessage(PREFIX + "§eИспользование: /meteor <start|stop|status>");
         }
@@ -151,11 +152,8 @@ public final class NEXORAEvents extends PluginBase implements Listener {
             return;
         }
 
-        if (openNoticeRemaining > 0) {
-            openNoticeRemaining--;
-            if (openNoticeRemaining == 0) hideAllBossBars();
-        }
         activeRemaining--;
+        updateBossBars();
         if (activeRemaining <= 0) finishEvent();
     }
 
@@ -263,7 +261,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         openDelay = Math.max(1, getConfig().getInt("meteor.open-delay-seconds", 150));
         remainingToOpen = openDelay;
         activeRemaining = 0;
-        openNoticeRemaining = 0;
+        activeDuration = Math.max(1, getConfig().getInt("meteor.duration-after-open-seconds", 120));
         arrivalEffectsRemaining = 10;
         opened = false;
         rewardClaimed = false;
@@ -360,34 +358,22 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     private Level resolveLevel() {
-        String worldName = getConfig().getString("meteor.world", "");
-        if (worldName != null && !worldName.isBlank()) {
-            Level configured = getServer().getLevelByName(worldName);
-            if (configured == null) {
-                try {
-                    getServer().loadLevel(worldName);
-                } catch (RuntimeException exception) {
-                    getLogger().warning("Не удалось загрузить мир '" + worldName + "': " + exception.getMessage());
-                }
-                configured = getServer().getLevelByName(worldName);
+        // Строго закрепляем событие за миром nex. Другие миры не используются даже как fallback.
+        final String worldName = "nex";
+        Level configured = getServer().getLevelByName(worldName);
+        if (configured == null) {
+            try {
+                getServer().loadLevel(worldName);
+            } catch (RuntimeException exception) {
+                getLogger().warning("Не удалось загрузить обязательный мир 'nex': " + exception.getMessage());
             }
-            if (configured != null) return configured;
-            // Если задан конкретный мир, не переносим событие в другой мир незаметно.
-            getLogger().warning("Мир '" + worldName + "' не найден или не загружен. Метеорит будет ожидать доступности этого мира.");
+            configured = getServer().getLevelByName(worldName);
+        }
+        if (configured == null) {
+            getLogger().warning("Мир 'nex' не найден или не загружен. Метеорит ждёт доступности мира nex и не появится в другом мире.");
             return null;
         }
-
-        Level defaultLevel = getServer().getDefaultLevel();
-        if (defaultLevel != null) return defaultLevel;
-
-        // На некоторых сборках/при нестандартной конфигурации defaultLevel
-        // может быть null, хотя другие миры уже загружены.
-        for (Level loaded : getServer().getLevels().values()) {
-            if (loaded != null) return loaded;
-        }
-
-        getLogger().warning("Нет ни одного загруженного мира. Метеорит создать невозможно.");
-        return null;
+        return configured;
     }
 
     private void buildStructure() {
@@ -569,22 +555,35 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     private void showBossBar(Player player) {
-        if (!eventActive || opened || !player.isOnline()) return;
+        if (!eventActive || !player.isOnline()) return;
         DummyBossBar old = bossBars.remove(player.getUniqueId());
         if (old != null) old.destroy();
-        String title = "§6Метеорит откроется через §f" + formatTime(remainingToOpen);
+        String title = opened
+                ? "§cМетеорит исчезнет через §f" + formatTime(activeRemaining)
+                : "§6Метеорит откроется через §f" + formatTime(remainingToOpen);
+        float initialProgress = opened
+                ? 100f * activeRemaining / Math.max(1, activeDuration)
+                : 100f * remainingToOpen / Math.max(1, openDelay);
         DummyBossBar bar = new DummyBossBar.Builder(player)
                 .text(title)
-                .length(100)
-                .color(BossBarColor.YELLOW)
+                .length(Math.max(0f, Math.min(100f, initialProgress)))
+                .color(opened ? BossBarColor.RED : BossBarColor.YELLOW)
                 .build();
         bossBars.put(player.getUniqueId(), bar);
         bar.create();
     }
 
     private void updateBossBars() {
-        float progress = Math.max(0, Math.min(100, 100f * remainingToOpen / Math.max(1, openDelay)));
-        String title = "§6Метеорит откроется через §f" + formatTime(remainingToOpen);
+        float progress;
+        String title;
+        if (opened) {
+            progress = 100f * activeRemaining / Math.max(1, activeDuration);
+            title = "§cМетеорит исчезнет через §f" + formatTime(activeRemaining);
+        } else {
+            progress = 100f * remainingToOpen / Math.max(1, openDelay);
+            title = "§6Метеорит откроется через §f" + formatTime(remainingToOpen);
+        }
+        progress = Math.max(0f, Math.min(100f, progress));
         for (DummyBossBar bar : bossBars.values()) {
             bar.setText(title);
             bar.setLength(progress);
@@ -594,14 +593,16 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     private void unlockMeteor() {
         opened = true;
         remainingToOpen = 0;
-        activeRemaining = 120;
-        openNoticeRemaining = 5;
+        activeDuration = Math.max(1, getConfig().getInt("meteor.duration-after-open-seconds", 120));
+        activeRemaining = activeDuration;
         spawnMeteorGuards();
-        getServer().broadcastMessage(PREFIX + "§aМетеорит открыт! Сундук доступен, но его охраняют стражи!");
-        for (DummyBossBar bar : bossBars.values()) {
-            bar.setText("§aМЕТЕОРИТ ОТКРЫТ! §fЗабирайте добычу");
-            bar.setLength(100);
+        getServer().broadcastMessage(PREFIX + "§aМетеорит открыт! §eОн исчезнет через §6"
+                + formatTime(activeRemaining) + "§e. Победите босса и успейте забрать добычу!");
+        // Bossbar остаётся после открытия и отсчитывает время до удаления структуры.
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            if (!bossBars.containsKey(player.getUniqueId())) showBossBar(player);
         }
+        updateBossBars();
     }
 
     @EventHandler
@@ -651,7 +652,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        if (eventActive && !opened) showBossBar(event.getPlayer());
+        if (eventActive) showBossBar(event.getPlayer());
     }
 
     @EventHandler
