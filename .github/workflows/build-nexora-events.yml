@@ -6,6 +6,8 @@ on:
     branches: [fix/nexora-events-meteor]
     paths:
       - "plugins/NEXORA_Events/**"
+      - "plugins/NEXORA_TAB/**"
+      - ".github/workflows/build-nexora-tab.yml"
       - ".github/workflows/build-nexora-events.yml"
   workflow_dispatch:
 permissions:
@@ -27,5 +29,14 @@ jobs:
         with:
           name: NEXORA_Events-2.0.0
           path: plugins/NEXORA_Events/target/NEXORA_Events.jar
+          if-no-files-found: error
+          retention-days: 90
+      - name: Build NEXORA TAB
+        working-directory: plugins/NEXORA_TAB
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_TAB
+          path: plugins/NEXORA_TAB/target/NEXORA_TAB.jar
           if-no-files-found: error
           retention-days: 90
