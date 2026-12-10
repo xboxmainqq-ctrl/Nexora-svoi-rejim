@@ -4,6 +4,8 @@ auto-start:
 
 meteor:
   world: "nex" # единственный мир для метеорита; другие миры не используются
+  # Минимальная высота поверхности: ниже этого уровня метеорит не ищет место (защита от пещер).
+  minimum-surface-y: 60
   search-radius: 1200
   minimum-distance-from-spawn: 250
   open-delay-seconds: 150
