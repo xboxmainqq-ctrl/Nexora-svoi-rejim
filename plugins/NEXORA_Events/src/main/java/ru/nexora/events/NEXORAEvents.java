@@ -57,6 +57,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     private int activeRemaining;
     private int openNoticeRemaining;
     private int autoStartIn;
+    private int arrivalEffectsRemaining;
     private boolean eventActive;
     private boolean opened;
     private boolean rewardClaimed;
@@ -100,7 +101,12 @@ public final class NEXORAEvents extends PluginBase implements Listener {
                 }
             }
             case "stop" -> {
-                if (!eventActive) {
+                if (eventActive && arrivalEffectsRemaining > 0) {
+            playMeteorArrivalEffects();
+            arrivalEffectsRemaining--;
+        }
+
+        if (!eventActive) {
                     sender.sendMessage(PREFIX + "§eСейчас нет активного метеоритного события.");
                 } else {
                     eventActive = false;
@@ -255,6 +261,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         remainingToOpen = openDelay;
         activeRemaining = Math.max(60, getConfig().getInt("meteor.duration-after-open-seconds", 300));
         openNoticeRemaining = 0;
+        arrivalEffectsRemaining = 10;
         opened = false;
         rewardClaimed = false;
         bossDefeated = false;
@@ -267,10 +274,60 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         createLootChest();
         showBossBars();
 
-        getServer().broadcastMessage(PREFIX + "§6В мире появился метеорит!");
+        getServer().broadcastMessage("§6§l✦ МЕТЕОРИТНЫЙ УДАР ✦");
+        getServer().broadcastMessage(PREFIX + "§eВ мире §f" + level.getName() + " §eобнаружен раскалённый метеорит!");
         getServer().broadcastMessage(PREFIX + "§eКоординаты: §f" + eventX + " " + chestY + " " + eventZ);
-        getServer().broadcastMessage(PREFIX + "§eСундук откроется через §6" + formatTime(remainingToOpen) + "§e!");
+        getServer().broadcastMessage(PREFIX + "§eТайник откроется через §6" + formatTime(remainingToOpen) + "§e. Следите за небом!");
+        playMeteorArrivalEffects();
         return true;
+    }
+
+
+    /**
+     * Короткая серия визуальных и звуковых эффектов при появлении метеорита.
+     * Reflection сохраняет совместимость с различиями particle/sound API Nukkit-MOT.
+     */
+    private void playMeteorArrivalEffects() {
+        if (eventLevel == null) return;
+        for (int i = 0; i < 16; i++) {
+            double angle = (Math.PI * 2.0 * i) / 16.0;
+            double x = eventX + 0.5 + Math.cos(angle) * (2.0 + random.nextDouble() * 2.0);
+            double z = eventZ + 0.5 + Math.sin(angle) * (2.0 + random.nextDouble() * 2.0);
+            emitParticle("cn.nukkit.level.particle.FlameParticle", new Vector3(x, eventY + 1.0 + random.nextDouble() * 2.0, z));
+            if ((i & 1) == 0) emitParticle("cn.nukkit.level.particle.LavaParticle", new Vector3(x, eventY + 0.5, z));
+        }
+        emitParticle("cn.nukkit.level.particle.HugeExplodeSeedParticle", new Vector3(eventX + 0.5, eventY + 1.0, eventZ + 0.5));
+        if (arrivalEffectsRemaining == 10 || arrivalEffectsRemaining == 0) playArrivalSound();
+    }
+
+    private void emitParticle(String className, Vector3 position) {
+        try {
+            Class<?> particleType = Class.forName(className);
+            Object particle = particleType.getConstructor(Vector3.class).newInstance(position);
+            for (java.lang.reflect.Method method : eventLevel.getClass().getMethods()) {
+                if (!method.getName().equals("addParticle") || method.getParameterCount() != 1) continue;
+                if (!method.getParameterTypes()[0].isAssignableFrom(particleType)) continue;
+                method.invoke(eventLevel, particle);
+                return;
+            }
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            // Частица может отсутствовать в конкретной сборке Nukkit.
+        }
+    }
+
+    private void playArrivalSound() {
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            try {
+                for (java.lang.reflect.Method method : player.getClass().getMethods()) {
+                    if (!(method.getName().equals("playSound") || method.getName().equals("sendSound"))) continue;
+                    if (method.getParameterCount() != 1 || method.getParameterTypes()[0] != String.class) continue;
+                    method.invoke(player, "random.explode");
+                    break;
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // Звук необязателен: визуальные эффекты и оповещение продолжат работать.
+            }
+        }
     }
 
     private int findSafeGround(Level level, int x, int z) {
@@ -546,7 +603,8 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     public void onMeteorInteract(PlayerInteractEvent event) {
         if (!eventActive || event.getBlock() == null || event.getAction() != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
         Block block = event.getBlock();
-        if (block.getFloorX() != eventX || block.getFloorY() != chestY || block.getFloorZ() != eventZ) return;
+        int clickedX = block.getFloorX();
+        if ((clickedX != eventX && clickedX != eventX + 1) || block.getFloorY() != chestY || block.getFloorZ() != eventZ) return;
         if (!opened) {
             event.setCancelled(true);
             event.getPlayer().sendMessage(PREFIX + "§cМетеорит ещё закрыт! Откроется через §6" + formatTime(remainingToOpen) + "§c.");
