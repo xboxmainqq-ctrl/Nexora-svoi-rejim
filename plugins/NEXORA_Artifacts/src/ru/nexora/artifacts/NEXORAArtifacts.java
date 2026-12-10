@@ -227,7 +227,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             return;
         }
         if (ownsTalisman(player, "tal_aegis") && aegisReduction > 0) {
-            event.setDamage(event.getDamage() * (1.0 - aegisReduction));
+            event.setDamage((float) (event.getDamage() * (1.0 - aegisReduction)));
         }
         if (hasSphere(player, "sph_shadow") && Math.random() < dodgeChance) {
             event.setCancelled(true);
