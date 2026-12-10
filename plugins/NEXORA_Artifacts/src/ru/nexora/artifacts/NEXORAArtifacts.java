@@ -39,6 +39,10 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     private double dodgeChance;
     private int igniteSeconds;
     private long useCooldownMs;
+    private double hawkDodgeChance;
+    private double aegisReduction;
+    private double warlordCritChance;
+    private double warlordCritBonus;
 
     @Override
     public void onEnable() {
@@ -72,6 +76,14 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         dodgeChance = getConfig().getDouble("shadow-dodge-chance", 0.12);
         igniteSeconds = getConfig().getInt("magma-ignite-seconds", 4);
         useCooldownMs = Math.max(0, getConfig().getInt("use-cooldown-ms", 400));
+        hawkDodgeChance = clampChance(getConfig().getDouble("hawk-dodge-chance", 0.08));
+        aegisReduction = Math.max(0.0, Math.min(0.75, getConfig().getDouble("aegis-damage-reduction", 0.15)));
+        warlordCritChance = clampChance(getConfig().getDouble("warlord-crit-chance", 0.15));
+        warlordCritBonus = Math.max(0.0, Math.min(20.0, getConfig().getDouble("warlord-crit-bonus", 3.0)));
+    }
+
+    private static double clampChance(double value) {
+        return Math.max(0.0, Math.min(1.0, value));
     }
 
     // ------------------------------------------------------------------------------------------ items
@@ -126,7 +138,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     private boolean ownsTalisman(Player player, String id) {
         for (Item item : player.getInventory().getContents().values()) {
             Catalog.Def def = defOf(item);
-            if (def != null && def.id.equals(id)) {
+            if (def != null && def.kind == Catalog.Kind.TALISMAN && def.id.equals(id)) {
                 return true;
             }
         }
@@ -209,6 +221,14 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             return;
         }
         Entity attacker = ((EntityDamageByEntityEvent) event).getDamager();
+        if (ownsTalisman(player, "tal_hawk") && Math.random() < hawkDodgeChance) {
+            event.setCancelled(true);
+            player.sendTip("§b✦ Талисман Ястреба уклонил вас от удара!");
+            return;
+        }
+        if (ownsTalisman(player, "tal_aegis") && aegisReduction > 0) {
+            event.setDamage(event.getDamage() * (1.0 - aegisReduction));
+        }
         if (hasSphere(player, "sph_shadow") && Math.random() < dodgeChance) {
             event.setCancelled(true);
             player.sendTip("§5Вы уклонились от удара!");
@@ -221,6 +241,11 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
 
     private void swordHit(EntityDamageByEntityEvent event, Player attacker) {
         Catalog.Def def = defOf(attacker.getInventory().getItemInHand());
+        if (ownsTalisman(attacker, "tal_warlord") && warlordCritChance > 0
+                && Math.random() < warlordCritChance) {
+            event.setDamage(event.getDamage() + (float) warlordCritBonus);
+            attacker.sendTip("§c✦ Критический удар талисмана Воителя!");
+        }
         if (def == null || def.kind != Catalog.Kind.SWORD) {
             return;
         }
