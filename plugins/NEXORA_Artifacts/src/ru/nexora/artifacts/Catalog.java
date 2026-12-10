@@ -146,7 +146,7 @@ final class Catalog {
 
         // ---- talismans: work while they lie ANYWHERE in the inventory ---------------------------------------
         add(new Def("tal_hawk", Kind.TALISMAN, "§l§bТалисман Ястреба", 500, "minecraft:phantom_membrane",
-                new String[]{"§7Зоркий и быстрый.", "§aСкорость I и прыжок I"},
+                new String[]{"§7Зоркий и быстрый.", "§aСкорость I и прыжок I", "§b8% шанс уклониться от удара"},
                 on(SPEED, 0), on(JUMP, 0)));
         add(new Def("tal_aqua", Kind.TALISMAN, "§l§3Талисман Водолаза", 400, "minecraft:nautilus_shell",
                 new String[]{"§7Вода — дом.", "§aДыхание под водой"},
@@ -158,10 +158,10 @@ final class Catalog {
                 new String[]{"§7Голод больше не страшен.", "§aНасыщение"},
                 new Fx(SATURATION, 0, 60, 20)));
         add(new Def("tal_aegis", Kind.TALISMAN, "§l§9Талисман Эгиды", 900, "minecraft:iron_nugget",
-                new String[]{"§7Невидимый щит.", "§aСопротивление I", "§aОгнестойкость"},
+                new String[]{"§7Невидимый щит.", "§aСопротивление I", "§aОгнестойкость", "§bСнижает входящий урон на 15%"},
                 on(RESISTANCE, 0), on(FIRE_RES, 0)));
         add(new Def("tal_warlord", Kind.TALISMAN, "§l§cТалисман Воителя", 1000, "minecraft:blaze_powder",
-                new String[]{"§7Сила в каждом ударе.", "§aСила I"},
+                new String[]{"§7Сила в каждом ударе.", "§aСила I", "§c15% шанс критического удара (+3 урона)"},
                 on(STRENGTH, 0)));
 
         // ---- potions: right click to drink ---------------------------------------------------------------
