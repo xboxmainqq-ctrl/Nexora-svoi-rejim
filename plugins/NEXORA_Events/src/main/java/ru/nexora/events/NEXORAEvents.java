@@ -482,10 +482,10 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         }
 
         // Ровно один случайный артефакт из каталога NEXORA_Artifacts.
-        Item randomDonShopItem = createRandomArtifactsItem();
-        if (randomDonShopItem != null) {
+        Item randomArtifactItem = createRandomArtifactsItem();
+        if (randomArtifactItem != null) {
             int slot = random.nextInt(54);
-            inventory.setItem(slot, randomDonShopItem);
+            inventory.setItem(slot, randomArtifactItem);
             getLogger().info("В метеоритный сундук добавлен случайный артефакт из NEXORA_Artifacts.");
         } else {
             getLogger().warning("NEXORA_Artifacts не найден или каталог недоступен: артефакт в сундук не добавлен.");
