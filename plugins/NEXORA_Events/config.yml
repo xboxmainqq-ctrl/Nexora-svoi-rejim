@@ -7,7 +7,7 @@ meteor:
   search-radius: 1200
   minimum-distance-from-spawn: 250
   open-delay-seconds: 150
-  duration-after-open-seconds: 300
+  duration-after-open-seconds: 120
   guards:
     enabled: true
     count: 4
