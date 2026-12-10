@@ -1,4 +1,4 @@
-package ru.nexora.donshop;
+package ru.nexora.artifacts;
 
 import cn.nukkit.Player;
 import cn.nukkit.inventory.ContainerInventory;

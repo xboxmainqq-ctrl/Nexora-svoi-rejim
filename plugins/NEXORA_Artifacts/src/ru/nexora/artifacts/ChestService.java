@@ -1,4 +1,4 @@
-package ru.nexora.donshop;
+package ru.nexora.artifacts;
 
 import cn.nukkit.Player;
 import cn.nukkit.block.BlockID;
@@ -167,6 +167,17 @@ final class ChestService implements Listener {
                 session.current = window;
                 id = player.addWindow(window);
             }
+            if (id != -1) {
+                // the client may not be ready for the contents right after the open packet (it happens on the
+                // second opening), so the page is sent again a moment later
+                for (int later : new int[]{10, 30}) {
+                    plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+                        if (player.isOnline() && session.current == window && session.token == token) {
+                            draw(player, window);
+                        }
+                    }, later);
+                }
+            }
             if (debug) {
                 plugin.getLogger().info("[debug] окно для " + player.getName() + ": id=" + id + " сундуки " + session.x + " " + session.y + " " + session.z);
             }
@@ -202,7 +213,11 @@ final class ChestService implements Listener {
     /** Draws the page the window is on and sends it to the client. */
     void draw(Player player, ChestWindow window) {
         window.reset();
-        renderer.draw(player, window);
+        try {
+            renderer.draw(player, window);
+        } catch (RuntimeException error) {
+            plugin.getLogger().error("Ошибка при рисовании окна для " + player.getName(), error);
+        }
         window.fillFrame();
         window.sendContents(player);
     }
@@ -389,7 +404,7 @@ final class ChestService implements Listener {
             }
             restore(player, session, session.x);
             restore(player, session, session.x + 1);
-        }, 3);
+        }, 12);
     }
 
     private void restore(Player player, Session session, int x) {

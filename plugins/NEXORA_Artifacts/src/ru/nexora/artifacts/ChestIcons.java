@@ -1,4 +1,4 @@
-package ru.nexora.donshop;
+package ru.nexora.artifacts;
 
 import cn.nukkit.item.Item;
 import cn.nukkit.nbt.tag.CompoundTag;

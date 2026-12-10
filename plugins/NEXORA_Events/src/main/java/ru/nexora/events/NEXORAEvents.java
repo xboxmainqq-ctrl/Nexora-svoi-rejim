@@ -481,14 +481,14 @@ public final class NEXORAEvents extends PluginBase implements Listener {
             inventory.setItem(slot, item);
         }
 
-        // Ровно один случайный товар из каталога /donshop, вместо прежнего самодельного меча.
-        Item randomDonShopItem = createRandomDonShopItem();
+        // Ровно один случайный артефакт из каталога NEXORA_Artifacts.
+        Item randomDonShopItem = createRandomArtifactsItem();
         if (randomDonShopItem != null) {
             int slot = random.nextInt(54);
             inventory.setItem(slot, randomDonShopItem);
-            getLogger().info("В метеоритный сундук добавлен случайный предмет из NEXORA_DonShop.");
+            getLogger().info("В метеоритный сундук добавлен случайный артефакт из NEXORA_Artifacts.");
         } else {
-            getLogger().warning("NEXORA_DonShop не найден или каталог недоступен: случайный донат-предмет в сундук не добавлен.");
+            getLogger().warning("NEXORA_Artifacts не найден или каталог недоступен: артефакт в сундук не добавлен.");
         }
 
         first.spawnToAll();
@@ -517,34 +517,31 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     /**
-     * Берёт товар непосредственно из каталога NEXORA_DonShop через reflection:
-     * каталог намеренно package-private, поэтому жёсткая compile-time зависимость не нужна.
+     * Берёт один случайный предмет из каталога NEXORA_Artifacts.
+     * Каталог и фабрика предмета закрыты внутри плагина, поэтому используем reflection.
      */
     @SuppressWarnings("unchecked")
-    private Item createRandomDonShopItem() {
+    private Item createRandomArtifactsItem() {
         try {
-            cn.nukkit.plugin.Plugin shop = getServer().getPluginManager().getPlugin("NEXORA_DonShop");
-            if (shop == null || !shop.isEnabled()) return null;
+            cn.nukkit.plugin.Plugin artifacts = getServer().getPluginManager().getPlugin("NEXORA_Artifacts");
+            if (artifacts == null || !artifacts.isEnabled()) return null;
 
-            Class<?> catalog = Class.forName("ru.nexora.donshop.Catalog");
+            ClassLoader loader = artifacts.getClass().getClassLoader();
+            Class<?> catalog = Class.forName("ru.nexora.artifacts.Catalog", true, loader);
             java.lang.reflect.Method allMethod = catalog.getDeclaredMethod("all");
             allMethod.setAccessible(true);
             List<Object> goods = (List<Object>) allMethod.invoke(null);
             if (goods == null || goods.isEmpty()) return null;
 
-            Object good = goods.get(random.nextInt(goods.size()));
-            java.lang.reflect.Method factoryMethod = good.getClass().getDeclaredMethod("factory");
-            factoryMethod.setAccessible(true);
-            Object supplierObject = factoryMethod.invoke(good);
-            if (!(supplierObject instanceof java.util.function.Supplier<?> supplier)) return null;
-
-            Object produced = supplier.get();
-            if (!(produced instanceof List<?> items) || items.isEmpty()) return null;
-            Object selected = items.get(random.nextInt(items.size()));
-            if (!(selected instanceof Item item) || item.isNull()) return null;
+            Object definition = goods.get(random.nextInt(goods.size()));
+            java.lang.reflect.Method makeMethod = artifacts.getClass()
+                    .getDeclaredMethod("make", definition.getClass(), int.class);
+            makeMethod.setAccessible(true);
+            Object produced = makeMethod.invoke(artifacts, definition, 1);
+            if (!(produced instanceof Item item) || item.isNull()) return null;
             return item.clone();
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            getLogger().warning("Не удалось получить случайный предмет из NEXORA_DonShop: " + error.getMessage());
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            getLogger().warning("Не удалось получить случайный артефакт из NEXORA_Artifacts: " + error.getMessage());
             return null;
         }
     }
