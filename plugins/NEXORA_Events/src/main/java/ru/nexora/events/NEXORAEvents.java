@@ -44,6 +44,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
 
     private final Random random = new Random();
     private final Set<String> protectedBlocks = new HashSet<>();
+    private final Map<String, Block> originalBlocks = new HashMap<>();
     private final Map<UUID, DummyBossBar> bossBars = new HashMap<>();
     private final List<Entity> meteorGuards = new ArrayList<>();
 
@@ -79,6 +80,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         hideAllBossBars();
         removeMeteorGuards();
         eventActive = false;
+        restoreMeteorStructure();
         protectedBlocks.clear();
     }
 
@@ -109,6 +111,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
                     removeMeteorGuards();
                     meteorBoss = null;
                     bossDefeated = false;
+                    restoreMeteorStructure();
                     protectedBlocks.clear();
                     autoStartIn = Math.max(1, getConfig().getInt("auto-start.interval-minutes", 60)) * 60;
                     getServer().broadcastMessage(PREFIX + "§cМетеоритное событие остановлено администрацией.");
@@ -259,7 +262,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         chestY = eventY + 1;
         openDelay = Math.max(1, getConfig().getInt("meteor.open-delay-seconds", 150));
         remainingToOpen = openDelay;
-        activeRemaining = Math.max(60, getConfig().getInt("meteor.duration-after-open-seconds", 300));
+        activeRemaining = 0;
         openNoticeRemaining = 0;
         arrivalEffectsRemaining = 10;
         opened = false;
@@ -428,6 +431,10 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     private void placeProtected(int x, int y, int z, int blockId) {
+        String blockKey = key(x, y, z);
+        if (!originalBlocks.containsKey(blockKey)) {
+            originalBlocks.put(blockKey, eventLevel.getBlock(new Vector3(x, y, z)).clone());
+        }
         eventLevel.setBlock(new Vector3(x, y, z), Block.get(blockId), true, true);
         protectedBlocks.add(key(x, y, z));
     }
@@ -442,8 +449,16 @@ public final class NEXORAEvents extends PluginBase implements Listener {
 
         first.setName("§6✦ МЕТЕОРИТНЫЙ ТАЙНИК ✦");
         second.setName("§6✦ МЕТЕОРИТНЫЙ ТАЙНИК ✦");
-        first.getInventory().clearAll();
-        second.getInventory().clearAll();
+
+        // Явно связываем блок-сущности. Иначе клиент может показать двойной сундук,
+        // но серверная инвентаризация останется двумя независимыми половинами.
+        first.createPair(second);
+        cn.nukkit.inventory.BaseInventory inventory = first.getInventory();
+        inventory.clearAll();
+        if (inventory.getSize() < 54) {
+            getLogger().warning("Двойной сундук не объединился в инвентарь на 54 слота (size=" + inventory.getSize() + ").");
+            return;
+        }
 
         // 54 ячейки: еда, строительные блоки, руды, оружие, броня и полезные ресурсы.
         // Заполняем обе половины отдельно, по 27 предметов в каждую.
@@ -463,22 +478,14 @@ public final class NEXORAEvents extends PluginBase implements Listener {
             int[] entry = pool[random.nextInt(pool.length)];
             int count = 1 + random.nextInt(Math.max(1, Math.min(entry[1], 16)));
             Item item = Item.get(entry[0], 0, count);
-            if (slot < 27) {
-                first.getInventory().setItem(slot, item);
-            } else {
-                second.getInventory().setItem(slot - 27, item);
-            }
+            inventory.setItem(slot, item);
         }
 
         // Ровно один случайный товар из каталога /donshop, вместо прежнего самодельного меча.
         Item randomDonShopItem = createRandomDonShopItem();
         if (randomDonShopItem != null) {
             int slot = random.nextInt(54);
-            if (slot < 27) {
-                first.getInventory().setItem(slot, randomDonShopItem);
-            } else {
-                second.getInventory().setItem(slot - 27, randomDonShopItem);
-            }
+            inventory.setItem(slot, randomDonShopItem);
             getLogger().info("В метеоритный сундук добавлен случайный предмет из NEXORA_DonShop.");
         } else {
             getLogger().warning("NEXORA_DonShop не найден или каталог недоступен: случайный донат-предмет в сундук не добавлен.");
@@ -590,6 +597,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     private void unlockMeteor() {
         opened = true;
         remainingToOpen = 0;
+        activeRemaining = 120;
         openNoticeRemaining = 5;
         spawnMeteorGuards();
         getServer().broadcastMessage(PREFIX + "§aМетеорит открыт! Сундук доступен, но его охраняют стражи!");
@@ -655,15 +663,43 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         if (bar != null) bar.destroy();
     }
 
+
+    /**
+     * Возвращает каждый затронутый блок в исходное состояние после события.
+     * Поэтому кратер не остаётся навсегда и генерация мира снова работает обычно.
+     */
+    private void restoreMeteorStructure() {
+        if (eventLevel == null || originalBlocks.isEmpty()) return;
+        for (Map.Entry<String, Block> entry : new HashMap<>(originalBlocks).entrySet()) {
+            String[] coordinates = entry.getKey().split(":");
+            if (coordinates.length != 3) continue;
+            try {
+                int x = Integer.parseInt(coordinates[0]);
+                int y = Integer.parseInt(coordinates[1]);
+                int z = Integer.parseInt(coordinates[2]);
+                Vector3 position = new Vector3(x, y, z);
+                BlockEntity blockEntity = eventLevel.getBlockEntity(position);
+                if (blockEntity != null) blockEntity.close();
+                eventLevel.setBlock(position, entry.getValue().clone(), true, true);
+            } catch (RuntimeException error) {
+                getLogger().warning("Не удалось восстановить блок метеорита " + entry.getKey() + ": " + error.getMessage());
+            }
+        }
+        originalBlocks.clear();
+        protectedBlocks.clear();
+        eventLevel = null;
+    }
+
     private void finishEvent() {
         eventActive = false;
         hideAllBossBars();
         removeMeteorGuards();
         meteorBoss = null;
         bossDefeated = false;
+        restoreMeteorStructure();
         protectedBlocks.clear();
         autoStartIn = Math.max(1, getConfig().getInt("auto-start.interval-minutes", 60)) * 60;
-        getServer().broadcastMessage(PREFIX + "§7Метеоритное событие завершено.");
+        getServer().broadcastMessage(PREFIX + "§7Метеорит исчез, территория восстановлена, обычная генерация мира продолжается.");
     }
 
     private void spawnMeteorGuards() {
