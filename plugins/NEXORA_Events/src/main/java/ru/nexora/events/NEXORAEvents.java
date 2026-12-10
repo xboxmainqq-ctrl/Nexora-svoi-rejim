@@ -101,12 +101,7 @@ public final class NEXORAEvents extends PluginBase implements Listener {
                 }
             }
             case "stop" -> {
-                if (eventActive && arrivalEffectsRemaining > 0) {
-            playMeteorArrivalEffects();
-            arrivalEffectsRemaining--;
-        }
-
-        if (!eventActive) {
+                if (!eventActive) {
                     sender.sendMessage(PREFIX + "§eСейчас нет активного метеоритного события.");
                 } else {
                     eventActive = false;
@@ -130,6 +125,11 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     private void tick() {
+        if (eventActive && arrivalEffectsRemaining > 0) {
+            playMeteorArrivalEffects();
+            arrivalEffectsRemaining--;
+        }
+
         if (!eventActive) {
             if (getConfig().getBoolean("auto-start.enabled", true)) {
                 autoStartIn--;
