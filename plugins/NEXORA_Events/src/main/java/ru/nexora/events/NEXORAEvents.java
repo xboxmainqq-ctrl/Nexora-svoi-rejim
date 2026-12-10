@@ -365,7 +365,9 @@ public final class NEXORAEvents extends PluginBase implements Listener {
                         h == 3 ? MAGMA_ID : OBSIDIAN_ID);
             }
         }
+        // Две соседние половины с pair NBT образуют настоящий двойной сундук на 54 слота.
         placeProtected(eventX, chestY, eventZ, CHEST_ID);
+        placeProtected(eventX + 1, chestY, eventZ, CHEST_ID);
     }
 
     private void placeProtected(int x, int y, int z, int blockId) {
@@ -374,58 +376,125 @@ public final class NEXORAEvents extends PluginBase implements Listener {
     }
 
     private void createLootChest() {
-        Vector3 position = new Vector3(eventX, chestY, eventZ);
-        BlockEntity blockEntity = eventLevel.getBlockEntity(position);
-        if (!(blockEntity instanceof BlockEntityChest)) {
-            CompoundTag nbt = new CompoundTag("")
-                    .putList(new ListTag<>("Items"))
-                    .putString("id", BlockEntity.CHEST)
-                    .putInt("x", eventX)
-                    .putInt("y", chestY)
-                    .putInt("z", eventZ);
-            blockEntity = BlockEntity.createBlockEntity(
-                    BlockEntity.CHEST,
-                    eventLevel.getChunk(eventX >> 4, eventZ >> 4),
-                    nbt
-            );
+        BlockEntityChest first = createChestHalf(eventX, chestY, eventZ, eventX + 1, true);
+        BlockEntityChest second = createChestHalf(eventX + 1, chestY, eventZ, eventX, false);
+        if (first == null || second == null) {
+            getLogger().warning("Не удалось создать обе половины двойного сундука метеорита.");
+            return;
         }
-        if (blockEntity instanceof BlockEntityChest chest) {
-            chest.setName("§6✦ МЕТЕОРИТНЫЙ ТАЙНИК ✦");
-            chest.getInventory().clearAll();
 
-            // Заполняем все 27 ячеек разным полезным лутом.
-            int[][] loot = {
-                {264, 1, 4}, {264, 1, 8}, {266, 1, 12}, {265, 1, 16},
-                {388, 1, 10}, { emeraldItemId(), 1, 12}, {322, 1, 2},
-                {322, 1, 4}, {41, 1, 4}, {42, 1, 8}, {57, 1, 2},
-                {133, 1, 4}, {152, 1, 12}, {49, 1, 16}, { obsidianShardItemId(), 1, 24},
-                {264, 1, 6}, {266, 1, 8}, {265, 1, 12}, {388, 1, 16},
-                {331, 1, 24}, { redstoneDustItemId(), 1, 32}, { glowstoneDustItemId(), 1, 16},
-                {368, 1, 4}, { blazePowderItemId(), 1, 8}, { ghastTearItemId(), 1, 2},
-                { diamondBlockItemId(), 1, 1}
-            };
-            for (int slot = 0; slot < loot.length; slot++) {
-                int[] entry = loot[slot];
-                chest.getInventory().setItem(slot, Item.get(entry[0], 0, entry[2]));
+        first.setName("§6✦ МЕТЕОРИТНЫЙ ТАЙНИК ✦");
+        second.setName("§6✦ МЕТЕОРИТНЫЙ ТАЙНИК ✦");
+        first.getInventory().clearAll();
+        second.getInventory().clearAll();
+
+        // 54 ячейки: еда, строительные блоки, руды, оружие, броня и полезные ресурсы.
+        // Заполняем обе половины отдельно, по 27 предметов в каждую.
+        int[][] pool = {
+            {260, 8}, {297, 12}, {320, 10}, {364, 12}, {366, 10}, { cookedFishItemId(), 10},
+            {322, 3}, { goldenCarrotItemId(), 8}, {391, 12}, {392, 12}, {393, 10},
+            {1, 32}, {4, 48}, {5, 32}, {20, 24}, {45, 24}, {49, 16}, { obsidianShardItemId(), 24},
+            {42, 8}, {41, 8}, {57, 4}, {133, 8}, {152, 16}, {264, 12}, {266, 16}, {265, 16},
+            {267, 1}, {276, 1}, {272, 1}, {258, 1}, {279, 1}, {261, 1}, {262, 32},
+            {306, 1}, {307, 1}, {308, 1}, {309, 1}, { ironIngotItemId(), 16},
+            {388, 12}, {331, 32}, {348, 16}, {377, 8}, {370, 2}, {368, 4}, {384, 16},
+            {46, 8}, { TNTItemId(), 4}, {54, 4}, {58, 1}, { craftingTableItemId(), 4},
+            {173, 8}, { glowstoneBlockItemId(), 8}, { blockOfQuartzItemId(), 12}, { seaLanternItemId(), 6}
+        };
+
+        for (int slot = 0; slot < 54; slot++) {
+            int[] entry = pool[random.nextInt(pool.length)];
+            int count = 1 + random.nextInt(Math.max(1, Math.min(entry[1], 16)));
+            Item item = Item.get(entry[0], 0, count);
+            if (slot < 27) {
+                first.getInventory().setItem(slot, item);
+            } else {
+                second.getInventory().setItem(slot - 27, item);
             }
+        }
 
-            chest.getInventory().setItem(26, Item.get(264, 0, 5));
-
-            // Единственный донат-предмет: уникальный меч с отдельным названием.
-            Item donateItem = Item.get(276, 0, 1);
-            donateItem.setCustomName("§d✦ DONATE: МЕЧ ПАДШЕЙ ЗВЕЗДЫ ✦");
-            donateItem.setLore(
-                    "§7Эксклюзивная награда метеорита",
-                    "§dДонат-предмет",
-                    "§8Уникальный трофей NEXORA"
-            );
-            chest.getInventory().setItem(13, donateItem);
-            chest.spawnToAll();
+        // Ровно один случайный товар из каталога /donshop, вместо прежнего самодельного меча.
+        Item randomDonShopItem = createRandomDonShopItem();
+        if (randomDonShopItem != null) {
+            int slot = random.nextInt(54);
+            if (slot < 27) {
+                first.getInventory().setItem(slot, randomDonShopItem);
+            } else {
+                second.getInventory().setItem(slot - 27, randomDonShopItem);
+            }
+            getLogger().info("В метеоритный сундук добавлен случайный предмет из NEXORA_DonShop.");
         } else {
-            getLogger().warning("Не удалось создать сундук с лутом в точке метеорита.");
+            getLogger().warning("NEXORA_DonShop не найден или каталог недоступен: случайный донат-предмет в сундук не добавлен.");
+        }
+
+        first.spawnToAll();
+        second.spawnToAll();
+    }
+
+    private BlockEntityChest createChestHalf(int x, int y, int z, int pairX, boolean pairLead) {
+        Vector3 position = new Vector3(x, y, z);
+        BlockEntity existing = eventLevel.getBlockEntity(position);
+        if (existing instanceof BlockEntityChest chest) {
+            return chest;
+        }
+
+        CompoundTag nbt = new CompoundTag("")
+                .putList(new ListTag<>("Items"))
+                .putString("id", BlockEntity.CHEST)
+                .putInt("x", x).putInt("y", y).putInt("z", z)
+                .putInt("pairx", pairX).putInt("pairz", z)
+                .putBoolean("pairlead", pairLead);
+        BlockEntity created = BlockEntity.createBlockEntity(
+                BlockEntity.CHEST,
+                eventLevel.getChunk(x >> 4, z >> 4),
+                nbt
+        );
+        return created instanceof BlockEntityChest chest ? chest : null;
+    }
+
+    /**
+     * Берёт товар непосредственно из каталога NEXORA_DonShop через reflection:
+     * каталог намеренно package-private, поэтому жёсткая compile-time зависимость не нужна.
+     */
+    @SuppressWarnings("unchecked")
+    private Item createRandomDonShopItem() {
+        try {
+            cn.nukkit.plugin.Plugin shop = getServer().getPluginManager().getPlugin("NEXORA_DonShop");
+            if (shop == null || !shop.isEnabled()) return null;
+
+            Class<?> catalog = Class.forName("ru.nexora.donshop.Catalog");
+            java.lang.reflect.Method allMethod = catalog.getDeclaredMethod("all");
+            allMethod.setAccessible(true);
+            List<Object> goods = (List<Object>) allMethod.invoke(null);
+            if (goods == null || goods.isEmpty()) return null;
+
+            Object good = goods.get(random.nextInt(goods.size()));
+            java.lang.reflect.Method factoryMethod = good.getClass().getDeclaredMethod("factory");
+            factoryMethod.setAccessible(true);
+            Object supplierObject = factoryMethod.invoke(good);
+            if (!(supplierObject instanceof java.util.function.Supplier<?> supplier)) return null;
+
+            Object produced = supplier.get();
+            if (!(produced instanceof List<?> items) || items.isEmpty()) return null;
+            Object selected = items.get(random.nextInt(items.size()));
+            if (!(selected instanceof Item item) || item.isNull()) return null;
+            return item.clone();
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().warning("Не удалось получить случайный предмет из NEXORA_DonShop: " + error.getMessage());
+            return null;
         }
     }
 
+    private int cookedFishItemId() { return  cookedFishItemIdValue(); }
+    private int cookedFishItemIdValue() { return 350; }
+    private int goldenCarrotItemId() { return  goldenCarrotItemIdValue(); }
+    private int goldenCarrotItemIdValue() { return 396; }
+    private int ironIngotItemId() { return 265; }
+    private int TNTItemId() { return 46; }
+    private int craftingTableItemId() { return 58; }
+    private int glowstoneBlockItemId() { return 89; }
+    private int blockOfQuartzItemId() { return 155; }
+    private int seaLanternItemId() { return 169; }
     private int emeraldItemId() { return 388; }
     private int obsidianShardItemId() { return 49; }
     private int redstoneDustItemId() { return 331; }
