@@ -1,6 +1,7 @@
 name: NEXORA_Events
 main: ru.nexora.events.NEXORAEvents
 version: "2.0.0"
+softdepend: [NEXORA_DonShop]
 api: ["1.0.0"]
 author: NEXORA
 description: "Meteorite structure event with delayed loot unlock and boss bar timer"
