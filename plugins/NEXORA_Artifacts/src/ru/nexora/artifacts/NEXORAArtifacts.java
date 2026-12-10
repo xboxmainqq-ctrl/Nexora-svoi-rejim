@@ -34,6 +34,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     private Wallet wallet;
     private ChestService chest;
     private final Map<UUID, Long> lastUse = new HashMap<>();
+    private final Map<UUID, Long> abilityCooldown = new HashMap<>();
     private double lifesteal;
     private double dodgeChance;
     private int igniteSeconds;
@@ -89,9 +90,10 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         item = item.clone();
         item.setCount(Math.max(1, count));
         item.setCustomName("§r" + def.name);
-        String[] lines = new String[def.lore.length + 2];
+        String[] lines = new String[def.lore.length + 3];
         lines[0] = "§8" + def.kind.single + " NEXORA";
-        System.arraycopy(def.lore, 0, lines, 1, def.lore.length);
+        lines[1] = def.rarityLine();
+        System.arraycopy(def.lore, 0, lines, 2, def.lore.length);
         lines[lines.length - 1] = def.kind == Catalog.Kind.SPHERE ? "§8ПКМ — взять в левую руку"
                 : def.kind == Catalog.Kind.TALISMAN ? "§8Действует, пока лежит в инвентаре"
                 : def.kind == Catalog.Kind.POTION ? "§8ПКМ — выпить"
@@ -325,6 +327,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         lastUse.remove(event.getPlayer().getUniqueId());
+        abilityCooldown.remove(event.getPlayer().getUniqueId());
     }
 
     // ------------------------------------------------------------------------------------ chest menu
@@ -413,6 +416,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             lore.add(line);
         }
         lore.add("");
+        lore.add(def.rarityLine());
         lore.add("§7Цена: §e" + price(def) + " NexCoin");
         lore.add("§aНажми, чтобы купить");
         return ChestIcons.make(base, def.name, lore.toArray(new String[0]));
@@ -564,6 +568,57 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         chest.redraw(player);
     }
 
+    /**
+     * Active skills are cast from the sphere held in the offhand.
+     * Each skill has its own 60-second cooldown per player.
+     */
+    private void activateSphereAbility(Player player) {
+        Catalog.Def sphere = sphereOf(player);
+        if (sphere == null) {
+            player.sendMessage("§cНадень сферу NEXORA в левую руку, чтобы использовать способность.");
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long until = abilityCooldown.get(player.getUniqueId());
+        if (until != null && until > now) {
+            long seconds = Math.max(1, (until - now + 999) / 1000);
+            player.sendMessage("§e✦ Способность перезаряжается: §f" + seconds + " сек.");
+            return;
+        }
+
+        switch (sphere.id) {
+            case "sph_gale":
+                player.addEffect(Effect.getEffect(Catalog.SPEED).setDuration(120).setAmplifier(2).setVisible(true));
+                player.addEffect(Effect.getEffect(Catalog.JUMP).setDuration(120).setAmplifier(2).setVisible(true));
+                break;
+            case "sph_magma":
+                player.addEffect(Effect.getEffect(Catalog.STRENGTH).setDuration(160).setAmplifier(1).setVisible(true));
+                player.addEffect(Effect.getEffect(Catalog.FIRE_RES).setDuration(160).setAmplifier(0).setVisible(true));
+                break;
+            case "sph_lunar":
+                player.addEffect(Effect.getEffect(Catalog.REGEN).setDuration(160).setAmplifier(2).setVisible(true));
+                player.addEffect(Effect.getEffect(Catalog.ABSORPTION).setDuration(200).setAmplifier(1).setVisible(true));
+                break;
+            case "sph_shadow":
+                player.addEffect(Effect.getEffect(14).setDuration(100).setAmplifier(0).setVisible(true));
+                player.addEffect(Effect.getEffect(Catalog.SPEED).setDuration(120).setAmplifier(2).setVisible(true));
+                break;
+            case "sph_vampire":
+                player.heal(6f);
+                player.addEffect(Effect.getEffect(Catalog.STRENGTH).setDuration(120).setAmplifier(1).setVisible(true));
+                break;
+            case "sph_titan":
+                player.addEffect(Effect.getEffect(Catalog.RESISTANCE).setDuration(160).setAmplifier(2).setVisible(true));
+                player.addEffect(Effect.getEffect(Catalog.STRENGTH).setDuration(120).setAmplifier(1).setVisible(true));
+                break;
+            default:
+                player.sendMessage("§cУ этой сферы пока нет активной способности.");
+                return;
+        }
+        abilityCooldown.put(player.getUniqueId(), now + 60000L);
+        player.sendMessage("§d✦ §fСпособность " + sphere.name + " §aактивирована! §7Перезарядка: 60 сек.");
+    }
+
     // ---------------------------------------------------------------------------------------- command
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -580,9 +635,18 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         if (sub.equals("list")) {
             StringBuilder out = new StringBuilder("§bПредметы NEXORA:");
             for (Catalog.Def def : Catalog.all()) {
-                out.append("\n§7").append(def.id).append(" §8— ").append(def.name).append(" §e").append(price(def));
+                out.append("\n").append(def.rarityColor()).append(def.rarityName()).append(" §7")
+                        .append(def.id).append(" §8— ").append(def.name).append(" §e").append(price(def));
             }
             sender.sendMessage(out.toString());
+            return true;
+        }
+        if (sub.equals("ability") || sub.equals("skill")) {
+            if (!(sender instanceof Player)) {
+                sender.sendMessage("Команда доступна только игроку.");
+                return true;
+            }
+            activateSphereAbility((Player) sender);
             return true;
         }
         if (!admin) {
@@ -619,7 +683,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             sender.sendMessage("§aВыдано: " + def.name + " §7игроку " + target.getName());
             return true;
         }
-        sender.sendMessage("§e/donshop §7— меню, §e/donshop list§7, §e/donshop give <игрок> <id> [кол-во]§7, §e/donshop reload");
+        sender.sendMessage("§e/donshop §7— меню, §e/donshop list§7, §e/donshop ability §7— способность сферы, §e/donshop give <игрок> <id> [кол-во]§7, §e/donshop reload");
         return true;
     }
 }
