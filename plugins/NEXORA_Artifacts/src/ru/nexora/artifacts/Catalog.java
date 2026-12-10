@@ -64,6 +64,30 @@ final class Catalog {
         String namespaceId() {
             return "nexora:" + id;
         }
+
+        String rarityName() {
+            if (id.equals("sph_titan") || id.equals("sph_vampire") || id.equals("swd_thunder")
+                    || id.equals("swd_netherite") || id.startsWith("arm_netherite_")
+                    || id.equals("tal_warlord")) return "ЛЕГЕНДАРНЫЙ";
+            if (id.equals("sph_shadow") || id.equals("sph_magma") || id.equals("swd_rage")
+                    || id.equals("swd_frost") || id.equals("swd_shadow") || id.equals("tal_aegis")
+                    || id.startsWith("arm_royal_") || id.startsWith("arm_dragon_")) return "ЭПИЧЕСКИЙ";
+            if (price >= 500 || id.startsWith("arm_")) return "РЕДКИЙ";
+            return "ОБЫЧНЫЙ";
+        }
+
+        String rarityColor() {
+            switch (rarityName()) {
+                case "ЛЕГЕНДАРНЫЙ": return "§6";
+                case "ЭПИЧЕСКИЙ": return "§5";
+                case "РЕДКИЙ": return "§b";
+                default: return "§7";
+            }
+        }
+
+        String rarityLine() {
+            return "§7Редкость: " + rarityColor() + "§l" + rarityName();
+        }
     }
 
     // vanilla effect ids
