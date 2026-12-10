@@ -335,24 +335,37 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         int chunkX = x >> 4;
         int chunkZ = z >> 4;
         try {
-            // true разрешает создать чанк, если он ещё не был сохранён на диске.
+            // Создаём/загружаем чанк до проверки высоты поверхности.
             if (!level.loadChunk(chunkX, chunkZ, true)) return Integer.MIN_VALUE;
 
             int minY = level.getMinBlockY();
             int maxY = level.getMaxBlockY();
-            // Сканируем блоки напрямую: карта высот может быть пустой/устаревшей
-            // на только что сгенерированном чанке.
-            for (int y = maxY - 3; y >= minY; y--) {
+            int minSurfaceY = Math.max(minY + 2, getConfig().getInt("meteor.minimum-surface-y", 60));
+
+            // Ищем именно верхнюю поверхность колонки, начиная с верхней границы мира.
+            // Нельзя останавливаться на потолке пещеры: проверяем, что выше найденной
+            // площадки до верхней границы мира нет твёрдых блоков.
+            for (int y = maxY - 3; y >= minSurfaceY; y--) {
                 Block ground = level.getBlock(new Vector3(x, y, z));
                 int id = ground.getId();
                 if (!ground.isSolid() || id == 8 || id == 9 || id == 10 || id == 11) continue;
+
+                boolean clearColumn = true;
+                for (int above = y + 1; above < maxY; above++) {
+                    int aboveId = level.getBlock(new Vector3(x, above, z)).getId();
+                    if (aboveId != 0) {
+                        clearColumn = false;
+                        break;
+                    }
+                }
+                if (!clearColumn) continue;
 
                 if (level.getBlock(new Vector3(x, y + 1, z)).getId() != 0) continue;
                 if (level.getBlock(new Vector3(x, y + 2, z)).getId() != 0) continue;
                 return y;
             }
         } catch (RuntimeException exception) {
-            getLogger().warning("Ошибка проверки места метеорита в чанке " + chunkX + ", " + chunkZ + ": " + exception.getMessage());
+            getLogger().warning("Ошибка поиска поверхности для метеорита в чанке " + chunkX + ", " + chunkZ + ": " + exception.getMessage());
         }
         return Integer.MIN_VALUE;
     }
