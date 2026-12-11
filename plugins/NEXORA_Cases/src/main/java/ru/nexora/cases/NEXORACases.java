@@ -23,10 +23,10 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class NEXORACases extends PluginBase {
-    private static final String[] CASES = {"keys", "nexcoins", "donate", "items"};
+    private static final String[] CASES = {"donate", "donate_items", "nexcoin", "coins", "kits"};
     private static final Map<String, String> TITLES = Map.of(
-        "keys", "§b§lКЕЙС ПРИВИЛЕГИЙ", "nexcoins", "§6§lКЕЙС NEXCOINS", "donate", "§e§lКЕЙС ДОНАТ-РАНГОВ",
-        "items", "§d§lКЕЙС ПРЕДМЕТОВ"
+        "donate", "§e§lКЕЙС ДОНАТА", "donate_items", "§d§lКЕЙС ДОНАТ-ПРЕДМЕТОВ",
+        "nexcoin", "§6§lКЕЙС NEXCOIN", "coins", "§a§lКЕЙС МОНЕТ", "kits", "§b§lКЕЙС КИТОВ"
     );
     private Config keys;
     private Config history;
@@ -45,6 +45,7 @@ public final class NEXORACases extends PluginBase {
         saveDefaultConfig();
         ensureCaseDefaults();
         keys = new Config(new File(getDataFolder(), "keys.yml"), Config.YAML);
+        migrateLegacyKeys();
         history = new Config(new File(getDataFolder(), "history.yml"), Config.YAML);
         caseBlocks = new Config(new File(getDataFolder(), "case-blocks.yml"), Config.YAML);
         loadCaseBlocks();
@@ -137,7 +138,7 @@ public final class NEXORACases extends PluginBase {
             String action = requested.equals("remove") || requested.equals("удалить")
                 ? "remove" : normalizeCase(requested);
             if (action == null) {
-                sender.sendMessage("§cТип: keys, nexcoins, donate, items или remove.");
+                sender.sendMessage("§cТип: donate, donate_items, nexcoin, coins, kits или remove.");
                 return true;
             }
             pendingChestAction.put(player.getUniqueId(), action);
@@ -160,7 +161,7 @@ public final class NEXORACases extends PluginBase {
             Player target = getServer().getPlayer(args[1]);
             String caseId = normalizeCase(args[2]);
             if (target == null || caseId == null) {
-                sender.sendMessage("§cИгрок должен быть онлайн, а тип кейса: keys, nexcoins, donate или items.");
+                sender.sendMessage("§cИгрок должен быть онлайн, а тип кейса: donate, donate_items, nexcoin, coins или kits.");
                 return true;
             }
             int amount = 1;
@@ -187,118 +188,49 @@ public final class NEXORACases extends PluginBase {
         boolean changed = false;
         String[] rankIds = {"nova", "pulse", "vortex", "eclipse", "astral", "phantom", "sovereign", "infinity"};
         String[] rankNames = {"ВИП", "ПРЕМИУМ", "КРЕАТИВ", "КОРОЛЬ", "ФЕНИКС", "ГРИФЕР", "МАГИСТР", "СОЗДАТЕЛЬ"};
-
-        List<Map> coinRewards = new ArrayList<>();
-        int[] amounts = {10, 25, 50, 100, 200, 350, 500, 750, 1000, 1500, 2500, 5000};
-        int[] weights = {20, 18, 16, 14, 10, 8, 6, 4, 3, 2, 1, 1};
-        for (int i = 0; i < amounts.length; i++) {
-            coinRewards.add(commandReward(amounts[i] + " NEXCoins", "", weights[i],
-                "nexcoin give %player% " + amounts[i]));
-        }
-        List<Map> existingCoins = getConfig().getMapList("cases.nexcoins.rewards");
-        if (existingCoins.size() <= 3) {
-            getConfig().set("cases.nexcoins.rewards", coinRewards);
-            changed = true;
-        }
-
-        List<Map> donateRewards = new ArrayList<>();
-        int[] donateWeights = {24, 20, 16, 12, 9, 7, 5, 2};
-        for (int i = 0; i < rankIds.length; i++) {
-            Map<String, Object> reward = new LinkedHashMap<>();
-            reward.put("name", "Привилегия " + rankNames[i]);
-            reward.put("weight", donateWeights[i]);
-            reward.put("type", "donate_rank");
-            reward.put("rank", rankIds[i]);
-            donateRewards.add(reward);
-        }
-        List<Map> existingKeys = getConfig().getMapList("cases.keys.rewards");
-        boolean keysHaveDonate = existingKeys.stream().anyMatch(reward -> "donate_rank".equalsIgnoreCase(String.valueOf(reward.get("type"))));
-        if (!keysHaveDonate) {
-            getConfig().set("cases.keys.rewards", new ArrayList<>(donateRewards));
-            changed = true;
-        }
-
-        List<Map> existingDonate = getConfig().getMapList("cases.donate.rewards");
-        boolean migrateDonate = existingDonate.isEmpty();
-        if (!migrateDonate) {
-            for (Map reward : existingDonate) {
-                if (!"donate_rank".equalsIgnoreCase(String.valueOf(reward.get("type")))) {
-                    migrateDonate = true;
-                    break;
-                }
+        List<Map> donateRewards = getConfig().getMapList("cases.donate.rewards");
+        if (donateRewards.isEmpty()) {
+            for (Map reward : getConfig().getMapList("cases.keys.rewards"))
+                if ("donate_rank".equalsIgnoreCase(String.valueOf(reward.get("type")))) donateRewards.add(reward);
+            if (donateRewards.isEmpty()) {
+                int[] weights = {24,20,16,12,9,7,5,2};
+                for(int i=0;i<rankIds.length;i++){Map<String,Object> r=new LinkedHashMap<>();r.put("name","Привилегия "+rankNames[i]);r.put("weight",weights[i]);r.put("type","donate_rank");r.put("rank",rankIds[i]);donateRewards.add(r);}
             }
+            getConfig().set("cases.donate.rewards",donateRewards);changed=true;
         }
-        if (migrateDonate) {
-            getConfig().set("cases.donate.rewards", donateRewards);
-            changed = true;
+        List<Map> donorItems=getConfig().getMapList("cases.donate_items.rewards");
+        if(donorItems.isEmpty()){donorItems=getConfig().getMapList("cases.items.rewards");if(donorItems.isEmpty())donorItems=itemRewards();getConfig().set("cases.donate_items.rewards",donorItems);changed=true;}
+        if(getConfig().getMapList("cases.nexcoin.rewards").isEmpty()){
+            List<Map> rewards=new ArrayList<>();int[] amounts={10,25,50,100,200,350,500,750,1000,1500,2500,5000};int[] weights={20,18,16,14,10,8,6,4,3,2,1,1};
+            for(int i=0;i<amounts.length;i++){Map<String,Object> r=new LinkedHashMap<>();r.put("name",amounts[i]+" NEXCoins");r.put("weight",weights[i]);r.put("type","nexcoins");r.put("amount",amounts[i]);r.put("icon","minecraft:gold_ingot");rewards.add(r);}
+            getConfig().set("cases.nexcoin.rewards",rewards);changed=true;
         }
+        if(getConfig().getMapList("cases.coins.rewards").isEmpty()){
+            List<Map> rewards=new ArrayList<>();int[] amounts={100,250,500,1000,2500,5000,10000};int[] weights={24,20,16,12,8,5,2};
+            for(int i=0;i<amounts.length;i++){Map<String,Object> r=new LinkedHashMap<>();r.put("name",amounts[i]+" монет");r.put("weight",weights[i]);r.put("type","coins");r.put("amount",amounts[i]);r.put("icon","minecraft:gold_nugget");rewards.add(r);}
+            getConfig().set("cases.coins.rewards",rewards);changed=true;
+        }
+        if(getConfig().getMapList("cases.kits.rewards").isEmpty()){
+            String[] ids={"start","daily","nova","pulse","vortex","eclipse","astral","phantom","sovereign","infinity"};
+            String[] names={"Стартовый кит","Ежедневный кит","Кит ВИП","Кит ПРЕМИУМ","Кит КРЕАТИВ","Кит КОРОЛЬ","Кит ФЕНИКС","Кит ГРИФЕР","Кит МАГИСТР","Кит СОЗДАТЕЛЬ"};
+            int[] weights={24,22,16,12,9,7,5,3,2,1};List<Map> rewards=new ArrayList<>();
+            for(int i=0;i<ids.length;i++){Map<String,Object> r=new LinkedHashMap<>();r.put("name",names[i]);r.put("weight",weights[i]);r.put("type","pvp_kit");r.put("kit",ids[i]);r.put("icon","minecraft:chest");rewards.add(r);}
+            getConfig().set("cases.kits.rewards",rewards);changed=true;
+        }
+        getConfig().set("cases.keys",null);getConfig().set("cases.items",null);getConfig().set("cases.nexcoins",null);getConfig().set("cases.auras",null);
+        if(changed)saveConfig();
+    }
 
-        if (getConfig().getMapList("cases.items.rewards").isEmpty()) {
-            getConfig().set("cases.items.rewards", itemRewards());
-            changed = true;
-        }
-        if (!getConfig().getBoolean("migrations.items-potions", false)) {
-            List<Map> current = new ArrayList<>(getConfig().getMapList("cases.items.rewards"));
-            boolean hasPotions = current.stream().anyMatch(reward -> {
-                Object commands = reward.get("commands");
-                return commands != null && commands.toString().contains(" p_");
-            });
-            if (!hasPotions) {
-                for (Map reward : itemRewards()) {
-                    if (String.valueOf(reward.get("commands")).contains(" p_")) current.add(reward);
-                }
-                getConfig().set("cases.items.rewards", current);
-            }
-            getConfig().set("migrations.items-potions", true);
-            changed = true;
-        }
-        if (!getConfig().getBoolean("migrations.items-key", false)) {
-            List<Map> keyRewards = new ArrayList<>(getConfig().getMapList("cases.keys.rewards"));
-            boolean hasItemsKey = keyRewards.stream().anyMatch(reward ->
-                "case_key".equalsIgnoreCase(String.valueOf(reward.get("type")))
-                    && "items".equalsIgnoreCase(String.valueOf(reward.get("case"))));
-            if (!hasItemsKey) {
-                Map<String, Object> key = new LinkedHashMap<>();
-                key.put("name", "Ключ от кейса ДОНАТ-ПРЕДМЕТОВ");
-                key.put("weight", 14);
-                key.put("type", "case_key");
-                key.put("case", "items");
-                key.put("amount", 1);
-                key.put("icon", "minecraft:tripwire_hook");
-                keyRewards.add(key);
-                getConfig().set("cases.keys.rewards", keyRewards);
-            }
-            getConfig().set("migrations.items-key", true);
-            changed = true;
-        }
-
-        getConfig().set("cases.kits", null);
-        getConfig().set("cases.auras", null);
-        changed = true;
-        for (String caseId : CASES) {
-            List<Map> rewards = getConfig().getMapList("cases." + caseId + ".rewards");
-            boolean stripped = false;
-            for (Map reward : rewards) {
-                if (reward.remove("rarity") != null) stripped = true;
-                Object rawName = reward.get("name");
-                if (rawName != null) {
-                    String name = String.valueOf(rawName);
-                    String clean = name.replace("Обычная аура", "Аура искр")
-                        .replace("Редкая аура", "Аура душ")
-                        .replace("Абсолютная аура", "Аура абсолютного сияния");
-                    if (!clean.equals(name)) {
-                        reward.put("name", clean);
-                        stripped = true;
-                    }
-                }
-            }
-            if (stripped) {
-                getConfig().set("cases." + caseId + ".rewards", rewards);
-                changed = true;
-            }
-        }
-
-        if (changed) saveConfig();
+    private void migrateLegacyKeys() {
+        cn.nukkit.utils.ConfigSection players=keys.getSection("players");if(players==null)return;boolean changed=false;
+        for(String id:players.getKeys(false)){String base="players."+id+".";
+            int donate=keys.getInt(base+"donate",0)+keys.getInt(base+"keys",0);
+            int items=keys.getInt(base+"donate_items",0)+keys.getInt(base+"items",0);
+            int nexcoin=keys.getInt(base+"nexcoin",0)+keys.getInt(base+"nexcoins",0);
+            if(keys.exists(base+"keys")||keys.exists(base+"items")||keys.exists(base+"nexcoins"))changed=true;
+            if(donate>0)keys.set(base+"donate",donate);if(items>0)keys.set(base+"donate_items",items);if(nexcoin>0)keys.set(base+"nexcoin",nexcoin);
+            keys.set(base+"keys",null);keys.set(base+"items",null);keys.set(base+"nexcoins",null);
+        }if(changed)keys.save();
     }
 
     /** The prizes of the donate items case: id in the donate shop, name, weight, icon. */
@@ -381,10 +313,11 @@ public final class NEXORACases extends PluginBase {
     private String normalizeCase(String value) {
         String v = value.toLowerCase(Locale.ROOT);
         return switch (v) {
-            case "keys", "key", "ключи", "ключей" -> "keys";
-            case "nexcoins", "nexcoin", "nex", "некскоины" -> "nexcoins";
-            case "donate", "донат", "привилегия", "привилегии" -> "donate";
-            case "items", "item", "предметы", "донатпредметы", "донат-предметы" -> "items";
+            case "keys", "key", "ключи", "ключей", "донат", "привилегия", "привилегии" -> "donate";
+            case "nexcoins", "nexcoin", "nex", "некскоины" -> "nexcoin";
+            case "items", "item", "предметы", "донатпредметы", "донат-предметы", "donate_items" -> "donate_items";
+            case "coins", "монеты", "монет" -> "coins";
+            case "kits", "kit", "киты", "кит" -> "kits";
             default -> null;
         };
     }
@@ -394,12 +327,7 @@ public final class NEXORACases extends PluginBase {
             "§8━━━━━━━━━━━━━━━━━━\n§d✦ §lNEXORA CASES\n§7Выбирай кейс и испытай удачу!\n\n"
                 + "§fУ каждого кейса свой ключ.\n§7Ключи разных типов не смешиваются.\n"
                 + "§8━━━━━━━━━━━━━━━━━━\n§7Выбери кейс ниже:");
-        String[] subtitles = {
-            "§7Привилегии и бонусный ключ",
-            "§7От 10 до 5 000 NEXCoins",
-            "§7Розыгрыш донат-привилегий",
-            "§7Артефакты, оружие и броня"
-        };
+        String[] subtitles = {"§7Донат-привилегии разных уровней","§7Предметы из донат-магазина","§7От 10 до 5 000 NEXCoins","§7Обычная игровая валюта","§7Наборы из NEXORA_PvP"};
         for (int i = 0; i < CASES.length; i++) {
             String id = CASES[i];
             int amount = keys.getInt("players." + player.getUniqueId() + "." + id, 0);
@@ -445,10 +373,11 @@ public final class NEXORACases extends PluginBase {
             return;
         }
         String description = switch (caseId) {
-            case "keys" -> "§7Внутри находятся привилегии разных уровней.\n§7Также может выпасть ключ от кейса предметов.";
-            case "nexcoins" -> "§7Попробуй получить крупный запас NEXCoins.\n§7Главный приз — §65 000 NEXCoins§7.";
-            case "donate" -> "§7Кейс с донат-привилегиями.\n§7Чем выше ранг, тем реже он встречается.";
-            case "items" -> "§7Коллекция предметов из донат-магазина:\n§7артефакты, талисманы, оружие и броня.";
+            case "donate" -> "§7Донат-привилегии от ВИП до СОЗДАТЕЛЯ.\n§7Редкие ранги выпадают значительно реже.";
+            case "donate_items" -> "§7Предметы из донат-магазина: артефакты,\n§7талисманы, оружие, броня и эликсиры.";
+            case "nexcoin" -> "§7Премиальная валюта NEXORA.\n§7Главный приз — §65 000 NEXCoins§7.";
+            case "coins" -> "§7Обычные монеты сервера.\n§7Можно получить крупную сумму на баланс.";
+            case "kits" -> "§7PvP-наборы из NEXORA_PvP.\n§7Выигранный кит выдаётся сразу, без ожидания КД.";
             default -> "§7Открой кейс и испытай удачу!";
         };
         FormWindowSimple confirm = new FormWindowSimple(TITLES.get(caseId),
@@ -508,10 +437,11 @@ public final class NEXORACases extends PluginBase {
             return;
         }
         List<Map> rewards = getConfig().getMapList("cases." + caseId + ".rewards");
-        if (needsDonShop(rewards)) {
+        String missingProvider = missingRewardProvider(rewards);
+        if (missingProvider != null) {
             opening.remove(uuid);
             openingCenters.remove(uuid);
-            player.sendMessage("§cКейс донат-предметов временно недоступен (плагин NEXORA_DonShop не запущен). Ключ не потрачен.");
+            player.sendMessage("§cНаграды этого кейса временно недоступны: " + missingProvider + ". Ключ не потрачен.");
             return;
         }
         Map reward = chooseReward(rewards);
@@ -542,17 +472,21 @@ public final class NEXORACases extends PluginBase {
             });
     }
 
-    /** True when a reward needs the donate shop plugin but it is not running (the key must not be spent then). */
-    private boolean needsDonShop(List<Map> rewards) {
-        Plugin shop = getServer().getPluginManager().getPlugin("NEXORA_DonShop");
-        if (shop != null && shop.isEnabled()) return false;
+    private String missingRewardProvider(List<Map> rewards) {
         for (Map reward : rewards) {
-            Object commands = reward.get("commands");
-            if (commands instanceof List<?> list) {
-                for (Object raw : list) if (String.valueOf(raw).startsWith("donshop ")) return true;
+            String type = String.valueOf(reward.getOrDefault("type", "command")).toLowerCase(Locale.ROOT);
+            String provider = switch(type) {
+                case "donate_rank", "nexcoins" -> "NEXORA_Donate";
+                case "coins" -> "NEXORA_Survival";
+                case "pvp_kit" -> "NEXORA_PvP";
+                default -> null;
+            };
+            if(provider!=null){Plugin plugin=getServer().getPluginManager().getPlugin(provider);if(plugin==null||!plugin.isEnabled())return provider;}
+            Object commands=reward.get("commands");
+            if(commands instanceof List<?> list)for(Object raw:list)if(String.valueOf(raw).startsWith("donshop ")){
+                Plugin shop=getServer().getPluginManager().getPlugin("NEXORA_DonShop");if(shop==null||!shop.isEnabled())return "NEXORA_DonShop";
             }
-        }
-        return false;
+        }return null;
     }
 
     /** Announces epic and legendary prizes to everyone; each case and rarity can be toggled in config. */
@@ -593,6 +527,23 @@ public final class NEXORACases extends PluginBase {
 
     private void grantReward(Player player, String caseId, Map reward) {
         String type = String.valueOf(reward.getOrDefault("type", "command")).toLowerCase(Locale.ROOT);
+        if (type.equals("nexcoins")) {
+            Plugin donate=getServer().getPluginManager().getPlugin("NEXORA_Donate");long amount=Math.max(1L,number(reward.get("amount"),1));
+            try{Object result=donate.getClass().getMethod("addNexCoins",UUID.class,long.class).invoke(donate,player.getUniqueId(),amount);
+                if(Boolean.TRUE.equals(result))player.sendMessage("§6✦ Получено "+amount+" NEXCoins!");else player.sendMessage("§cНе удалось зачислить NEXCoins. Обратись к администрации.");
+            }catch(ReflectiveOperationException error){getLogger().warning("NEXORA_Donate addNexCoins API error: "+error.getMessage());player.sendMessage("§cНе удалось зачислить NEXCoins. Обратись к администрации.");}return;
+        }
+        if (type.equals("coins")) {
+            Plugin survival=getServer().getPluginManager().getPlugin("NEXORA_Survival");long amount=Math.max(1L,number(reward.get("amount"),1));
+            try{survival.getClass().getMethod("deposit",UUID.class,long.class).invoke(survival,player.getUniqueId(),amount);player.sendMessage("§a✦ Получено "+amount+" монет на баланс!");}
+            catch(ReflectiveOperationException error){getLogger().warning("NEXORA_Survival deposit API error: "+error.getMessage());player.sendMessage("§cНе удалось зачислить монеты. Обратись к администрации.");}return;
+        }
+        if (type.equals("pvp_kit")) {
+            Plugin pvpPlugin=getServer().getPluginManager().getPlugin("NEXORA_PvP");String kitId=String.valueOf(reward.getOrDefault("kit",""));
+            try{Object result=pvpPlugin.getClass().getMethod("grantCaseKit",Player.class,String.class).invoke(pvpPlugin,player,kitId);
+                if(!Boolean.TRUE.equals(result))player.sendMessage("§cНе удалось выдать кит "+kitId+". Обратись к администрации.");}
+            catch(ReflectiveOperationException error){getLogger().warning("NEXORA_PvP grantCaseKit API error: "+error.getMessage());player.sendMessage("§cНе удалось выдать кит. Обратись к администрации.");}return;
+        }
         if (type.equals("case_key")) {
             String targetCase = normalizeCase(String.valueOf(reward.getOrDefault("case", "keys")));
             int amount = Math.max(1, number(reward.get("amount"), 1));
