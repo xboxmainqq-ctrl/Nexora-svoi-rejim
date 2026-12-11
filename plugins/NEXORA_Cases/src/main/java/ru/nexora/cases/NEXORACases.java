@@ -555,15 +555,22 @@ public final class NEXORACases extends PluginBase {
         return false;
     }
 
-    /** Tells everyone about a legendary prize (the "broadcast-rare" switches of the config). */
+    /** Announces epic and legendary prizes to everyone; each case and rarity can be toggled in config. */
     private void announce(Player player, String caseId, List<Map> rewards, Map reward, String rewardName) {
-        if (!getConfig().getBoolean("broadcast-rare.enabled", true) || !getConfig().getBoolean("broadcast-rare." + caseId, true)) return;
+        if (!getConfig().getBoolean("broadcast-rare.enabled", true)
+                || !getConfig().getBoolean("broadcast-rare." + caseId, true)) return;
         long total = 0;
         for (Map each : rewards) total += Math.max(0, number(each.get("weight"), 1));
         Roulette.Rarity rarity = Roulette.rarityOf(Math.max(0, number(reward.get("weight"), 1)), total);
-        if (rarity != Roulette.Rarity.LEGENDARY) return;
-        getServer().broadcastMessage("§8[§dNEXORA§8] §f" + player.getName() + " §7выбил §6легендарную §7награду §f"
-            + rewardName + " §7из §f" + TITLES.get(caseId) + "§7!");
+        if (rarity == Roulette.Rarity.LEGENDARY) {
+            getServer().broadcastMessage("§8[§dNEXORA§8] §f" + player.getName()
+                + " §7выбил §6§lЛЕГЕНДАРНУЮ §7награду §f" + rewardName
+                + " §7из §f" + TITLES.get(caseId) + "§7!");
+        } else if (rarity == Roulette.Rarity.EPIC && getConfig().getBoolean("broadcast-rare.epic", true)) {
+            getServer().broadcastMessage("§8[§dNEXORA§8] §f" + player.getName()
+                + " §7выбил §d§lЭПИЧЕСКУЮ §7награду §f" + rewardName
+                + " §7из §f" + TITLES.get(caseId) + "§7!");
+        }
     }
 
     private Map chooseReward(List<Map> rewards) {
