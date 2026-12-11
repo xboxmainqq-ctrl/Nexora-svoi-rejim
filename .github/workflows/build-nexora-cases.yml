@@ -1,7 +1,7 @@
 name: Build NEXORA Cases
 on:
   push:
-    branches: [main, feature/nexora-menus-v2, merge/unified-survival]
+    branches: [main, feature/nexora-menus-v2, merge/unified-survival, fix/nexora-events-meteor]
     paths:
       - "plugins/NEXORA_Cases/pom.xml"
       - "plugins/NEXORA_Cases/src/**"
