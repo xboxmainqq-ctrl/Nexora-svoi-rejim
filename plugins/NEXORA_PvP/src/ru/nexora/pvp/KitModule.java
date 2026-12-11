@@ -223,6 +223,36 @@ final class KitModule {
         return true;
     }
 
+    /** Grant a kit as a case prize without checking rank access or the normal kit cooldown. */
+    boolean grantCaseKit(Player player, String id) {
+        if (player == null || id == null || id.isBlank() || !this.plugin.getConfig().exists("kits." + id + ".items")) return false;
+        List<String> entries = this.plugin.getConfig().getStringList("kits." + id + ".items");
+        if (entries.isEmpty()) return false;
+        List<Item> rewards = new ArrayList<>();
+        for (String entry : entries) {
+            try {
+                String[] parts = entry.split(":", 4);
+                int itemId = Integer.parseInt(parts[0]);
+                int meta = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+                int count = parts.length > 2 ? Integer.parseInt(parts[2]) : 1;
+                if (itemId <= 0 || count <= 0) throw new IllegalArgumentException("invalid item");
+                Item item = Item.get(itemId, meta, count);
+                if (parts.length > 3 && !parts[3].isBlank()) applyEnchantments(item, parts[3]);
+                rewards.add(item);
+            } catch (ReflectiveOperationException | RuntimeException error) {
+                this.plugin.getLogger().warning("Пропущен неверный предмет в кейсовом PvP-ките " + id + ": " + entry);
+            }
+        }
+        if (rewards.isEmpty()) return false;
+        for (Item item : rewards) {
+            Item[] leftovers = player.getInventory().addItem(item);
+            for (Item leftover : leftovers) if (leftover != null && !leftover.isNull()) player.getLevel().dropItem(player, leftover, null, true, 40);
+        }
+        String name = this.plugin.getConfig().getString("kits." + id + ".name", id.toUpperCase(Locale.ROOT));
+        player.sendMessage(NEXORAPvP.PREFIX + "§aКейс выдал тебе PvP-набор " + name + "§a!");
+        return true;
+    }
+
     /**
      * Config format: itemId:meta:amount:enchantmentId=level,enchantmentId=level.
      * Reflection keeps compatibility with the Nukkit-MOT enchantment API variants.
