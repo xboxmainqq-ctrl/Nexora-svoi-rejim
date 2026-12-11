@@ -8,16 +8,13 @@ import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 
 import java.lang.reflect.Method;
-import java.util.Locale;
 import java.util.UUID;
 
 /**
- * NEXORA player-list presentation.
- * Player.setDisplayName updates the Bedrock player-list entry on Nukkit-MOT.
+ * NEXORA player-list presentation for compatible Nukkit-MOT builds.
+ * Uses the player-list API (not the chat display name).
  */
 public final class NEXORATab extends PluginBase implements Listener {
-    private static final String RESET = "§r";
-
     @Override
     public void onEnable() {
         saveDefaultConfig();
@@ -31,23 +28,23 @@ public final class NEXORATab extends PluginBase implements Listener {
     @Override
     public void onDisable() {
         for (Player player : getServer().getOnlinePlayers().values()) {
-            player.setDisplayName(player.getName());
+            setPlayerListName(player, null);
+            setPlayerListOrder(player, 0);
             setHeaderFooter(player, "", "");
         }
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        // Wait until the player has completed login and was added to the player list.
-        getServer().getScheduler().scheduleDelayedTask(this, () -> refreshAll(), 10);
+        getServer().getScheduler().scheduleDelayedTask(this, this::refreshAll, 10);
     }
 
     private void refreshAll() {
         int online = getServer().getOnlinePlayers().size();
         String header = color(getConfig().getString("header",
-                "§b✦ §lNEXORA §r§8| §fТВОЙ МИР — ТВОИ ПРАВИЛА"));
+                "&b✦ &lNEXORA &r&8| &fТВОЙ МИР — ТВОИ ПРАВИЛА"));
         String footerTemplate = getConfig().getString("footer",
-                "§7Онлайн: §b%online% §8/ §7%max%\n§bplay.nexora.ru");
+                "&7Онлайн: &b%online% &8/ &7%max%\\n&bplay.nexora.ru");
         String footer = color(footerTemplate
                 .replace("%online%", String.valueOf(online))
                 .replace("%max%", String.valueOf(getServer().getMaxPlayers())));
@@ -56,16 +53,17 @@ public final class NEXORATab extends PluginBase implements Listener {
             setHeaderFooter(viewer, header, footer);
         }
         for (Player target : getServer().getOnlinePlayers().values()) {
-            target.setDisplayName(buildPlayerName(target));
+            setPlayerListName(target, buildPlayerName(target));
+            setPlayerListOrder(target, getPlayerListOrder(target));
         }
     }
 
     private String buildPlayerName(Player player) {
         String rank = getAdminRankLabel(player.getUniqueId());
         String customPrefix = getCustomPrefix(player.getUniqueId());
-
         StringBuilder result = new StringBuilder();
-        if (!rank.isEmpty()) {
+
+        if (!rank.isBlank()) {
             result.append(rank).append(" §8» ");
         } else if (getConfig().getBoolean("mark-operators", true) && player.isOp()) {
             result.append("§cАДМИН §8» ");
@@ -76,8 +74,15 @@ public final class NEXORATab extends PluginBase implements Listener {
         if (!customPrefix.isBlank()) {
             result.append(customPrefix).append(" ");
         }
-        result.append("§f").append(player.getName()).append(RESET);
+        result.append("§f").append(player.getName()).append("§r");
         return result.toString();
+    }
+
+    private int getPlayerListOrder(Player player) {
+        if (!getAdminRankLabel(player.getUniqueId()).isBlank() || player.isOp()) {
+            return Math.max(0, getConfig().getInt("admin-list-order", 0));
+        }
+        return Math.max(0, getConfig().getInt("default-list-order", 100));
     }
 
     private String getAdminRankLabel(UUID uuid) {
@@ -89,7 +94,7 @@ public final class NEXORATab extends PluginBase implements Listener {
             if (!(value instanceof String id) || id.isBlank()) return "";
             Method getPrefix = ranks.getClass().getMethod("getPrefix", UUID.class);
             Object label = getPrefix.invoke(ranks, uuid);
-            return label instanceof String text ? text : "";
+            return label instanceof String text ? text.trim() : "";
         } catch (ReflectiveOperationException | RuntimeException error) {
             return "";
         }
@@ -107,21 +112,38 @@ public final class NEXORATab extends PluginBase implements Listener {
         }
     }
 
-    private void setHeaderFooter(Player player, String header, String footer) {
-        // MOT builds may expose the combined setter or separate setters. Reflection
-        // keeps the plugin loadable on compatible Nukkit-MOT builds either way.
+    private void setPlayerListName(Player player, String name) {
         try {
-            Method combined = player.getClass().getMethod("setPlayerListHeaderFooter", String.class, String.class);
+            Method method = player.getClass().getMethod("setPlayerListName", String.class);
+            method.invoke(player, name);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().debug("Этот сервер не предоставляет setPlayerListName(String); имя в TAB оставлено серверным.");
+        }
+    }
+
+    private void setPlayerListOrder(Player player, int order) {
+        try {
+            Method method = player.getClass().getMethod("setPlayerListOrder", int.class);
+            method.invoke(player, order);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // Ordering is optional on older Nukkit-MOT builds.
+        }
+    }
+
+    private void setHeaderFooter(Player player, String header, String footer) {
+        try {
+            Method combined = player.getClass().getMethod(
+                    "setPlayerListHeaderFooter", String.class, String.class);
             combined.invoke(player, header, footer);
             return;
         } catch (ReflectiveOperationException ignored) {
-            // Try the split API below.
+            // Try separate setters.
         }
         try {
             player.getClass().getMethod("setPlayerListHeader", String.class).invoke(player, header);
             player.getClass().getMethod("setPlayerListFooter", String.class).invoke(player, footer);
         } catch (ReflectiveOperationException ignored) {
-            // Some older clients/server builds do not implement list header/footer.
+            // Header/footer are optional on older server builds.
         }
     }
 
