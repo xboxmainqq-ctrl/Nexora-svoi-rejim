@@ -1,5 +1,6 @@
 package ru.nexora.pvp;
 
+import cn.nukkit.Player;
 import cn.nukkit.event.Listener;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
@@ -39,6 +40,11 @@ public final class NEXORAPvP extends PluginBase {
             return kits != null && kits.handleCommand(sender, args);
         }
         return false;
+    }
+
+    /** Public bridge used by NEXORA_Cases to award configured PvP kits. */
+    public boolean grantCaseKit(Player player, String kitId) {
+        return kits != null && kits.grantCaseKit(player, kitId);
     }
 
     public int getKills(java.util.UUID playerId) {
