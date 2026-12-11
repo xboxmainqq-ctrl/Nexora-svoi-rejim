@@ -25,8 +25,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class NEXORACases extends PluginBase {
     private static final String[] CASES = {"keys", "nexcoins", "donate", "items"};
     private static final Map<String, String> TITLES = Map.of(
-        "keys", "§bКЕЙС КЛЮЧЕЙ", "nexcoins", "§6КЕЙС NEXCOINS", "donate", "§6КЕЙС ДОНАТА",
-        "items", "§dКЕЙС ДОНАТ-ПРЕДМЕТОВ"
+        "keys", "§b§lКЕЙС ПРИВИЛЕГИЙ", "nexcoins", "§6§lКЕЙС NEXCOINS", "donate", "§e§lКЕЙС ДОНАТ-РАНГОВ",
+        "items", "§d§lКЕЙС ПРЕДМЕТОВ"
     );
     private Config keys;
     private Config history;
@@ -390,14 +390,23 @@ public final class NEXORACases extends PluginBase {
     }
 
     private void openMenu(Player player) {
-        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §fКЕЙСЫ",
-            "§7У каждого кейса собственный ключ. Ключи не взаимозаменяемы.\n§7В кейсе ключей можно выиграть привилегии и ключ от кейса донат-предметов.");
-        for (String id : CASES) {
+        FormWindowSimple form = new FormWindowSimple("§l§0NEXORA §8| §dКЕЙСЫ",
+            "§8━━━━━━━━━━━━━━━━━━\n§d✦ §lNEXORA CASES\n§7Выбирай кейс и испытай удачу!\n\n"
+                + "§fУ каждого кейса свой ключ.\n§7Ключи разных типов не смешиваются.\n"
+                + "§8━━━━━━━━━━━━━━━━━━\n§7Выбери кейс ниже:");
+        String[] subtitles = {
+            "§7Привилегии и бонусный ключ",
+            "§7От 10 до 5 000 NEXCoins",
+            "§7Розыгрыш донат-привилегий",
+            "§7Артефакты, оружие и броня"
+        };
+        for (int i = 0; i < CASES.length; i++) {
+            String id = CASES[i];
             int amount = keys.getInt("players." + player.getUniqueId() + "." + id, 0);
-            form.addButton(new ElementButton(TITLES.get(id) + "\n§7Твои ключи: §f" + amount));
+            form.addButton(new ElementButton(TITLES.get(id) + "\n" + subtitles[i] + "\n§f✦ Ключей: §a" + amount));
         }
-        form.addButton(new ElementButton("§eИСТОРИЯ ОТКРЫТИЙ\n§7Последние 30 наград"));
-        form.addButton(new ElementButton("§cЗакрыть"));
+        form.addButton(new ElementButton("§e§lИСТОРИЯ ОТКРЫТИЙ\n§7Твои последние 30 наград"));
+        form.addButton(new ElementButton("§8Закрыть меню"));
         form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
             if (form.wasClosed() || !player.isOnline()) return;
             int choice = form.getResponse().getClickedButtonId();
@@ -435,16 +444,52 @@ public final class NEXORACases extends PluginBase {
             player.sendMessage("§cВ этом кейсе пока нет наград. Сообщи администрации.");
             return;
         }
+        String description = switch (caseId) {
+            case "keys" -> "§7Внутри находятся привилегии разных уровней.\n§7Также может выпасть ключ от кейса предметов.";
+            case "nexcoins" -> "§7Попробуй получить крупный запас NEXCoins.\n§7Главный приз — §65 000 NEXCoins§7.";
+            case "donate" -> "§7Кейс с донат-привилегиями.\n§7Чем выше ранг, тем реже он встречается.";
+            case "items" -> "§7Коллекция предметов из донат-магазина:\n§7артефакты, талисманы, оружие и броня.";
+            default -> "§7Открой кейс и испытай удачу!";
+        };
         FormWindowSimple confirm = new FormWindowSimple(TITLES.get(caseId),
-            "§7Ключей: §f" + amount + "\n§7Нажми «Открыть», чтобы запустить рулетку.\n§8Ключ спишется один раз перед началом анимации.");
-        confirm.addButton(new ElementButton("§aОТКРЫТЬ КЕЙС"));
-        confirm.addButton(new ElementButton("§7Назад"));
+            "§8━━━━━━━━━━━━━━━━━━\n" + description + "\n\n"
+                + "§fТвои ключи: §a" + amount + "\n"
+                + "§7Наград в кейсе: §f" + rewards.size() + "\n"
+                + "§8Ключ спишется один раз при запуске рулетки.");
+        confirm.addButton(new ElementButton("§a§lОТКРЫТЬ КЕЙС\n§7Запустить анимацию"));
+        confirm.addButton(new ElementButton("§bПосмотреть все награды\n§7Шансы и редкости"));
+        confirm.addButton(new ElementButton("§7Назад к кейсам"));
         confirm.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
             if (confirm.wasClosed() || !player.isOnline()) return;
-            if (confirm.getResponse().getClickedButtonId() == 0) startOpening(player, caseId);
+            int choice = confirm.getResponse().getClickedButtonId();
+            if (choice == 0) startOpening(player, caseId);
+            else if (choice == 1) openRewardPreview(player, caseId);
             else openMenu(player);
         }));
         player.showFormWindow((FormWindow) confirm);
+    }
+
+    private void openRewardPreview(Player player, String caseId) {
+        List<Map> rewards = getConfig().getMapList("cases." + caseId + ".rewards");
+        long totalWeight = 0;
+        for (Map reward : rewards) totalWeight += Math.max(0, number(reward.get("weight"), 1));
+        StringBuilder body = new StringBuilder("§7Все возможные награды и их примерные шансы:\n\n");
+        for (Map reward : rewards) {
+            int weight = Math.max(0, number(reward.get("weight"), 1));
+            double chance = totalWeight <= 0 ? 0.0 : (double) weight * 100.0 / totalWeight;
+            Roulette.Rarity rarity = Roulette.rarityOf(weight, totalWeight);
+            String name = String.valueOf(reward.getOrDefault("name", "Сюрприз"));
+            body.append(rarity.color).append("✦ ").append(name)
+                .append("\n§8Редкость: ").append(rarity.color).append(rarity.title)
+                .append(" §8| §7Шанс: §f")
+                .append(String.format(Locale.US, "%.2f", chance)).append("%\n\n");
+        }
+        FormWindowSimple preview = new FormWindowSimple("§l§0NEXORA §8| §fНАГРАДЫ", body.toString());
+        preview.addButton(new ElementButton("§7Назад к кейсу"));
+        preview.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (!preview.wasClosed() && player.isOnline()) openCase(player, caseId);
+        }));
+        player.showFormWindow((FormWindow) preview);
     }
 
     private void startOpening(Player player, String caseId) {
