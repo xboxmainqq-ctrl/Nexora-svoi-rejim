@@ -4,7 +4,7 @@ version: "1.2.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Кейсы: ключи, NEXCoins, донат и донат-предметы, с анимацией рулетки в сундуке"
-softdepend: [NEXORA_Donate, NEXORA_Survival, NEXORA_DonShop, NEXORA_PvP]
+softdepend: [NEXORA_Donate, NEXORA_Survival, NEXORA_Artifacts, NEXORA_PvP]
 commands:
   cases:
     description: Открыть меню кейсов
