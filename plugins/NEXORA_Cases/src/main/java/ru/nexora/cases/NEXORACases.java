@@ -90,7 +90,7 @@ public final class NEXORACases extends PluginBase {
                 }
             }
         }, this);
-        getLogger().info("NEXORA Cases включён. У каждого кейса отдельный ключ.");
+        getLogger().info("NEXORA Cases включён: пять отдельных кейсов — донат, донат-предметы, NexCoin, монеты и PvP-киты.");
     }
 
     @Override
