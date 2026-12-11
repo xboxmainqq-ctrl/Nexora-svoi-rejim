@@ -24,28 +24,34 @@ cases:
       - {name: "Привилегия СОЗДАТЕЛЬ", weight: 2, type: donate_rank, rank: infinity}
   donate_items:
     rewards:
-      - {name: "§3§lТалисман Глубин", weight: 30, type: command, commands: ["donshop give %player% t_deep"], icon: "nexora:t_deep"}
-      - {name: "§b§lТалисман Ветра", weight: 26, type: command, commands: ["donshop give %player% t_wind"], icon: "nexora:t_wind"}
-      - {name: "§9§lСфера Бездны", weight: 22, type: command, commands: ["donshop give %player% o_abyss"], icon: "nexora:o_abyss"}
-      - {name: "§c§lСфера Жизни", weight: 22, type: command, commands: ["donshop give %player% o_life"], icon: "nexora:o_life"}
-      - {name: "§6§lТалисман Феникса", weight: 18, type: command, commands: ["donshop give %player% t_phoenix"], icon: "nexora:t_phoenix"}
-      - {name: "§f§lСфера Бури", weight: 18, type: command, commands: ["donshop give %player% o_storm"], icon: "nexora:o_storm"}
-      - {name: "§c§lТалисман Титана", weight: 16, type: command, commands: ["donshop give %player% t_titan"], icon: "nexora:t_titan"}
-      - {name: "§6§lСфера Ярости", weight: 14, type: command, commands: ["donshop give %player% o_fury"], icon: "nexora:o_fury"}
-      - {name: "§b§lЛедяной Клык", weight: 10, type: command, commands: ["donshop give %player% s_frost"], icon: "minecraft:iron_sword"}
-      - {name: "§6§lКлинок Рассвета", weight: 9, type: command, commands: ["donshop give %player% s_dawn"], icon: "minecraft:golden_sword"}
-      - {name: "§e§lГромовой Раскол", weight: 8, type: command, commands: ["donshop give %player% s_storm"], icon: "minecraft:diamond_sword"}
-      - {name: "§5§lКлинок Бездны", weight: 6, type: command, commands: ["donshop give %player% s_abyss"], icon: "minecraft:netherite_sword"}
-      - {name: "§8§lТеневая Кольчуга (комплект)", weight: 6, type: command, commands: ["donshop give %player% a_shadow"], icon: "minecraft:chainmail_chestplate"}
-      - {name: "§b§lБроня Титана (комплект)", weight: 4, type: command, commands: ["donshop give %player% a_titan"], icon: "minecraft:diamond_chestplate"}
-      - {name: "§5§lДоспех Дракона (комплект)", weight: 3, type: command, commands: ["donshop give %player% a_dragon"], icon: "minecraft:netherite_chestplate"}
-      - {name: "§d§lПечать Бессмертия", weight: 3, type: command, commands: ["donshop give %player% t_immortal"], icon: "nexora:t_immortal"}
-      - {name: "§e§lЭликсир Гепарда ×3", weight: 14, type: command, commands: ["donshop give %player% p_cheetah"], icon: "nexora:p_cheetah"}
-      - {name: "§7§lГномий Самогон ×3", weight: 14, type: command, commands: ["donshop give %player% p_miner"], icon: "nexora:p_miner"}
-      - {name: "§c§lНектар Берсерка ×3", weight: 10, type: command, commands: ["donshop give %player% p_berserk"], icon: "nexora:p_berserk"}
-      - {name: "§f§lЭктоплазма Призрака ×3", weight: 9, type: command, commands: ["donshop give %player% p_ghost"], icon: "nexora:p_ghost"}
-      - {name: "§5§lДыхание Дракона ×3", weight: 7, type: command, commands: ["donshop give %player% p_dragon"], icon: "nexora:p_dragon"}
-      - {name: "§6§lСлеза Феникса ×3", weight: 6, type: command, commands: ["donshop give %player% p_phoenix"], icon: "nexora:p_phoenix"}
+      - {name: "§b§lСфера Вихря", weight: 30, type: command, commands: ["donshop give %player% sph_gale"], icon: "nexora:sph_gale"}
+      - {name: "§6§lСфера Магмы", weight: 22, type: command, commands: ["donshop give %player% sph_magma"], icon: "nexora:sph_magma"}
+      - {name: "§f§lЛунная сфера", weight: 20, type: command, commands: ["donshop give %player% sph_lunar"], icon: "nexora:sph_lunar"}
+      - {name: "§5§lСфера Тени", weight: 14, type: command, commands: ["donshop give %player% sph_shadow"], icon: "nexora:sph_shadow"}
+      - {name: "§c§lСфера Вампира", weight: 8, type: command, commands: ["donshop give %player% sph_vampire"], icon: "nexora:sph_vampire"}
+      - {name: "§6§lСфера Титана", weight: 5, type: command, commands: ["donshop give %player% sph_titan"], icon: "nexora:sph_titan"}
+      - {name: "§b§lТалисман Ястреба", weight: 28, type: command, commands: ["donshop give %player% tal_hawk"], icon: "nexora:tal_hawk"}
+      - {name: "§3§lТалисман Водолаза", weight: 24, type: command, commands: ["donshop give %player% tal_aqua"], icon: "nexora:tal_aqua"}
+      - {name: "§6§lТалисман Шахтёра", weight: 20, type: command, commands: ["donshop give %player% tal_miner"], icon: "nexora:tal_miner"}
+      - {name: "§e§lТалисман Сытости", weight: 20, type: command, commands: ["donshop give %player% tal_satiety"], icon: "nexora:tal_satiety"}
+      - {name: "§9§lТалисман Эгиды", weight: 12, type: command, commands: ["donshop give %player% tal_aegis"], icon: "nexora:tal_aegis"}
+      - {name: "§c§lТалисман Воителя", weight: 8, type: command, commands: ["donshop give %player% tal_warlord"], icon: "nexora:tal_warlord"}
+      - {name: "§c§lЗелье Ярости", weight: 40, type: command, commands: ["donshop give %player% pot_rage"], icon: "nexora:pot_rage"}
+      - {name: "§b§lЗелье Стремительности", weight: 38, type: command, commands: ["donshop give %player% pot_swift"], icon: "nexora:pot_swift"}
+      - {name: "§7§lЗелье Каменной кожи", weight: 35, type: command, commands: ["donshop give %player% pot_stone"], icon: "nexora:pot_stone"}
+      - {name: "§d§lЭликсир Жизни", weight: 30, type: command, commands: ["donshop give %player% pot_heal"], icon: "nexora:pot_heal"}
+      - {name: "§9§lЗелье Глубины", weight: 25, type: command, commands: ["donshop give %player% pot_dive"], icon: "nexora:pot_dive"}
+      - {name: "§6§lОгненная душа", weight: 22, type: command, commands: ["donshop give %player% pot_fire"], icon: "nexora:pot_fire"}
+      - {name: "§c§lМеч Ярости", weight: 10, type: command, commands: ["donshop give %player% swd_rage"], icon: "minecraft:netherite_sword"}
+      - {name: "§b§lЛедяной клинок", weight: 8, type: command, commands: ["donshop give %player% swd_frost"], icon: "minecraft:netherite_sword"}
+      - {name: "§5§lМеч Теней", weight: 7, type: command, commands: ["donshop give %player% swd_shadow"], icon: "minecraft:netherite_sword"}
+      - {name: "§e§lКлинок Грома", weight: 5, type: command, commands: ["donshop give %player% swd_thunder"], icon: "minecraft:netherite_sword"}
+      - {name: "§8§lНезеритовый меч", weight: 3, type: command, commands: ["donshop give %player% swd_netherite"], icon: "minecraft:netherite_sword"}
+      - {name: "§c§lДраконий нагрудник", weight: 8, type: command, commands: ["donshop give %player% arm_dragon_chest"], icon: "minecraft:netherite_chestplate"}
+      - {name: "§b§lЛедяной нагрудник", weight: 7, type: command, commands: ["donshop give %player% arm_frost_chest"], icon: "minecraft:netherite_chestplate"}
+      - {name: "§5§lТеневой нагрудник", weight: 5, type: command, commands: ["donshop give %player% arm_shadow_chest"], icon: "minecraft:netherite_chestplate"}
+      - {name: "§6§lКоролевский нагрудник", weight: 3, type: command, commands: ["donshop give %player% arm_royal_chest"], icon: "minecraft:netherite_chestplate"}
+      - {name: "§8§lНезеритовый нагрудник", weight: 2, type: command, commands: ["donshop give %player% arm_netherite_chest"], icon: "minecraft:netherite_chestplate"}
   nexcoin:
     rewards:
       - {name: "10 NEXCoins", weight: 20, type: nexcoins, amount: 10, icon: "minecraft:gold_ingot"}
