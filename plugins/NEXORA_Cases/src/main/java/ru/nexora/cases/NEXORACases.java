@@ -125,7 +125,7 @@ public final class NEXORACases extends PluginBase {
                 return true;
             }
             if (args.length != 1) {
-                sender.sendMessage("§eИспользование: /casecreate <keys|nexcoins|donate|items|remove|cancel>");
+                sender.sendMessage("§eИспользование: /casecreate <donate|donate_items|nexcoin|coins|kits|remove|cancel>");
                 sender.sendMessage("§7После команды нажми ПКМ по обычному или ловушечному сундуку.");
                 return true;
             }
@@ -154,7 +154,7 @@ public final class NEXORACases extends PluginBase {
                 return true;
             }
             if (args.length < 3) {
-                sender.sendMessage("§eИспользование: /casekey give|take|set <игрок> <keys|nexcoins|donate|items> [количество]");
+                sender.sendMessage("§eИспользование: /casekey give|take|set <игрок> <donate|donate_items|nexcoin|coins|kits> [количество]");
                 return true;
             }
             String action = args[0].toLowerCase(Locale.ROOT);
