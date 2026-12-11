@@ -1,17 +1,17 @@
-# Верхняя строка списка игроков
-header: "§b✦ §lNEXORA §r§8| §fТВОЙ МИР — ТВОИ ПРАВИЛА"
+# Шапка списка игроков (TAB)
+header: "&b✦ &lNEXORA &r&8| &fТВОЙ МИР — ТВОИ ПРАВИЛА"
 
-# Нижняя строка. Доступны %online% и %max%.
-footer: "§7Онлайн: §b%online% §8/ §7%max%\\n§bplay.nexora.ru"
+# Подвал списка. Доступны %online% и %max%.
+footer: "&7Онлайн: &b%online% &8/ &7%max%\\n&bplay.nexora.ru"
 
-# Частота обновления списка (20 тиков = примерно 1 секунда).
+# Частота обновления (20 тиков = примерно 1 секунда).
 refresh-ticks: 40
 
-# Показывать обычный префикс из NEXORA_Prefix.
+# Префиксы из NEXORA_Prefix и NEXORA_AdminRanks.
 show-custom-prefix: true
-
-# Показывать подпись ИГРОК у игроков без административного ранга.
 show-player-label: true
-
-# Если у оператора нет ранга в NEXORA_AdminRanks, показать АДМИН.
 mark-operators: true
+
+# Сортировка: администраторы выше обычных игроков.
+admin-list-order: 0
+default-list-order: 100
