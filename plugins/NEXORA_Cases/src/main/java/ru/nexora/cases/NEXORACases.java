@@ -198,8 +198,23 @@ public final class NEXORACases extends PluginBase {
             }
             getConfig().set("cases.donate.rewards",donateRewards);changed=true;
         }
-        List<Map> donorItems=getConfig().getMapList("cases.donate_items.rewards");
-        if(donorItems.isEmpty()){donorItems=getConfig().getMapList("cases.items.rewards");if(donorItems.isEmpty())donorItems=itemRewards();getConfig().set("cases.donate_items.rewards",donorItems);changed=true;}
+        List<Map> donorItems = getConfig().getMapList("cases.donate_items.rewards");
+        boolean legacyItems = donorItems.isEmpty();
+        if (!legacyItems) {
+            for (Map reward : donorItems) {
+                Object commands = reward.get("commands");
+                if (commands != null && (commands.toString().contains("t_deep") || commands.toString().contains("o_abyss")
+                        || commands.toString().contains("s_frost") || commands.toString().contains("a_shadow"))) {
+                    legacyItems = true;
+                    break;
+                }
+            }
+        }
+        if (legacyItems) {
+            donorItems = itemRewards();
+            getConfig().set("cases.donate_items.rewards", donorItems);
+            changed = true;
+        }
         if(getConfig().getMapList("cases.nexcoin.rewards").isEmpty()){
             List<Map> rewards=new ArrayList<>();int[] amounts={10,25,50,100,200,350,500,750,1000,1500,2500,5000};int[] weights={20,18,16,14,10,8,6,4,3,2,1,1};
             for(int i=0;i<amounts.length;i++){Map<String,Object> r=new LinkedHashMap<>();r.put("name",amounts[i]+" NEXCoins");r.put("weight",weights[i]);r.put("type","nexcoins");r.put("amount",amounts[i]);r.put("icon","minecraft:gold_ingot");rewards.add(r);}
@@ -233,31 +248,37 @@ public final class NEXORACases extends PluginBase {
         }if(changed)keys.save();
     }
 
-    /** The prizes of the donate items case: id in the donate shop, name, weight, icon. */
+    /** Rewards from the current NEXORA_Artifacts catalog. */
     private List<Map> itemRewards() {
         Object[][] table = {
-            {"t_deep", "§3§lТалисман Глубин", 30, "nexora:t_deep"},
-            {"t_wind", "§b§lТалисман Ветра", 26, "nexora:t_wind"},
-            {"o_abyss", "§9§lСфера Бездны", 22, "nexora:o_abyss"},
-            {"o_life", "§c§lСфера Жизни", 22, "nexora:o_life"},
-            {"t_phoenix", "§6§lТалисман Феникса", 18, "nexora:t_phoenix"},
-            {"o_storm", "§f§lСфера Бури", 18, "nexora:o_storm"},
-            {"t_titan", "§c§lТалисман Титана", 16, "nexora:t_titan"},
-            {"o_fury", "§6§lСфера Ярости", 14, "nexora:o_fury"},
-            {"s_frost", "§b§lЛедяной Клык", 10, "minecraft:iron_sword"},
-            {"s_dawn", "§6§lКлинок Рассвета", 9, "minecraft:golden_sword"},
-            {"s_storm", "§e§lГромовой Раскол", 8, "minecraft:diamond_sword"},
-            {"s_abyss", "§5§lКлинок Бездны", 6, "minecraft:netherite_sword"},
-            {"a_shadow", "§8§lТеневая Кольчуга (комплект)", 6, "minecraft:chainmail_chestplate"},
-            {"a_titan", "§b§lБроня Титана (комплект)", 4, "minecraft:diamond_chestplate"},
-            {"a_dragon", "§5§lДоспех Дракона (комплект)", 3, "minecraft:netherite_chestplate"},
-            {"t_immortal", "§d§lПечать Бессмертия", 3, "nexora:t_immortal"},
-            {"p_cheetah", "§e§lЭликсир Гепарда ×3", 14, "nexora:p_cheetah"},
-            {"p_miner", "§7§lГномий Самогон ×3", 14, "nexora:p_miner"},
-            {"p_berserk", "§c§lНектар Берсерка ×3", 10, "nexora:p_berserk"},
-            {"p_ghost", "§f§lЭктоплазма Призрака ×3", 9, "nexora:p_ghost"},
-            {"p_dragon", "§5§lДыхание Дракона ×3", 7, "nexora:p_dragon"},
-            {"p_phoenix", "§6§lСлеза Феникса ×3", 6, "nexora:p_phoenix"},
+            {"sph_gale", "§b§lСфера Вихря", 30, "nexora:sph_gale"},
+            {"sph_magma", "§6§lСфера Магмы", 22, "nexora:sph_magma"},
+            {"sph_lunar", "§f§lЛунная сфера", 20, "nexora:sph_lunar"},
+            {"sph_shadow", "§5§lСфера Тени", 14, "nexora:sph_shadow"},
+            {"sph_vampire", "§c§lСфера Вампира", 8, "nexora:sph_vampire"},
+            {"sph_titan", "§6§lСфера Титана", 5, "nexora:sph_titan"},
+            {"tal_hawk", "§b§lТалисман Ястреба", 28, "nexora:tal_hawk"},
+            {"tal_aqua", "§3§lТалисман Водолаза", 24, "nexora:tal_aqua"},
+            {"tal_miner", "§6§lТалисман Шахтёра", 20, "nexora:tal_miner"},
+            {"tal_satiety", "§e§lТалисман Сытости", 20, "nexora:tal_satiety"},
+            {"tal_aegis", "§9§lТалисман Эгиды", 12, "nexora:tal_aegis"},
+            {"tal_warlord", "§c§lТалисман Воителя", 8, "nexora:tal_warlord"},
+            {"pot_rage", "§c§lЗелье Ярости", 40, "nexora:pot_rage"},
+            {"pot_swift", "§b§lЗелье Стремительности", 38, "nexora:pot_swift"},
+            {"pot_stone", "§7§lЗелье Каменной кожи", 35, "nexora:pot_stone"},
+            {"pot_heal", "§d§lЭликсир Жизни", 30, "nexora:pot_heal"},
+            {"pot_dive", "§9§lЗелье Глубины", 25, "nexora:pot_dive"},
+            {"pot_fire", "§6§lОгненная душа", 22, "nexora:pot_fire"},
+            {"swd_rage", "§c§lМеч Ярости", 10, "minecraft:netherite_sword"},
+            {"swd_frost", "§b§lЛедяной клинок", 8, "minecraft:netherite_sword"},
+            {"swd_shadow", "§5§lМеч Теней", 7, "minecraft:netherite_sword"},
+            {"swd_thunder", "§e§lКлинок Грома", 5, "minecraft:netherite_sword"},
+            {"swd_netherite", "§8§lНезеритовый меч", 3, "minecraft:netherite_sword"},
+            {"arm_dragon_chest", "§c§lДраконий нагрудник", 8, "minecraft:netherite_chestplate"},
+            {"arm_frost_chest", "§b§lЛедяной нагрудник", 7, "minecraft:netherite_chestplate"},
+            {"arm_shadow_chest", "§5§lТеневой нагрудник", 5, "minecraft:netherite_chestplate"},
+            {"arm_royal_chest", "§6§lКоролевский нагрудник", 3, "minecraft:netherite_chestplate"},
+            {"arm_netherite_chest", "§8§lНезеритовый нагрудник", 2, "minecraft:netherite_chestplate"}
         };
         List<Map> list = new ArrayList<>();
         for (Object[] row : table) {
@@ -484,7 +505,7 @@ public final class NEXORACases extends PluginBase {
             if(provider!=null){Plugin plugin=getServer().getPluginManager().getPlugin(provider);if(plugin==null||!plugin.isEnabled())return provider;}
             Object commands=reward.get("commands");
             if(commands instanceof List<?> list)for(Object raw:list)if(String.valueOf(raw).startsWith("donshop ")){
-                Plugin shop=getServer().getPluginManager().getPlugin("NEXORA_DonShop");if(shop==null||!shop.isEnabled())return "NEXORA_DonShop";
+                Plugin shop=getServer().getPluginManager().getPlugin("NEXORA_Artifacts");if(shop==null||!shop.isEnabled())return "NEXORA_Artifacts";
             }
         }return null;
     }
