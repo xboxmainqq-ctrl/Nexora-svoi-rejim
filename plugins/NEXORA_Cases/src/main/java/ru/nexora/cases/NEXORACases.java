@@ -243,15 +243,36 @@ public final class NEXORACases extends PluginBase {
     }
 
     private void migrateLegacyKeys() {
-        cn.nukkit.utils.ConfigSection players=keys.getSection("players");if(players==null)return;boolean changed=false;
-        for(String id:players.getKeys(false)){String base="players."+id+".";
-            int donate=keys.getInt(base+"donate",0)+keys.getInt(base+"keys",0);
-            int items=keys.getInt(base+"donate_items",0)+keys.getInt(base+"items",0);
-            int nexcoin=keys.getInt(base+"nexcoin",0)+keys.getInt(base+"nexcoins",0);
-            if(keys.exists(base+"keys")||keys.exists(base+"items")||keys.exists(base+"nexcoins"))changed=true;
-            if(donate>0)keys.set(base+"donate",donate);if(items>0)keys.set(base+"donate_items",items);if(nexcoin>0)keys.set(base+"nexcoin",nexcoin);
-            keys.set(base+"keys",null);keys.set(base+"items",null);keys.set(base+"nexcoins",null);
-        }if(changed)keys.save();
+        cn.nukkit.utils.ConfigSection players = keys.getSection("players");
+        if (players == null) return;
+
+        boolean changed = false;
+        for (String id : players.getKeys(false)) {
+            String base = "players." + id + ".";
+
+            // Config#getInt(path, default) in some Nukkit builds can still
+            // dereference a null ConfigSection value for absent nested keys.
+            // Read raw values and parse them defensively instead.
+            int donate = safeKeyCount(base + "donate") + safeKeyCount(base + "keys");
+            int items = safeKeyCount(base + "donate_items") + safeKeyCount(base + "items");
+            int nexcoin = safeKeyCount(base + "nexcoin") + safeKeyCount(base + "nexcoins");
+
+            if (keys.exists(base + "keys") || keys.exists(base + "items") || keys.exists(base + "nexcoins")) {
+                changed = true;
+            }
+            if (donate > 0) keys.set(base + "donate", donate);
+            if (items > 0) keys.set(base + "donate_items", items);
+            if (nexcoin > 0) keys.set(base + "nexcoin", nexcoin);
+
+            keys.set(base + "keys", null);
+            keys.set(base + "items", null);
+            keys.set(base + "nexcoins", null);
+        }
+        if (changed) keys.save();
+    }
+
+    private int safeKeyCount(String path) {
+        return number(keys.get(path), 0);
     }
 
     /** Rewards from the current NEXORA_Artifacts catalog. */
