@@ -13,11 +13,9 @@ commands:
   casecreate:
     description: Создать кейс из сундука или убрать привязку
     usage: "/casecreate <donate|donate_items|nexcoin|coins|kits|remove|cancel>"
-    permission: nexora.cases.admin
   casekey:
     description: Управление отдельными ключами кейсов
     usage: "/casekey give|take|set <игрок> <donate|donate_items|nexcoin|coins|kits> [количество]"
-    permission: nexora.cases.admin
 permissions:
   nexora.cases.admin:
     description: Управление ключами кейсов
