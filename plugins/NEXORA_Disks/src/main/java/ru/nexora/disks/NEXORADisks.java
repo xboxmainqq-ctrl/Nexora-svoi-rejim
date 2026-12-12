@@ -78,17 +78,17 @@ public final class NEXORADisks extends PluginBase implements Listener {
         Entity target = event.getEntity();
         if (target == player || !target.isAlive()) return;
 
-        // A sword in any inventory slot disables the disk combat for this hit.
+        // A sword in any inventory slot disables disk combat entirely.
         if (hasSword(player)) return;
+
+        // Only an empty-hand hit activates the discs; other held items do not.
+        Item hand = player.getInventory().getItemInHand();
+        if (hand != null && !hand.isNull()) return;
 
         long now = System.currentTimeMillis();
         Long previous = lastHit.get(id);
         if (previous != null && now - previous < HIT_COOLDOWN_MS) return;
         lastHit.put(id, now);
-
-        // Only a hand hit triggers the discs; ordinary weapons never activate them.
-        Item hand = player.getInventory().getItemInHand();
-        if (isSword(hand)) return;
 
         event.setCancelled(true);
         int sequence = targetSequence.merge(id, 1, Integer::sum);
