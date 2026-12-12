@@ -18,6 +18,7 @@ import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.potion.Effect;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -32,18 +33,29 @@ import java.util.UUID;
  */
 public final class NEXORAArtifacts extends PluginBase implements Listener {
     private Wallet wallet;
+    private Wardrobe wardrobe;
     private ChestService chest;
     private final Map<UUID, Long> lastUse = new HashMap<>();
     private double lifesteal;
     private double dodgeChance;
     private int igniteSeconds;
     private long useCooldownMs;
+    private float skinSwordDamage;
+    private int skinRefundPercent;
+
+    /** custom items must be registered before the server starts to accept players */
+    @Override
+    public void onLoad() {
+        Skins.register(this);
+    }
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         loadSettings();
         wallet = new Wallet(this);
+        wardrobe = new Wardrobe(this);
+        Skins.installPack(this);
         chest = new ChestService(this,
                 getConfig().getString("menu.title", "§l§dДОНАТ-МАГАЗИН"),
                 Math.max(30, getConfig().getInt("menu.open-delay-ticks", 30)),
@@ -71,6 +83,8 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         dodgeChance = getConfig().getDouble("shadow-dodge-chance", 0.12);
         igniteSeconds = getConfig().getInt("magma-ignite-seconds", 4);
         useCooldownMs = Math.max(0, getConfig().getInt("use-cooldown-ms", 400));
+        skinSwordDamage = (float) getConfig().getDouble("skins.sword-base-damage", 8.0);
+        skinRefundPercent = Math.max(0, Math.min(100, getConfig().getInt("skins.duplicate-refund-percent", 50)));
     }
 
     // ------------------------------------------------------------------------------------------ items
@@ -78,7 +92,13 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         return Math.max(0, getConfig().getInt("prices." + def.id, def.price));
     }
 
+    private int skinPrice(Skins.Skin skin) {
+        return Math.max(0, getConfig().getInt("skins.prices." + skin.id(), skin.price()));
+    }
+
     private static final String TAG = "nxid";
+
+    private static final String SKIN_TAG = Skins.TAG;
 
     /** a fresh stack of the item: a plain vanilla item with a name, a lore and a hidden id tag */
     private Item make(Catalog.Def def, int count) {
@@ -86,21 +106,40 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         if (item == null || item.isNull()) {
             return null;
         }
-        item = item.clone();
+        return decorate(item.clone(), def, count, null);
+    }
+
+    /** gives an item the name, the lore and the hidden tags of a catalog entry (and of a skin, when there is one) */
+    private Item decorate(Item item, Catalog.Def def, int count, Skins.Skin skin) {
         item.setCount(Math.max(1, count));
         item.setCustomName("§r" + def.name);
-        String[] lines = new String[def.lore.length + 2];
-        lines[0] = "§8" + def.kind.single + " NEXORA";
-        System.arraycopy(def.lore, 0, lines, 1, def.lore.length);
-        lines[lines.length - 1] = def.kind == Catalog.Kind.SPHERE ? "§8ПКМ — взять в левую руку"
+        List<String> lines = new ArrayList<>();
+        lines.add("§8" + def.kind.single + " NEXORA");
+        lines.addAll(Arrays.asList(def.lore));
+        if (skin != null) {
+            lines.add("§dСкин: " + skin.title());
+        }
+        lines.add(def.kind == Catalog.Kind.SPHERE ? "§8ПКМ — взять в левую руку"
                 : def.kind == Catalog.Kind.TALISMAN ? "§8Действует, пока лежит в инвентаре"
                 : def.kind == Catalog.Kind.POTION ? "§8ПКМ — выпить"
-                : def.kind == Catalog.Kind.SWORD ? "§8Эффект срабатывает при ударе" : "§8Бонус за полный комплект";
-        item.setLore(lines);
+                : def.kind == Catalog.Kind.SWORD ? "§8Эффект срабатывает при ударе" : "§8Бонус за полный комплект");
+        item.setLore(lines.toArray(new String[0]));
         CompoundTag tag = item.hasCompoundTag() ? item.getNamedTag() : new CompoundTag();
         tag.putString(TAG, def.id);
+        if (skin != null) {
+            tag.putString(SKIN_TAG, skin.id());
+        }
         item.setNamedTag(tag);
         return item;
+    }
+
+    /** the id of the skin an item wears, or null */
+    private static String skinIdOf(Item item) {
+        if (item == null || item.isNull() || !item.hasCompoundTag()) {
+            return null;
+        }
+        CompoundTag tag = item.getNamedTag();
+        return tag.contains(SKIN_TAG) ? tag.getString(SKIN_TAG) : null;
     }
 
     private Catalog.Def defOf(Item item) {
@@ -223,6 +262,10 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             return;
         }
         Entity target = event.getEntity();
+        if (skinSwordDamage > 0 && skinIdOf(attacker.getInventory().getItemInHand()) != null) {
+            // a skinned sword is a custom item without its own attack damage: give it the netherite one
+            event.setDamage(skinSwordDamage);
+        }
         switch (def.id) {
             case "swd_rage":
                 target.setOnFire(4);
@@ -363,11 +406,18 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             case "sets":
                 drawSets(player, window);
                 break;
+            case "skins":
+                drawSkins(player, window);
+                break;
             case "set":
                 drawSet(player, window, page.arg());
                 break;
             case "buy":
-                drawConfirm(player, window, page.arg());
+                if (page.arg().startsWith("skin:")) {
+                    drawSkinConfirm(player, window, page.arg().substring(5));
+                } else {
+                    drawConfirm(player, window, page.arg());
+                }
                 break;
             default:
                 drawMain(player, window);
@@ -384,6 +434,12 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         section(window, 30, "swd_rage", "§l§cМЕЧИ", "§7Особый эффект при ударе", Catalog.Kind.SWORD);
         window.set(32, ChestIcons.make(icon(Catalog.get("arm_dragon_chest"), ChestIcons.paper()), "§l§9БРОНЯ",
                 "§75 комплектов по 4 части", "§7Бонус за полный комплект"), p -> go(p, new Page("sets", "")));
+        if (Skins.available()) {
+            Item preview = Skins.create(Skins.all().get(0), Catalog.Kind.SPHERE);
+            window.set(40, ChestIcons.make(preview != null ? preview : ChestIcons.paper(), "§l§dСКИНЫ",
+                    "§7Другой вид мечей, сфер,", "§7талисманов и зелий", "",
+                    "§8Тем: §f" + Skins.all().size()), p -> go(p, new Page("skins", "")));
+        }
     }
 
     private void section(ChestWindow window, int slot, String itemId, String name, String note, Catalog.Kind kind) {
@@ -478,6 +534,9 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     }
 
     private Page backOf(String arg) {
+        if (arg.startsWith("skin:")) {
+            return new Page("skins", "");
+        }
         if (arg.startsWith("set:")) {
             return new Page("set", arg.substring(4));
         }
@@ -564,6 +623,235 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         chest.redraw(player);
     }
 
+    // ----------------------------------------------------------------------------------------- skins
+    private void drawSkins(Player player, ChestWindow window) {
+        List<Skins.Skin> skins = Skins.all();
+        for (int i = 0; i < skins.size() && i < GRID.length - 1; i++) {
+            Skins.Skin skin = skins.get(i);
+            boolean owned = wardrobe.owns(player.getUniqueId(), skin.id());
+            Item preview = Skins.create(skin, Catalog.Kind.SWORD);
+            List<String> lore = new ArrayList<>();
+            lore.add(skin.rarity());
+            lore.add("§7Меч, сфера, талисман, зелье");
+            lore.add("");
+            if (owned) {
+                lore.add("§a✔ Куплен");
+                lore.add("§7Возьми предмет в руку и нажми,");
+                lore.add("§7чтобы применить скин");
+            } else {
+                lore.add("§7Цена: §e" + skinPrice(skin) + " NexCoin");
+                lore.add("§aНажми, чтобы купить");
+            }
+            window.set(GRID[i], ChestIcons.make(preview != null ? preview : ChestIcons.paper(), skin.title(),
+                    lore.toArray(new String[0])), p -> {
+                if (wardrobe.owns(p.getUniqueId(), skin.id())) {
+                    applySkin(p, skin);
+                } else {
+                    go(p, new Page("buy", "skin:" + skin.id()));
+                }
+            });
+        }
+        window.set(GRID[GRID.length - 1], ChestIcons.make(ChestIcons.redPane(), "§c§lСнять скин",
+                "§7Вернёт обычный вид предмету,", "§7который лежит в руке"), p -> resetSkin(p));
+        window.set(40, ChestIcons.make(ChestIcons.paper(), "§l§eКак это работает",
+                "§71. Купи скин за NexCoin", "§72. Возьми в руку меч, сферу,", "§7    талисман или зелье из магазина",
+                "§73. Нажми на купленный скин", "", "§8Броня скинов не имеет"), null);
+        backTo(window, Page.MAIN);
+    }
+
+    private void drawSkinConfirm(Player player, ChestWindow window, String skinId) {
+        Skins.Skin skin = Skins.get(skinId);
+        if (skin == null) {
+            drawMain(player, window);
+            return;
+        }
+        long cost = skinPrice(skin);
+        Item preview = Skins.create(skin, Catalog.Kind.SWORD);
+        window.set(22, ChestIcons.make(preview != null ? preview : ChestIcons.paper(), skin.title(),
+                skin.rarity(), "§7Меч, сфера, талисман, зелье", "", "§7Цена: §e" + cost + " NexCoin"), null);
+        long balance = wallet.balance(player.getUniqueId());
+        String state = !wallet.available() ? "§cКошелёк NexCoin недоступен"
+                : balance >= cost ? "§7После покупки останется: §e" + (balance - cost) : "§cНе хватает: §e" + (cost - balance);
+        window.set(38, ChestIcons.make(ChestIcons.emeraldBlock(), "§a§lКУПИТЬ", skin.title(),
+                "§7Цена: §e" + cost + " NexCoin", state), p -> purchaseSkin(p, skin));
+        window.set(42, ChestIcons.make(ChestIcons.redPane(), "§c§lОТМЕНА", "§7Вернуться назад"),
+                p -> go(p, new Page("skins", "")));
+        backTo(window, new Page("skins", ""));
+    }
+
+    private void purchaseSkin(Player player, Skins.Skin skin) {
+        if (!wallet.available()) {
+            player.sendMessage("§c✖ §fКошелёк NexCoin недоступен, покупка невозможна.");
+            return;
+        }
+        if (wardrobe.owns(player.getUniqueId(), skin.id())) {
+            player.sendMessage("§c✖ §fЭтот скин у тебя уже есть.");
+            go(player, new Page("skins", ""));
+            return;
+        }
+        long cost = skinPrice(skin);
+        if (wallet.balance(player.getUniqueId()) < cost) {
+            player.sendMessage("§c✖ §fНе хватает NexCoin. Нужно: §e" + cost);
+            return;
+        }
+        if (!wallet.take(player.getUniqueId(), cost)) {
+            player.sendMessage("§c✖ §fНе удалось списать NexCoin.");
+            return;
+        }
+        wardrobe.add(player.getUniqueId(), skin.id());
+        player.sendMessage("§a✔ §fКуплен скин " + skin.title() + " §7за §e" + cost + " §7NexCoin. "
+                + "Возьми предмет в руку и нажми на скин в разделе «Скины».");
+        go(player, new Page("skins", ""));
+    }
+
+    /** the item a skin command works on: the one in the hand, or a sphere in the left hand */
+    private record Target(Item item, Catalog.Def def, boolean offhand) {
+    }
+
+    private Target targetOf(Player player) {
+        Item hand = player.getInventory().getItemInHand();
+        Catalog.Def def = defOf(hand);
+        if (def != null && Skins.supports(def.kind)) {
+            return new Target(hand, def, false);
+        }
+        Item off = player.getOffhandInventory().getItem(0);
+        Catalog.Def offDef = defOf(off);
+        if (offDef != null && Skins.supports(offDef.kind)) {
+            return new Target(off, offDef, true);
+        }
+        return null;
+    }
+
+    private void replaceTarget(Player player, Target target, Item replacement) {
+        if (target.offhand()) {
+            player.getOffhandInventory().setItem(0, replacement);
+        } else {
+            player.getInventory().setItem(player.getInventory().getHeldItemIndex(), replacement);
+        }
+    }
+
+    private void applySkin(Player player, Skins.Skin skin) {
+        if (!wardrobe.owns(player.getUniqueId(), skin.id())) {
+            player.sendMessage("§c✖ §fЭтого скина у тебя нет.");
+            return;
+        }
+        Target target = targetOf(player);
+        if (target == null) {
+            player.sendMessage("§c✖ §fВозьми в руку меч, сферу, талисман или зелье из донат-магазина. Броня скинов не имеет.");
+            return;
+        }
+        Item item = Skins.create(skin, target.def().kind);
+        if (item == null) {
+            player.sendMessage("§c✖ §fСкин не загружен на сервере. Сообщи администрации.");
+            return;
+        }
+        replaceTarget(player, target, decorate(item, target.def(), target.item().getCount(), skin));
+        player.sendMessage("§a✔ §fСкин " + skin.title() + " §fприменён: " + target.def().name);
+        if (chest.window(player) != null) {
+            chest.redraw(player);
+        }
+    }
+
+    private void resetSkin(Player player) {
+        Target target = targetOf(player);
+        if (target == null) {
+            player.sendMessage("§c✖ §fВозьми в руку предмет из донат-магазина.");
+            return;
+        }
+        if (skinIdOf(target.item()) == null) {
+            player.sendMessage("§c✖ §fНа этом предмете нет скина.");
+            return;
+        }
+        Item plain = make(target.def(), target.item().getCount());
+        if (plain == null) {
+            player.sendMessage("§c✖ §fПредмет не загружен на сервере. Сообщи администрации.");
+            return;
+        }
+        replaceTarget(player, target, plain);
+        player.sendMessage("§a✔ §fСкин снят: " + target.def().name);
+    }
+
+    /** /donshop skin ...  The give and take subcommands are for admins and for the case rewards. */
+    private boolean skinCommand(CommandSender sender, String[] args, boolean admin) {
+        String sub = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+        if (sub.equals("give") || sub.equals("take")) {
+            if (!admin) {
+                sender.sendMessage("§cНет прав.");
+                return true;
+            }
+            Player target = args.length >= 4 ? getServer().getPlayer(args[2]) : null;
+            Skins.Skin skin = args.length >= 4 ? Skins.get(args[3]) : null;
+            if (target == null || skin == null) {
+                sender.sendMessage("§c/donshop skin " + sub + " <игрок> <id>. Скины: " + skinIds());
+                return true;
+            }
+            if (sub.equals("take")) {
+                sender.sendMessage(wardrobe.remove(target.getUniqueId(), skin.id())
+                        ? "§aСкин " + skin.id() + " забран у " + target.getName()
+                        : "§cУ игрока нет такого скина.");
+                return true;
+            }
+            giveSkin(sender, target, skin);
+            return true;
+        }
+        if (!(sender instanceof Player)) {
+            sender.sendMessage("Для консоли: /donshop skin give|take <игрок> <id>");
+            return true;
+        }
+        Player player = (Player) sender;
+        if (sub.equals("list")) {
+            StringBuilder out = new StringBuilder("§dСкины NEXORA:");
+            for (Skins.Skin skin : Skins.all()) {
+                out.append("\n§7").append(skin.id()).append(" §8— ").append(skin.title()).append(" ")
+                        .append(wardrobe.owns(player.getUniqueId(), skin.id()) ? "§a(куплен)" : "§e" + skinPrice(skin));
+            }
+            player.sendMessage(out.toString());
+        } else if (sub.equals("apply") && args.length >= 3) {
+            Skins.Skin skin = Skins.get(args[2]);
+            if (skin == null) {
+                player.sendMessage("§cНет такого скина. /donshop skin list");
+            } else {
+                applySkin(player, skin);
+            }
+        } else if (sub.equals("reset")) {
+            resetSkin(player);
+        } else if (sub.isEmpty()) {
+            if (Skins.available()) {
+                chest.open(player, new Page("skins", ""));
+            } else {
+                player.sendMessage("§cСкины сейчас недоступны.");
+            }
+        } else {
+            player.sendMessage("§e/donshop skin §7— меню, §e/donshop skin list§7, §e/donshop skin apply <id>§7, §e/donshop skin reset");
+        }
+        return true;
+    }
+
+    private String skinIds() {
+        StringBuilder out = new StringBuilder();
+        for (Skins.Skin skin : Skins.all()) {
+            out.append(out.length() == 0 ? "" : ", ").append(skin.id());
+        }
+        return out.toString();
+    }
+
+    /** Unlocks a skin. A skin the player already has is paid back in NexCoin, so a case never gives nothing. */
+    private void giveSkin(CommandSender sender, Player target, Skins.Skin skin) {
+        if (wardrobe.add(target.getUniqueId(), skin.id())) {
+            target.sendMessage("§a✔ §fТебе выдан скин " + skin.title() + "§f. Открой §e/donshop skin§f, чтобы применить.");
+            sender.sendMessage("§aСкин " + skin.id() + " выдан игроку " + target.getName());
+            return;
+        }
+        long refund = (long) skinPrice(skin) * skinRefundPercent / 100;
+        if (refund > 0 && wallet.add(target.getUniqueId(), refund)) {
+            target.sendMessage("§e✦ §fСкин " + skin.title() + " §fу тебя уже есть. Компенсация: §e" + refund + " §fNexCoin.");
+            sender.sendMessage("§eУ игрока уже был скин " + skin.id() + ", возвращено " + refund + " NexCoin");
+        } else {
+            target.sendMessage("§e✦ §fСкин " + skin.title() + " §fу тебя уже есть.");
+            sender.sendMessage("§eУ игрока уже был скин " + skin.id());
+        }
+    }
+
     // ---------------------------------------------------------------------------------------- command
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -577,6 +865,9 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         boolean admin = sender.hasPermission("nexora.artifacts.admin");
+        if (sub.equals("skin") || sub.equals("skins") || sub.equals("скин")) {
+            return skinCommand(sender, args, admin);
+        }
         if (sub.equals("list")) {
             StringBuilder out = new StringBuilder("§bПредметы NEXORA:");
             for (Catalog.Def def : Catalog.all()) {
@@ -619,7 +910,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             sender.sendMessage("§aВыдано: " + def.name + " §7игроку " + target.getName());
             return true;
         }
-        sender.sendMessage("§e/donshop §7— меню, §e/donshop list§7, §e/donshop give <игрок> <id> [кол-во]§7, §e/donshop reload");
+        sender.sendMessage("§e/donshop §7— меню, §e/donshop list§7, §e/donshop skin§7, §e/donshop give <игрок> <id> [кол-во]§7, §e/donshop reload");
         return true;
     }
 }

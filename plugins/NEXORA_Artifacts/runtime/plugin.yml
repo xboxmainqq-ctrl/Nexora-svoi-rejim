@@ -1,15 +1,15 @@
 name: NEXORA_Artifacts
 main: ru.nexora.artifacts.NEXORAArtifacts
-version: "1.0.0"
+version: "1.1.0"
 api: ["1.0.0"]
 author: NEXORA
 load: STARTUP
-description: "Новый донат-магазин NEXORA: сферы, талисманы и зелья за NexCoin"
+description: "Донат-магазин NEXORA: сферы, талисманы, зелья, мечи, броня и скины за NexCoin"
 softdepend: ["NEXORA_Donate"]
 commands:
   donshop:
     description: "Донат-магазин: сферы, талисманы, зелья"
-    usage: "/donshop [list|give|reload]"
+    usage: "/donshop [list|skin|give|reload]"
     aliases: ["dshop", "arts", "донатшоп"]
 permissions:
   nexora.artifacts.admin:
