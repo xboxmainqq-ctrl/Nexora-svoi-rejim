@@ -75,7 +75,7 @@ public final class NEXORADisks extends PluginBase implements Listener {
         if (!(event.getDamager() instanceof Player player)) return;
         UUID id = player.getUniqueId();
         if (!active.contains(id)) return;
-        if (!(event.getEntity() instanceof Entity target)) return;
+        Entity target = event.getEntity();
         if (target == player || !target.isAlive()) return;
 
         // A sword in any inventory slot disables the disk combat for this hit.
