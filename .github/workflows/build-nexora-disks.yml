@@ -16,9 +16,21 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Build plugin
+      - name: Build plugin (retry transient Maven Central errors)
         working-directory: plugins/NEXORA_Disks
-        run: mvn -B clean package
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4 5; do
+            echo "Maven build attempt ${attempt}/5"
+            if mvn -B -Dmaven.wagon.http.retryHandler.count=5 clean package; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "Build failed after 5 attempts."
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: NEXORA_Disks
