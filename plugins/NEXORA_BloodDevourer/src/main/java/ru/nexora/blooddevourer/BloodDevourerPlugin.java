@@ -335,22 +335,15 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
         if (boss == null || boss.isClosed()) return;
         long elapsed = Math.max(0L, System.currentTimeMillis() - spawnedAt);
         long remaining = Math.max(0L, (lifetime * SECOND - elapsed + SECOND - 1L) / SECOND);
-        float progress = Math.max(0.0f, Math.min(1.0f, (float) remaining / lifetime));
-
-        BossEventPacket titlePacket = new BossEventPacket();
-        titlePacket.bossEid = bossBarEntityId;
-        titlePacket.type = BossEventPacket.TYPE_TITLE;
-        titlePacket.title = bossBarTitle(remaining);
+        BossEventPacket packet = new BossEventPacket();
+        packet.bossEid = bossBarEntityId;
+        packet.type = BossEventPacket.TYPE_UPDATE;
+        packet.title = bossBarTitle(remaining);
+        packet.healthPercent = Math.max(0.0f, Math.min(1.0f, (float) remaining / lifetime));
+        packet.color = 2;
+        packet.overlay = 0;
         for (Player player : getServer().getOnlinePlayers().values()) {
-            if (player.isOnline()) player.dataPacket(titlePacket);
-        }
-
-        BossEventPacket healthPacket = new BossEventPacket();
-        healthPacket.bossEid = bossBarEntityId;
-        healthPacket.type = BossEventPacket.TYPE_HEALTH_PERCENT;
-        healthPacket.healthPercent = progress;
-        for (Player player : getServer().getOnlinePlayers().values()) {
-            if (player.isOnline()) player.dataPacket(healthPacket);
+            if (player.isOnline()) player.dataPacket(packet);
         }
     }
 
