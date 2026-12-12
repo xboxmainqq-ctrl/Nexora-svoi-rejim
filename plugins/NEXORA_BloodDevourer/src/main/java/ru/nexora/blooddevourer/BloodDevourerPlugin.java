@@ -14,6 +14,7 @@ import cn.nukkit.event.entity.EntityDeathEvent;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Position;
 import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.network.protocol.BossEventPacket;
 import cn.nukkit.utils.Config;
 import ru.nexora.blooddevourer.entity.BloodDevourerEntity;
 
@@ -38,6 +39,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     private long defenseUntil;
     // 0 = normal, 1 = blood fury, 2 = final frenzy.
     private int bossPhase;
+    private long bossBarEntityId;
 
     @Override
     public void onEnable() {
@@ -88,6 +90,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
             return;
         }
         int lifetime = Math.max(60, getConfig().getInt("boss.fight-time-seconds", 900));
+        updateBossBar(lifetime);
         if (System.currentTimeMillis() - spawnedAt >= lifetime * SECOND) {
             getServer().broadcastMessage("§cКровавый пожиратель не был побеждён и исчез с арены!");
             despawnBoss("time limit");
@@ -295,17 +298,78 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
         nextSlamAt = spawnedAt + 8 * SECOND;
         nextDefenseAt = spawnedAt + Math.max(5, getConfig().getInt("boss.defense.cooldown-seconds", 18)) * SECOND;
         defenseUntil = 0L;
-        getServer().broadcastMessage("§4☠ §lКРОВАВЫЙ ПОЖИРАТЕЛЬ §r§cпоявился на арене! У вас есть 15 минут!");
+        bossBarEntityId = boss.getId();
+        showBossBar();
+        getServer().broadcastMessage("§4☠ §lКРОВАВЫЙ ПОЖИРАТЕЛЬ §r§cПОЯВИЛСЯ НА АРЕНЕ! §fУ вас есть 15 минут, чтобы его победить! §eОтправляйтесь на арену!");
         scheduleNextSpawn();
         return true;
     }
 
     private void despawnBoss(String reason) {
+        hideBossBar();
         slamSequence++;
         defenseUntil = 0L;
         bossPhase = 0;
         if (boss != null && !boss.isClosed()) boss.close();
         boss = null;
+    }
+
+    private void showBossBar() {
+        if (boss == null || boss.isClosed()) return;
+        int lifetime = Math.max(60, getConfig().getInt("boss.fight-time-seconds", 900));
+        long elapsed = Math.max(0L, System.currentTimeMillis() - spawnedAt);
+        long remaining = Math.max(0L, (lifetime * SECOND - elapsed + SECOND - 1L) / SECOND);
+        BossEventPacket packet = new BossEventPacket();
+        packet.bossEid = bossBarEntityId;
+        packet.type = BossEventPacket.TYPE_SHOW;
+        packet.title = bossBarTitle(remaining);
+        packet.healthPercent = Math.max(0.0f, Math.min(1.0f, (float) remaining / lifetime));
+        packet.color = 2;
+        packet.overlay = 0;
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            if (player.isOnline()) player.dataPacket(packet);
+        }
+    }
+
+    private void updateBossBar(int lifetime) {
+        if (boss == null || boss.isClosed()) return;
+        long elapsed = Math.max(0L, System.currentTimeMillis() - spawnedAt);
+        long remaining = Math.max(0L, (lifetime * SECOND - elapsed + SECOND - 1L) / SECOND);
+        float progress = Math.max(0.0f, Math.min(1.0f, (float) remaining / lifetime));
+
+        BossEventPacket titlePacket = new BossEventPacket();
+        titlePacket.bossEid = bossBarEntityId;
+        titlePacket.type = BossEventPacket.TYPE_TITLE;
+        titlePacket.title = bossBarTitle(remaining);
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            if (player.isOnline()) player.dataPacket(titlePacket);
+        }
+
+        BossEventPacket healthPacket = new BossEventPacket();
+        healthPacket.bossEid = bossBarEntityId;
+        healthPacket.type = BossEventPacket.TYPE_HEALTH_PERCENT;
+        healthPacket.healthPercent = progress;
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            if (player.isOnline()) player.dataPacket(healthPacket);
+        }
+    }
+
+    private String bossBarTitle(long remainingSeconds) {
+        long minutes = remainingSeconds / 60L;
+        long seconds = remainingSeconds % 60L;
+        return "§4☠ КРОВАВЫЙ ПОЖИРАТЕЛЬ §f— §c" +
+            String.format(java.util.Locale.ROOT, "%02d:%02d", minutes, seconds);
+    }
+
+    private void hideBossBar() {
+        if (bossBarEntityId == 0L) return;
+        BossEventPacket packet = new BossEventPacket();
+        packet.bossEid = bossBarEntityId;
+        packet.type = BossEventPacket.TYPE_HIDE;
+        for (Player player : getServer().getOnlinePlayers().values()) {
+            if (player.isOnline()) player.dataPacket(packet);
+        }
+        bossBarEntityId = 0L;
     }
 
     @EventHandler
@@ -331,6 +395,7 @@ public final class BloodDevourerPlugin extends PluginBase implements Listener {
     public void onBossDeath(EntityDeathEvent event) {
         if (boss == null || event.getEntity() != boss) return;
         String killer = lastKiller;
+        hideBossBar();
         getServer().broadcastMessage("§6Кровавый пожиратель повержен!");
         if (killer != null) {
             List<String> rewards = getConfig().getStringList("boss.rewards.commands");
