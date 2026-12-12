@@ -104,6 +104,12 @@ public final class NEXORACases extends PluginBase {
         pendingChestAction.clear();
     }
 
+    private boolean hasCasesAdminPermission(CommandSender sender) {
+        // Nukkit/Bedrock permission metadata can fail to expose plugin nodes to OP players;
+        // explicitly trust server operators while retaining the permission node for delegated admins.
+        return sender.isOp() || sender.hasPermission("nexora.cases.admin");
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String cmd = command.getName().toLowerCase(Locale.ROOT);
@@ -120,7 +126,7 @@ public final class NEXORACases extends PluginBase {
                 sender.sendMessage("§cЭту команду нужно выполнить в игре.");
                 return true;
             }
-            if (!sender.hasPermission("nexora.cases.admin")) {
+            if (!hasCasesAdminPermission(sender)) {
                 sender.sendMessage("§cНедостаточно прав.");
                 return true;
             }
