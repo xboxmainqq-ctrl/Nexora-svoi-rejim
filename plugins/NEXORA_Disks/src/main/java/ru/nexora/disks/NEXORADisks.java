@@ -112,7 +112,7 @@ public final class NEXORADisks extends PluginBase implements Listener {
     private void tickDisks() {
         tick += 2;
         for (UUID id : new HashSet<>(active)) {
-            Player player = Server.getInstance().getPlayer(id);
+            Player player = Server.getInstance().getPlayer(id).orElse(null);
             if (player == null || !player.isOnline()) {
                 active.remove(id);
                 continue;
