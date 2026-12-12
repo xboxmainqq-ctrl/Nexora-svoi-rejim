@@ -340,7 +340,7 @@ public final class NEXORACases extends PluginBase {
     private String normalizeCase(String value) {
         String v = value.toLowerCase(Locale.ROOT);
         return switch (v) {
-            case "keys", "key", "ключи", "ключей", "донат", "привилегия", "привилегии" -> "donate";
+            case "donate", "keys", "key", "ключи", "ключей", "донат", "привилегия", "привилегии" -> "donate";
             case "nexcoins", "nexcoin", "nex", "некскоины" -> "nexcoin";
             case "items", "item", "предметы", "донатпредметы", "донат-предметы", "donate_items" -> "donate_items";
             case "coins", "монеты", "монет" -> "coins";
