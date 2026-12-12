@@ -280,6 +280,19 @@ final class ChestService implements Listener {
         }
         restoreLater(player, session);
         plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> removeWindowItems(player), 2);
+        // Some Bedrock/Nukkit-MOT client versions leave Player.inventoryOpen set after a
+        // server-initiated fake-chest close. That stale flag prevents the player inventory
+        // from opening again. Clear it after the close has fully propagated, but never while
+        // another NEXORA chest window is active.
+        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            Session active = sessions.get(player.getUniqueId());
+            if (active == null || active.current == null) {
+                clearInventoryFlag(player);
+            }
+        }, 5);
     }
 
     // ------------------------------------------------------------------ fake chests
