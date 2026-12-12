@@ -484,14 +484,11 @@ final class ChestService implements Listener {
         Integer key = null;
         if (session.serverClosed.containsKey(packet.windowId)) {
             key = packet.windowId;
-        } else if (packet.windowId == -1) {
-            for (Map.Entry<Integer, Long> entry : session.serverClosed.entrySet()) {
-                if (entry.getValue() - now > 8_500L) {
-                    key = entry.getKey();
-                    break;
-                }
-            }
         }
+        // Never swallow windowId -1. Nukkit-MOT handles this special packet by
+        // clearing Player.inventoryOpen and resetting the crafting window. If it is
+        // cancelled here after a case closes, the player's inventory button remains
+        // locked until reconnect.
         if (key != null) {
             session.serverClosed.remove(key);
             event.setCancelled();
